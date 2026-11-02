@@ -1,12 +1,8 @@
 package com.tvos.core
 
 import android.app.Activity
-import android.app.Dialog
-import android.graphics.Color
-import android.graphics.drawable.ColorDrawable
 import android.view.Gravity
 import android.view.KeyEvent
-import android.view.Window
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -17,39 +13,33 @@ class PinDialog(
     title: String,
     onCancel: (() -> Unit)? = null,
     private val onPin: (String, PinDialog) -> Unit
-) : Dialog(act) {
+) : TvDialog(act) {
 
     private val digits = StringBuilder()
     private val dots: TextView
     private val msg: TextView
 
     init {
-        requestWindowFeature(Window.FEATURE_NO_TITLE)
-        val c = context
-        val root = LinearLayout(c).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(c.dp(40), c.dp(28), c.dp(40), c.dp(28))
-            background = c.round(P.card, 22)
-        }
-        root.addView(c.text(title, 24f, bold = true), lp(WRAP, WRAP))
+        val c = act
+        card.gravity = Gravity.CENTER_HORIZONTAL
+        card.addView(c.icon(R.drawable.tv_ic_lock, 26, android.content.res.ColorStateList.valueOf(P.accent)), lp(c.dp(26), c.dp(26)))
+        card.addView(c.text(title, 22f, bold = true), lp(WRAP, WRAP).apply { topMargin = c.dp(8) })
         msg = c.text("可以直接按遥控器上的数字键", 15f, P.dim).apply { setPadding(0, c.dp(6), 0, 0) }
-        root.addView(msg, lp(WRAP, WRAP))
-        dots = c.text("", 34f, P.accent).apply { setPadding(0, c.dp(10), 0, c.dp(14)) }
-        root.addView(dots, lp(WRAP, WRAP))
+        card.addView(msg, lp(WRAP, WRAP))
+        dots = c.text("", 26f, P.accent).apply { setPadding(0, c.dp(8), 0, c.dp(10)); letterSpacing = 0.2f }
+        card.addView(dots, lp(WRAP, WRAP))
 
         val keys = listOf(listOf("1", "2", "3"), listOf("4", "5", "6"), listOf("7", "8", "9"), listOf("清空", "0", "删除"))
         for (rowKeys in keys) {
-            val row = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL }
+            val row = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; clipChildren = false }
             for (k in rowKeys) {
-                val b = c.tvButton(k, if (k.length > 1) 18f else 24f) { press(k) }
-                b.background = c.focusBg(P.cardFocus and 0x00FFFFFF or (0x66 shl 24), P.accent, 14)
-                row.addView(b, lp(c.dp(92), c.dp(58)).apply { setMargins(c.dp(6), c.dp(6), c.dp(6), c.dp(6)) })
+                val b = c.tvButton(k, if (k.length > 1) 17f else 24f) { press(k) }
+                b.background = c.focusBg(Art.withAlpha(P.text, 0x14), P.accent, 16)
+                b.setPadding(0, 0, 0, 0)
+                row.addView(b, lp(c.dp(88), c.dp(50)).apply { setMargins(c.dp(5), c.dp(5), c.dp(5), c.dp(5)) })
             }
-            root.addView(row)
+            card.addView(row, lp(WRAP, WRAP))
         }
-        setContentView(root)
-        window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
         render()
 
         if (onCancel != null) setOnCancelListener { onCancel() }
@@ -93,6 +83,7 @@ class PinDialog(
         render()
         msg.text = text
         msg.setTextColor(P.bad)
+        Motion.shake(dots)
     }
 
     private fun render() {

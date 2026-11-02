@@ -52,6 +52,11 @@ class HomeActivity : TvActivity() {
     private val handler = Handler(Looper.getMainLooper())
     private val io = Executors.newSingleThreadExecutor()
 
+    private lateinit var backdrop: FrameLayout
+    private lateinit var shelf: FrameLayout
+    private lateinit var shelfShadow: ShadowView
+    private var frostAnim: android.animation.ValueAnimator? = null
+    private var floatAnim: android.animation.ValueAnimator? = null
     private lateinit var wallView: ImageView
     private lateinit var scrim: View
     private val ambient = arrayOfNulls<ImageView>(2)
@@ -154,6 +159,7 @@ class HomeActivity : TvActivity() {
 
     override fun onPause() {
         resumed = false
+        floatAnim?.cancel()
         handler.removeCallbacks(tick)
         super.onPause()
     }
@@ -190,32 +196,39 @@ class HomeActivity : TvActivity() {
         val root = FrameLayout(this)
         val sw = resources.displayMetrics.widthPixels
 
+        // 背景层（毛玻璃的取样源）：壁纸 + 遮罩 + 氛围色 + 焦点应用大图 + 暗角
+        backdrop = FrameLayout(this)
+        root.addView(backdrop, FrameLayout.LayoutParams(MATCH, MATCH))
         wallView = ImageView(this).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
-        root.addView(wallView, FrameLayout.LayoutParams(MATCH, MATCH))
+        backdrop.addView(wallView, FrameLayout.LayoutParams(MATCH, MATCH))
         scrim = View(this)
-        root.addView(scrim, FrameLayout.LayoutParams(MATCH, MATCH))
-
-        // 氛围色（整屏）与焦点应用大图（右上），各两层用于交叉淡化
+        backdrop.addView(scrim, FrameLayout.LayoutParams(MATCH, MATCH))
         for (i in 0..1) {
             ambient[i] = ImageView(this).apply { scaleType = ImageView.ScaleType.FIT_XY; alpha = 0f }
-            root.addView(ambient[i], FrameLayout.LayoutParams(MATCH, MATCH))
+            backdrop.addView(ambient[i], FrameLayout.LayoutParams(MATCH, MATCH))
         }
-        val artW = (sw * 0.62f).toInt()
+        val artW = (sw * 0.72f).toInt() // 大图延伸到托盘下方，透过毛玻璃形成柔和光斑
         for (i in 0..1) {
             heroArt[i] = ImageView(this).apply { scaleType = ImageView.ScaleType.FIT_XY; alpha = 0f }
-            root.addView(heroArt[i], FrameLayout.LayoutParams(artW, artW * 9 / 16, Gravity.TOP or Gravity.END))
+            backdrop.addView(heroArt[i], FrameLayout.LayoutParams(artW, artW * 9 / 16, Gravity.TOP or Gravity.END))
         }
-        // 暗角：左侧保证文字可读，底部保证应用行可读
-        root.addView(View(this).apply {
+        backdrop.addView(View(this).apply {
             background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                intArrayOf(Art.withAlpha(P.bg2, 0xB0), Art.withAlpha(P.bg2, 0x30), 0))
+                intArrayOf(Art.withAlpha(P.bg2, 0xA0), Art.withAlpha(P.bg2, 0x28), 0))
         }, FrameLayout.LayoutParams(MATCH, MATCH))
-        root.addView(View(this).apply {
+        backdrop.addView(View(this).apply {
             background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(0, 0, Art.withAlpha(P.bg2, 0x90), Art.withAlpha(P.bg2, 0xE0)))
+                intArrayOf(0, 0, Art.withAlpha(P.bg2, 0x20), Art.withAlpha(P.bg2, 0x60)))
         }, FrameLayout.LayoutParams(MATCH, MATCH))
+        installFrost(backdrop)
 
-        // 应用行（全宽，左右留白由每一行自己处理，横向滚动时可以滑到屏幕边缘）
+        // 毛玻璃托盘：承载应用行，背后的大图和氛围色透过来变成柔和的光斑
+        shelf = FrameLayout(this).apply { clipChildren = true }
+        shelfShadow = ShadowView(this, 30f, 30f, 0f, Art.withAlpha(0xFF000000.toInt(), if (P.light) 0x30 else 0x90))
+        root.addView(shelfShadow, FrameLayout.LayoutParams(MATCH, MATCH))
+        val glassView = View(this)
+        glassView.background = glassView.frostBg(30, P.glass(if (P.light) 0x70 else 0x48))
+        shelf.addView(glassView, FrameLayout.LayoutParams(MATCH, MATCH))
         rowsScroll = AnchorScroll(this).apply {
             isVerticalScrollBarEnabled = false
             clipChildren = false
@@ -225,14 +238,14 @@ class HomeActivity : TvActivity() {
             orientation = LinearLayout.VERTICAL
             clipChildren = false
             clipToPadding = false
-            setPadding(0, 0, 0, resources.displayMetrics.heightPixels) // 让最后一行也能滚到锚点
         }
         rowsScroll.addView(rowsBox, FrameLayout.LayoutParams(MATCH, WRAP))
-        root.addView(rowsScroll, FrameLayout.LayoutParams(MATCH, MATCH))
+        shelf.addView(rowsScroll, FrameLayout.LayoutParams(MATCH, MATCH))
+        root.addView(shelf, FrameLayout.LayoutParams(MATCH, MATCH))
 
         hero = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         root.addView(hero, FrameLayout.LayoutParams((sw * 0.55f).toInt(), WRAP).apply {
-            leftMargin = dp(64); topMargin = dp(86)
+            leftMargin = dp(64); topMargin = dp(80)
         })
         topBar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         root.addView(topBar, FrameLayout.LayoutParams(MATCH, WRAP).apply {
@@ -243,6 +256,27 @@ class HomeActivity : TvActivity() {
             rightMargin = dp(24); bottomMargin = dp(12)
         })
         return root
+    }
+
+    /** 托盘的位置随时钟样式变化 */
+    private fun placeShelf() {
+        val top = dp(if (Layout.clockStyle == "big") 304 else 250)
+        shelf.layoutParams = (shelf.layoutParams as FrameLayout.LayoutParams).apply {
+            topMargin = top; leftMargin = dp(30); rightMargin = dp(30); bottomMargin = -dp(60)
+        }
+        shelfShadow.layoutParams = (shelfShadow.layoutParams as FrameLayout.LayoutParams).apply {
+            topMargin = top - dp(30); leftMargin = 0; rightMargin = 0; bottomMargin = -dp(60)
+        }
+    }
+
+    /** 背景在变化（大图交叉淡化）时，让毛玻璃逐帧跟着更新 */
+    private fun refreshFrost(ms: Long = 600) {
+        frostAnim?.cancel()
+        frostAnim = android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = ms
+            addUpdateListener { frost?.capture() }
+            start()
+        }
     }
 
     private fun applyWallpaper() {
@@ -270,6 +304,7 @@ class HomeActivity : TvActivity() {
                 intArrayOf((a shl 24) or base, ((a * 0.6).toInt() shl 24) or base, ((a + 40).coerceAtMost(240) shl 24) or base))
         }
         caption.text = if (id == "bing") Layout.cache("bing_title") ?: "" else ""
+        backdrop.post { frost?.capture() }
     }
 
     private fun refreshOnline() {
@@ -314,10 +349,10 @@ class HomeActivity : TvActivity() {
                 this.tag = tag
                 isFocusable = true
                 isClickable = true
-                background = glassFocusBg(22)
+                background = frostFocusBg(22)
                 setOnClickListener { onClick() }
                 scaleOnFocus(1.08f)
-            } else background = glass(22)
+            } else background = frostBg(22)
         }
 
     private fun renderTopBar(parent: Boolean) {
@@ -347,7 +382,7 @@ class HomeActivity : TvActivity() {
                 tag = "chip:study"
                 isFocusable = true
                 isClickable = true
-                background = glassFocusBg(22)
+                background = frostFocusBg(22)
                 setOnClickListener { Apps.launch(this@HomeActivity, Peers.QUIZ) }
                 scaleOnFocus(1.08f)
             }
@@ -381,7 +416,7 @@ class HomeActivity : TvActivity() {
 
     private fun renderHeroText() {
         hero.removeAllViews()
-        heroGreet = text("", 17f, P.dim).apply { letterSpacing = 0.04f }
+        heroGreet = text("", 17f, P.dim).apply { letterSpacing = 0.04f; depth(6f) }
         hero.addView(heroGreet)
         heroClock = null
         if (Layout.clockStyle == "big") {
@@ -389,6 +424,7 @@ class HomeActivity : TvActivity() {
                 typeface = Typeface.create("sans-serif-thin", Typeface.NORMAL)
                 includeFontPadding = false
                 letterSpacing = -0.02f
+                depth(16f)
             }
             hero.addView(heroClock, lp(WRAP, WRAP).apply { topMargin = dp(2) })
         }
@@ -396,6 +432,7 @@ class HomeActivity : TvActivity() {
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
+            depth(12f)
         }
         hero.addView(heroTitle, lp(WRAP, WRAP).apply { topMargin = dp(if (Layout.clockStyle == "big") 8 else 18) })
         val metaLine = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
@@ -436,12 +473,13 @@ class HomeActivity : TvActivity() {
         heroArt[back]!!.setImageBitmap(Art.heroArt(src, artW.coerceAtMost(960), artW.coerceAtMost(960) * 9 / 16))
         ambient[back]!!.setImageBitmap(Art.ambient(src))
         val artA = if (P.light) 0.75f else 0.9f
-        val ambA = if (P.light) 0.28f else 0.42f
+        val ambA = if (P.light) 0.32f else 0.55f
         heroArt[back]!!.animate().alpha(artA).setDuration(420).start()
         ambient[back]!!.animate().alpha(ambA).setDuration(520).start()
         heroArt[front]!!.animate().alpha(0f).setDuration(420).start()
         ambient[front]!!.animate().alpha(0f).setDuration(520).start()
         front = back
+        refreshFrost(560)
     }
 
     private fun showEmptyHero(parent: Boolean) {
@@ -454,7 +492,8 @@ class HomeActivity : TvActivity() {
         rowsBox.removeAllViews()
         rows.clear()
         // 应用行从屏幕中下部开始
-        rowsBox.setPadding(0, dp(if (Layout.clockStyle == "big") 300 else 252), 0, resources.displayMetrics.heightPixels)
+        placeShelf()
+        rowsBox.setPadding(0, dp(18), 0, resources.displayMetrics.heightPixels)
         val kid = Family.kidApps()
         val visible = apps.filter { it.pkg !in Layout.hidden && (parent || it.pkg in kid) }.associateBy { it.pkg }
         val grid = Layout.layoutMode == "grid"
@@ -475,13 +514,13 @@ class HomeActivity : TvActivity() {
         if (title != null) row.addView(text(title, 15f, P.text, bold = true).apply {
             letterSpacing = 0.06f
             alpha = 0.85f
-        }, lp(WRAP, WRAP).apply { leftMargin = dp(64) })
+        }, lp(WRAP, WRAP).apply { leftMargin = dp(36) })
         val strip = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             clipChildren = false
             clipToPadding = false
         }
-        val avail = resources.displayMetrics.widthPixels - dp(128)
+        val avail = resources.displayMetrics.widthPixels - dp(60) - dp(72)
         val w = if (grid) (avail - dp(22) * 4) / 5 else dp(180)
         items.forEachIndexed { i, e ->
             strip.addView(tile(e, w, row, parent, kid), lp(WRAP, WRAP).apply { if (i > 0) leftMargin = dp(22) })
@@ -490,7 +529,7 @@ class HomeActivity : TvActivity() {
             isHorizontalScrollBarEnabled = false
             clipChildren = false
             clipToPadding = false
-            setPadding(dp(64), dp(16), dp(64), dp(14))
+            setPadding(dp(36), dp(16), dp(36), dp(22))
         }
         hs.addView(strip)
         row.addView(hs, lp(MATCH, WRAP))
@@ -525,6 +564,12 @@ class HomeActivity : TvActivity() {
             alpha = 0f
         }
         holder.addView(glow, FrameLayout.LayoutParams(gw, gh, Gravity.CENTER).apply { topMargin = dp(16) })
+        // 投影：卡片"浮"在托盘上；获得焦点时抬起，阴影变大、下移
+        val sb = dp(16)
+        val shadow = ShadowView(this, 14f, 16f, 6f).apply { alpha = 0.55f }
+        holder.addView(shadow, FrameLayout.LayoutParams(w + sb * 2, h + sb * 2 + dp(6)).apply {
+            leftMargin = -sb; topMargin = -sb
+        })
         val card = FrameLayout(this).apply {
             outlineProvider = object : ViewOutlineProvider() {
                 override fun getOutline(v: View, o: Outline) = o.setRoundRect(0, 0, v.width, v.height, dpf(14f))
@@ -563,8 +608,12 @@ class HomeActivity : TvActivity() {
         }
         outer.addView(label, lp(w, WRAP))
 
+        holder.cameraDistance = 7000 * resources.displayMetrics.density
         outer.setOnFocusChangeListener { _, has ->
             Motion.focus(holder, has, 1.1f)
+            shadow.animate().alpha(if (has) 1f else 0.55f).translationY(if (has) dpf(12f) else 0f)
+                .scaleX(if (has) 1.05f else 1f).scaleY(if (has) 1.05f else 1f).setDuration(280).start()
+            if (has) startFloat(holder, shadow, sheen) else stopFloat(holder, shadow)
             glow.animate().alpha(if (has) 1f else 0f).setDuration(if (has) 320 else 160).start()
             border.animate().alpha(if (has) 1f else 0f).setDuration(160).start()
             label.setTextColor(if (has) P.text else P.dim)
@@ -575,6 +624,33 @@ class HomeActivity : TvActivity() {
             }
         }
         return outer
+    }
+
+    /** 伪 3D：焦点卡片缓慢地倾斜摆动，阴影向相反方向移动，像被一盏顶灯照着 */
+    private fun startFloat(card: View, shadow: View, sheen: View) {
+        floatAnim?.cancel()
+        floatAnim = android.animation.ValueAnimator.ofFloat(0f, (Math.PI * 2).toFloat()).apply {
+            duration = 5200
+            repeatCount = android.animation.ValueAnimator.INFINITE
+            interpolator = android.view.animation.LinearInterpolator()
+            startDelay = 300
+            addUpdateListener {
+                val t = it.animatedValue as Float
+                val sx = kotlin.math.sin(t)
+                val cy = kotlin.math.cos(t)
+                card.rotationX = sx * 2.6f
+                card.rotationY = cy * 3.4f
+                shadow.translationX = -cy * dpf(6f)
+                sheen.translationX = cy * dpf(10f)
+            }
+            start()
+        }
+    }
+
+    private fun stopFloat(card: View, shadow: View) {
+        floatAnim?.cancel()
+        card.animate().rotationX(0f).rotationY(0f).setDuration(200).start()
+        shadow.animate().translationX(0f).setDuration(200).start()
     }
 
     private fun onTileFocused(e: AppEntry, row: View) {

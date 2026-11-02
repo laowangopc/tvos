@@ -147,6 +147,24 @@ class ScreenshotTest {
     }
 
     @Test
+    fun appMenu() {
+        Family.enterParentMode()
+        Family.put(Family.THEME, "midnight")
+        Layout.wallpaper = "aurora"
+        val a = home()
+        val e = HomeActivity::class.java.getDeclaredField("apps").apply { isAccessible = true }.get(a) as List<*>
+        HomeActivity::class.java.getDeclaredMethod("appMenu", com.tvos.core.AppEntry::class.java)
+            .apply { isAccessible = true }.invoke(a, e.first { (it as com.tvos.core.AppEntry).label == "影视大全" })
+        shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(1))
+        val d = org.robolectric.shadows.ShadowDialog.getLatestDialog()
+        val v = d.window!!.decorView
+        val bmp = Bitmap.createBitmap(v.width.coerceAtLeast(1), v.height.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+        v.draw(Canvas(bmp))
+        val dir = File(System.getProperty("screenshotDir")!!).apply { mkdirs() }
+        FileOutputStream(File(dir, "launcher-6-menu.png")).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    @Test
     fun settings() {
         Family.enterParentMode()
         Family.put(Family.THEME, "midnight")

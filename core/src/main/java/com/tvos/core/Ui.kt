@@ -16,6 +16,7 @@ import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.graphics.drawable.Drawable
 
 const val MATCH = ViewGroup.LayoutParams.MATCH_PARENT
 const val WRAP = ViewGroup.LayoutParams.WRAP_CONTENT
@@ -38,38 +39,43 @@ object Ui {
         else android.R.style.Theme_Material_Dialog_Alert
     )
 
-    /** 遥控器输入文字：弹出带输入框的对话框（电视会调起系统输入法） */
+    /** 遥控器输入文字（电视会调起系统输入法） */
     fun input(ctx: Context, title: String, initial: String, hint: String = "", onOk: (String) -> Unit) {
+        val act = ctx as? Activity
+        if (act != null) {
+            TvDialog.input(act, title, initial, hint, onOk); return
+        }
         val et = EditText(ctx).apply {
             setText(initial)
-            setSelection(initial.length)
             this.hint = hint
             inputType = InputType.TYPE_CLASS_TEXT
             isSingleLine = true
         }
-        val box = LinearLayout(ctx).apply {
-            setPadding(ctx.dp(24), ctx.dp(8), ctx.dp(24), 0)
-            addView(et, LinearLayout.LayoutParams(MATCH, WRAP))
-        }
-        dialog(ctx).setTitle(title).setView(box)
+        dialog(ctx).setTitle(title).setView(et)
             .setPositiveButton("确定") { _, _ -> onOk(et.text.toString().trim()) }
             .setNegativeButton("取消", null)
             .show()
     }
 
     fun choose(ctx: Context, title: String, items: List<String>, onPick: (Int) -> Unit) {
-        dialog(ctx).setTitle(title).setItems(items.toTypedArray()) { _, w -> onPick(w) }.show()
+        val act = ctx as? Activity
+        if (act != null) TvDialog.choose(act, title, items, onPick)
+        else dialog(ctx).setTitle(title).setItems(items.toTypedArray()) { _, w -> onPick(w) }.show()
     }
 
     fun confirm(ctx: Context, title: String, msg: String, ok: String = "确定", onOk: () -> Unit) {
-        dialog(ctx).setTitle(title).setMessage(msg)
+        val act = ctx as? Activity
+        if (act != null) TvDialog.confirm(act, title, msg, ok, onOk)
+        else dialog(ctx).setTitle(title).setMessage(msg)
             .setPositiveButton(ok) { _, _ -> onOk() }
             .setNegativeButton("取消", null)
             .show()
     }
 
     fun info(ctx: Context, title: String, msg: String) {
-        dialog(ctx).setTitle(title).setMessage(msg).setPositiveButton("知道了", null).show()
+        val act = ctx as? Activity
+        if (act != null) TvDialog.info(act, title, msg)
+        else dialog(ctx).setTitle(title).setMessage(msg).setPositiveButton("知道了", null).show()
     }
 }
 
@@ -78,6 +84,12 @@ object Ui {
  */
 open class TvActivity : Activity() {
     private var builtTheme: String? = null
+
+    /** 本界面的毛玻璃背景源（可选）：调用 [installFrost] 指定背景层 */
+    var frost: Frost? = null
+        private set
+
+    fun installFrost(backdrop: View, downscale: Int = 10): Frost = Frost(backdrop, downscale).also { frost = it }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         Ui.refresh(this)
@@ -167,4 +179,22 @@ fun lp(w: Int, h: Int, weight: Float = 0f) = LinearLayout.LayoutParams(w, h, wei
 fun hm(ms: Long): String {
     val c = java.util.Calendar.getInstance().apply { timeInMillis = ms }
     return "%02d:%02d".format(c.get(java.util.Calendar.HOUR_OF_DAY), c.get(java.util.Calendar.MINUTE))
+}
+
+/** 毛玻璃背景（需要所在界面调用过 installFrost，否则退化为普通玻璃） */
+fun View.frostBg(radiusDp: Int, tint: Int? = null): Drawable =
+    if (tint == null) FrostDrawable(this, context.dpf(radiusDp.toFloat()))
+    else FrostDrawable(this, context.dpf(radiusDp.toFloat()), tint)
+
+/** 可聚焦的毛玻璃：平时是玻璃，获得焦点时填充强调色 */
+fun View.frostFocusBg(radiusDp: Int, focused: Int = P.accent): Drawable = StateListDrawable().apply {
+    val f = context.round(focused, radiusDp)
+    addState(intArrayOf(android.R.attr.state_focused), f)
+    addState(intArrayOf(android.R.attr.state_pressed), f)
+    addState(intArrayOf(), frostBg(radiusDp))
+}
+
+/** 深色主题下给大字加一点投影，增加层次 */
+fun TextView.depth(radiusDp: Float = 12f) {
+    if (!P.light) setShadowLayer(context.dpf(radiusDp), 0f, context.dpf(2f), Art.withAlpha(0xFF000000.toInt(), 0x80))
 }

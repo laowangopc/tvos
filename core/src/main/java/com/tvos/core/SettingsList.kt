@@ -31,7 +31,10 @@ class SettingsList(
     private var firstRender = true
 
     val view: View = FrameLayout(act).apply {
-        background = AuroraDrawable(P, 0.7f)
+        // 背景层单独一个 View，作为毛玻璃的取样源
+        val backdrop = View(act).apply { background = AuroraDrawable(P, 1.1f) }
+        addView(backdrop, FrameLayout.LayoutParams(MATCH, MATCH))
+        (act as? TvActivity)?.installFrost(backdrop)
         val cols = LinearLayout(act).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(act.dp(64), 0, act.dp(56), 0)
@@ -56,7 +59,7 @@ class SettingsList(
         val rows = ArrayList<View>()
         fun walk(v: View) {
             if (v.isFocusable && v.tag is String) rows += v
-            if (v is LinearLayout) for (i in 0 until v.childCount) walk(v.getChildAt(i))
+            if (v is android.view.ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i))
         }
         walk(list)
         (rows.firstOrNull { focusKey != null && it.tag == focusKey } ?: rows.firstOrNull())?.requestFocus()
@@ -71,12 +74,17 @@ class SettingsList(
     private fun newCard(): LinearLayout {
         val c = LinearLayout(act).apply {
             orientation = LinearLayout.VERTICAL
-            background = act.glass(18)
             setPadding(act.dp(6), act.dp(6), act.dp(6), act.dp(6))
             clipChildren = false
             clipToPadding = false
         }
-        list.addView(c, lp(MATCH, WRAP))
+        c.background = c.frostBg(20)
+        // 毛玻璃卡片 + 柔和投影；用负边距抵消阴影留白，保持对齐
+        val blur = 16
+        val wrap = act.withShadow(c, 20f, blur.toFloat(), 8f)
+        list.addView(wrap, lp(MATCH, WRAP).apply {
+            leftMargin = -act.dp(blur); rightMargin = -act.dp(blur); topMargin = -act.dp(blur); bottomMargin = -act.dp(blur)
+        })
         card = c
         return c
     }

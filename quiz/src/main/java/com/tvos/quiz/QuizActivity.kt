@@ -65,7 +65,7 @@ class QuizActivity : TvActivity() {
         }
 
         fun reset() {
-            root.background = glassFocusBg(18)
+            root.background = root.frostFocusBg(18)
             root.isFocusable = true
             badge.background = android.graphics.drawable.StateListDrawable().apply {
                 addState(intArrayOf(android.R.attr.state_focused), round(Art.withAlpha(P.onAccent, 0x22), 20))
@@ -183,7 +183,10 @@ class QuizActivity : TvActivity() {
     // ------------------------------------------------------------ UI
 
     private fun buildUi(): View {
-        val root = FrameLayout(this).apply { background = AuroraDrawable(P) }
+        val root = FrameLayout(this)
+        val backdrop = View(this).apply { background = AuroraDrawable(P, 1.2f) }
+        root.addView(backdrop, FrameLayout.LayoutParams(MATCH, MATCH))
+        installFrost(backdrop)
 
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -195,7 +198,7 @@ class QuizActivity : TvActivity() {
 
         val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         chip = text("", 16f, P.text, bold = true).apply {
-            background = glass(18)
+            background = frostBg(18)
             setPadding(dp(16), dp(7), dp(16), dp(7))
         }
         top.addView(chip)
@@ -214,15 +217,22 @@ class QuizActivity : TvActivity() {
         qCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
-            background = glass(24, if (P.light) 0xD0 else 0x80)
             setPadding(dp(36), dp(22), dp(36), dp(22))
         }
+        qCard.background = qCard.frostBg(24)
         question = text("", 32f).apply {
+            depth(8f)
             setLineSpacing(0f, 1.25f)
             typeface = Typeface.create("sans-serif", Typeface.NORMAL)
         }
         qCard.addView(question, lp(MATCH, WRAP))
-        panel.addView(qCard, lp(MATCH, 0, 1f).apply { topMargin = dp(12); bottomMargin = dp(10) })
+        // 题目卡片带投影，像浮在背景上
+        val qWrap = FrameLayout(this).apply { clipChildren = false; clipToPadding = false }
+        qWrap.addView(ShadowView(this, 24f, 22f, 10f), FrameLayout.LayoutParams(MATCH, MATCH).apply {
+            setMargins(-dp(22), -dp(22), -dp(22), -dp(32)) // 阴影向下偏 10dp
+        })
+        qWrap.addView(qCard, FrameLayout.LayoutParams(MATCH, MATCH))
+        panel.addView(qWrap, lp(MATCH, 0, 1f).apply { topMargin = dp(12); bottomMargin = dp(10) })
 
         for (r in 0 until 2) {
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; clipChildren = false }
@@ -263,6 +273,7 @@ class QuizActivity : TvActivity() {
         ringBox.addView(doneCheck, FrameLayout.LayoutParams(dp(56), dp(56), Gravity.CENTER))
         dp2.addView(ringBox, lp(dp(120), dp(120)))
         doneTitle = text("太棒了！", 48f, P.text).apply {
+            depth()
             typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
             setPadding(0, dp(24), 0, 0)
         }
@@ -314,7 +325,7 @@ class QuizActivity : TvActivity() {
         answered = false
         // 新题目淡入
         // 动画加在卡片和"行"上，选项本身留给焦点动画，两者互不干扰
-        for ((k, v) in (listOf<View>(qCard) + optRows).withIndex()) {
+        for ((k, v) in (listOf<View>(qCard.parent as View) + optRows).withIndex()) {
             v.alpha = 0f
             v.translationY = dpf(14f)
             v.animate().alpha(1f).translationY(0f).setStartDelay(k * 40L).setDuration(300).setInterpolator(Motion.ease).start()
