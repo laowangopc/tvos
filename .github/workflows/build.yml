@@ -1,4 +1,4 @@
-name: Build APK
+name: Build APKs
 
 on:
   push:
@@ -25,10 +25,13 @@ jobs:
       - name: Unit tests
         run: ./gradlew testDebugUnitTest
 
-      - name: Build release APK
+      - name: Build release APKs
         run: ./gradlew assembleRelease
 
       - uses: actions/upload-artifact@v4
         with:
-          name: quiz-launcher-apk
-          path: app/build/outputs/apk/release/app-release.apk
+          name: tvos-apks
+          path: |
+            launcher/build/outputs/apk/release/launcher-release.apk
+            quiz/build/outputs/apk/release/quiz-release.apk
+            manager/build/outputs/apk/release/manager-release.apk

@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "QuizLauncher"
-include(":app")
+rootProject.name = "tvos"
+include(":core", ":launcher", ":quiz", ":manager")

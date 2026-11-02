@@ -1,0 +1,140 @@
+package com.tvos.launcher
+
+import android.app.Activity
+import android.content.Intent
+import android.content.pm.ActivityInfo
+import android.content.pm.ApplicationInfo
+import android.content.pm.ResolveInfo
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.os.Looper
+import com.tvos.core.Family
+import com.tvos.core.Peers
+import org.junit.Assume.assumeTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+import java.io.FileOutputStream
+
+/** 仅在 -Pscreenshots 时运行：用假应用把桌面渲染成截图。 */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [33], qualifiers = "w960dp-h540dp-land-xhdpi")
+class ScreenshotTest {
+
+    private val fake = listOf(
+        Triple(Peers.QUIZ, "每日一练", "#FFC857"),
+        Triple("com.demo.kidsenglish", "少儿英语", "#7FB3FF"),
+        Triple("com.demo.video", "影视大全", "#FF7A7A"),
+        Triple("com.demo.music", "音乐", "#9BE7C4"),
+        Triple("com.demo.cartoon.video", "动画片", "#FFB070"),
+        Triple("com.demo.game", "益智小游戏", "#C9A7FF"),
+        Triple("com.dangbeimarket", "当贝市场", "#5BC0EB"),
+        Triple(Peers.MANAGER, "电视管家", "#FFC857"),
+        Triple("com.demo.settings", "设置", "#A0A7B4"),
+    )
+
+    @Before
+    fun setUp() {
+        assumeTrue(System.getProperty("screenshots") == "1")
+        val app = RuntimeEnvironment.getApplication()
+        val spm = shadowOf(app.packageManager)
+        for ((pkg, label, color) in fake) {
+            val ri = ResolveInfo().apply {
+                activityInfo = ActivityInfo().apply {
+                    packageName = pkg
+                    name = "$pkg.Main"
+                    nonLocalizedLabel = label
+                    applicationInfo = ApplicationInfo().apply { packageName = pkg; nonLocalizedLabel = label }
+                }
+                nonLocalizedLabel = label
+            }
+            spm.addResolveInfoForIntent(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER), ri)
+            spm.installPackage(android.content.pm.PackageInfo().apply {
+                packageName = pkg
+                applicationInfo = ri.activityInfo.applicationInfo
+            })
+            val icon = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Color.parseColor(color), Color.parseColor("#33000000"))).apply {
+                cornerRadius = 24f
+                setSize(160, 160)
+            }
+            spm.setApplicationIcon(pkg, icon)
+        }
+        Family.init(app)
+        Family.put(Family.PIN, "1234")
+        Family.put(Family.KID_APPS, setOf(Peers.QUIZ, "com.demo.kidsenglish", "com.demo.cartoon.video", "com.demo.game"))
+        Layout.init(app)
+        Layout.addSchedule("19:30", "洗澡")
+        Layout.addSchedule("21:00", "睡觉")
+        Layout.putCache(
+            "weather_json",
+            """{"current":{"temperature_2m":18.4,"weather_code":2},"daily":{"temperature_2m_max":[21.0],"temperature_2m_min":[12.0]}}""",
+            "weather_at"
+        )
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
+    }
+
+    private fun snap(a: Activity, name: String) {
+        shadowOf(Looper.getMainLooper()).idle()
+        val v = a.window.decorView
+        val bmp = Bitmap.createBitmap(v.width.coerceAtLeast(1), v.height.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+        v.draw(Canvas(bmp))
+        val dir = File(System.getProperty("screenshotDir")!!).apply { mkdirs() }
+        FileOutputStream(File(dir, "$name.png")).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    private fun home() = Robolectric.buildActivity(HomeActivity::class.java).setup().get()
+
+    @Test
+    fun kidMode() {
+        Family.enterKidMode()
+        Family.put(Family.THEME, "midnight")
+        Layout.wallpaper = "aurora"
+        snap(home(), "launcher-1-kid")
+    }
+
+    @Test
+    fun parentMode() {
+        Family.enterParentMode()
+        Family.put(Family.THEME, "aurora")
+        Layout.wallpaper = "aurora"
+        snap(home(), "launcher-2-parent")
+    }
+
+    @Test
+    fun gridLight() {
+        Family.enterParentMode()
+        Family.put(Family.THEME, "sand")
+        Layout.wallpaper = "theme"
+        Layout.layoutMode = "grid"
+        Layout.clockStyle = "small"
+        snap(home(), "launcher-3-grid-light")
+        Layout.layoutMode = "rows"
+        Layout.clockStyle = "big"
+    }
+
+    @Test
+    fun graphite() {
+        Family.enterKidMode()
+        Family.put(Family.THEME, "graphite")
+        Layout.wallpaper = "solid"
+        snap(home(), "launcher-4-graphite")
+    }
+
+    @Test
+    fun settings() {
+        Family.enterParentMode()
+        Family.put(Family.THEME, "midnight")
+        val a = Robolectric.buildActivity(LauncherSettingsActivity::class.java).setup().resume().get()
+        snap(a, "launcher-5-settings")
+    }
+}

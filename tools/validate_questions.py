@@ -6,7 +6,7 @@ import sys
 from collections import Counter
 
 SUBJECTS = {"语文", "数学", "英语", "科学", "物理", "化学", "生物", "历史", "地理", "道德与法治", "思想政治"}
-root = pathlib.Path(__file__).resolve().parent.parent / "app/src/main/assets/questions"
+root = pathlib.Path(__file__).resolve().parent.parent / "quiz/src/main/assets/questions"
 errors, total, per = [], 0, Counter()
 seen = {}
 
