@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>简桌面 宣传片</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@200;300;400;500&display=block">
+<style>
+  html, body { margin: 0; background: #000; overflow: hidden; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script>
+// 宣传片：所有画面都是时间 t（秒）的函数，渲染脚本逐帧调用 renderAt(t)。
+const W = 1920, H = 1080, DURATION = 62;
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+const FONT = '"Noto Sans SC", sans-serif';
+const ACCENT = '#FFC857';
+
+// ------------------------------------------------------------ 素材
+const SHOTS = {
+  kid: 'launcher-1-kid.png', parent: 'launcher-2-parent.png', video: 'launcher-7-focus-video.png',
+  game: 'launcher-8-focus-game.png', graphite: 'launcher-4-graphite.png', light: 'launcher-3-grid-light.png',
+  menu: 'launcher-6-menu.png', manager: 'manager-1.png', quiz1: 'quiz-1.png', quiz2: 'quiz-2-wrong.png',
+  quiz3: 'quiz-3-done.png', pin: 'pin.png',
+};
+const img = {}, tint = {};
+function load(name, file) {
+  return new Promise((ok, fail) => {
+    const i = new Image();
+    i.onload = () => { img[name] = i; tint[name] = dominant(i); ok(); };
+    i.onerror = fail;
+    i.src = '../docs/screenshots/' + file;
+  });
+}
+// 截图的主色（用来给电视周围打一圈同色的光）
+function dominant(i) {
+  const c = document.createElement('canvas'); c.width = 32; c.height = 18;
+  const x = c.getContext('2d'); x.drawImage(i, 0, 0, 32, 18);
+  const d = x.getImageData(0, 0, 32, 18).data;
+  let r = 0, g = 0, b = 0, n = 0;
+  for (let k = 0; k < d.length; k += 4) {
+    const mx = Math.max(d[k], d[k+1], d[k+2]), mn = Math.min(d[k], d[k+1], d[k+2]);
+    const w = (mx - mn) / 255 + 0.02;
+    r += d[k] * w; g += d[k+1] * w; b += d[k+2] * w; n += w;
+  }
+  return [r / n, g / n, b / n];
+}
+
+// ------------------------------------------------------------ 工具
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const ease = t => { t = clamp(t); return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+const easeOut = t => 1 - Math.pow(1 - clamp(t), 3);
+const breath = t => 0.5 - 0.5 * Math.cos(t / 6.4 * Math.PI * 2);
+// 场景可见度：在 [a, b] 内为 1，前后 f 秒淡入淡出
+const vis = (t, a, b, f = 0.7) => clamp((t - a) / f) * clamp((b - t) / f);
+const rgba = (c, a) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
+function hsl2rgb(h, s, l) {
+  h = ((h % 360) + 360) % 360 / 360;
+  const f = n => { const k = (n + h * 12) % 12; return l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)); };
+  return [f(0) * 255, f(8) * 255, f(4) * 255];
+}
+function rr(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function text(s, x, y, size, weight = 300, color = '#fff', alpha = 1, spacing = 0, align = 'left') {
+  ctx.save();
+  ctx.globalAlpha *= alpha;
+  ctx.font = `${weight} ${size}px ${FONT}`;
+  ctx.fillStyle = color;
+  ctx.textAlign = align;
+  ctx.textBaseline = 'alphabetic';
+  ctx.letterSpacing = spacing + 'px';
+  ctx.fillText(s, x, y);
+  ctx.restore();
+}
+
+// ------------------------------------------------------------ 流光背景（与桌面里的 FlowView 同一套算法）
+const flowC = document.createElement('canvas'); flowC.width = 240; flowC.height = 135;
+const fx = flowC.getContext('2d');
+const grain = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 160;
+  const x = c.getContext('2d'); const d = x.createImageData(160, 160);
+  let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let k = 0; k < d.data.length; k += 4) { const v = rnd() * 255; d.data[k] = d.data[k+1] = d.data[k+2] = v; d.data[k+3] = rnd() * 14; }
+  x.putImageData(d, 0, 0); return ctx.createPattern(c, 'repeat');
+})();
+const dust = Array.from({ length: 16 }, (_, i) => {
+  let s = 100 + i * 7919; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  return [r(), r(), 0.010 + r() * 0.03, 0.004 + r() * 0.008, r() * 6.28];
+});
+// 每段的色相（主色相, 种子色相）：同色系，饱和度克制
+const HUES = [
+  [0, 222, 268], [6, 228, 275], [13, 262, 300], [15.5, 160, 190], [18, 200, 230],
+  [20, 160, 190], [26.5, 230, 270], [32.5, 250, 30], [41.5, 215, 265], [47, 205, 250], [53.5, 230, 290], [62, 230, 290],
+];
+function huesAt(t) {
+  for (let i = 0; i < HUES.length - 1; i++) {
+    const [a, h1, s1] = HUES[i], [b, h2, s2] = HUES[i + 1];
+    if (t <= b) { const k = ease((t - a) / (b - a)); return [lerp(h1, h2, k), lerp(s1, s2, k)]; }
+  }
+  return HUES[HUES.length - 1].slice(1);
+}
+function flow(t) {
+  const [th, sh] = huesAt(t);
+  const pal = [hsl2rgb(th, 0.45, 0.16), hsl2rgb(sh, 0.40, 0.42), hsl2rgb(th + 30, 0.42, 0.30), hsl2rgb(th - 25, 0.45, 0.10), hsl2rgb(sh + 35, 0.32, 0.34)];
+  const w = 240, h = 135, a = t * 0.05;
+  const g = fx.createLinearGradient(w * (0.5 - 0.6 * Math.cos(a)), h * (0.5 - 0.6 * Math.sin(a)), w * (0.5 + 0.6 * Math.cos(a)), h * (0.5 + 0.6 * Math.sin(a)));
+  g.addColorStop(0, rgba(pal[3], 1)); g.addColorStop(1, rgba(pal[0], 1));
+  fx.fillStyle = g; fx.fillRect(0, 0, w, h);
+  const sp = [0.115, 0.083, 0.097, 0.070], ph = [0, 1.7, 3.1, 4.4], b = breath(t);
+  for (let i = 0; i < 4; i++) {
+    const c = pal[(i + 1) % 5];
+    const x = w * (0.5 + 0.42 * Math.sin(t * sp[i] * 2.2 + ph[i])), y = h * (0.5 + 0.40 * Math.cos(t * sp[i] * 1.7 + ph[i] * 1.3));
+    const r = h * (0.85 + 0.18 * Math.sin(t * 0.12 + i));
+    const rg = fx.createRadialGradient(x, y, 0, x, y, r);
+    rg.addColorStop(0, rgba(c, 0.62 + 0.14 * b)); rg.addColorStop(1, rgba(c, 0));
+    fx.fillStyle = rg; fx.beginPath(); fx.arc(x, y, r, 0, 7); fx.fill();
+  }
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(flowC, 0, 0, W, H);
+  // 光尘
+  for (const [i, d] of dust.entries()) {
+    const px = W * ((d[0] + 0.02 * Math.sin(t * 0.3 + d[4])) % 1), py = H * (1 - ((d[1] + t * d[3]) % 1));
+    const pr = W * d[2] * 0.6, tw = 0.55 + 0.45 * Math.sin(t * 0.8 + d[4] * 3);
+    const c = pal[(i % 4) + 1].map(v => lerp(v, 255, 0.6));
+    const rg = ctx.createRadialGradient(px, py, 0, px, py, pr);
+    rg.addColorStop(0, rgba(c, 0.22 * tw)); rg.addColorStop(1, rgba(c, 0));
+    ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(px, py, pr, 0, 7); ctx.fill();
+  }
+  ctx.fillStyle = grain; ctx.fillRect(0, 0, W, H);
+  // 暗角
+  const v = ctx.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, H * 1.05);
+  v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,0.55)');
+  ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+}
+
+// ------------------------------------------------------------ 电视
+// 画一台电视：屏幕同色的光晕 + 柔和投影 + 窄边框 + 屏幕反光。crop 用于放大局部。
+function tv(name, x, y, w, alpha = 1, crop = null, name2 = null, mix = 0) {
+  if (alpha <= 0) return;
+  const h = w * 9 / 16, bz = Math.max(6, w * 0.009), r = w * 0.012;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  // 屏幕光溢出到背景
+  const c = name2 ? tint[name].map((v, i) => lerp(v, tint[name2][i], mix)) : tint[name];
+  const glow = ctx.createRadialGradient(x + w / 2, y + h / 2, h * 0.2, x + w / 2, y + h / 2, w * 0.75);
+  glow.addColorStop(0, rgba(c, 0.30)); glow.addColorStop(1, rgba(c, 0));
+  ctx.fillStyle = glow; ctx.fillRect(x - w * 0.4, y - h * 0.6, w * 1.8, h * 2.2);
+  // 投影
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = w * 0.06; ctx.shadowOffsetY = w * 0.025;
+  rr(x - bz, y - bz, w + bz * 2, h + bz * 2, r + bz); ctx.fillStyle = '#07080b'; ctx.fill();
+  ctx.restore();
+  // 边框高光
+  const edge = ctx.createLinearGradient(x, y - bz, x + w * 0.4, y + h);
+  edge.addColorStop(0, 'rgba(255,255,255,0.22)'); edge.addColorStop(0.5, 'rgba(255,255,255,0.03)'); edge.addColorStop(1, 'rgba(0,0,0,0)');
+  rr(x - bz, y - bz, w + bz * 2, h + bz * 2, r + bz); ctx.strokeStyle = edge; ctx.lineWidth = 1.5; ctx.stroke();
+  // 屏幕
+  ctx.save();
+  rr(x, y, w, h, r); ctx.clip();
+  const draw = (n, a) => {
+    if (a <= 0) return;
+    ctx.globalAlpha = alpha * a;
+    if (crop) ctx.drawImage(img[n], crop[0], crop[1], crop[2], crop[3], x, y, w, h);
+    else ctx.drawImage(img[n], x, y, w, h);
+  };
+  draw(name, 1);
+  if (name2) draw(name2, mix);
+  ctx.globalAlpha = alpha;
+  // 斜向反光
+  const ref = ctx.createLinearGradient(x, y, x + w * 0.6, y + h);
+  ref.addColorStop(0, 'rgba(255,255,255,0.07)'); ref.addColorStop(0.45, 'rgba(255,255,255,0)');
+  ctx.fillStyle = ref; ctx.fillRect(x, y, w, h);
+  ctx.restore();
+  ctx.restore();
+}
+
+// ------------------------------------------------------------ 文案
+function caption(t, a, b, num, title, sub, x = 120, y = 430) {
+  const v = vis(t, a, b, 0.8); if (v <= 0) return;
+  const k = easeOut((t - a) / 1.2);
+  ctx.save();
+  ctx.globalAlpha = v;
+  text(num, x, y - 92 + (1 - k) * 12, 20, 400, ACCENT, 1, 6);
+  // 细线
+  ctx.fillStyle = 'rgba(255,200,87,0.6)'; ctx.fillRect(x, y - 76, 48 * k, 2);
+  text(title, x, y + (1 - k) * 18, 68, 300, '#fff', 1, 2);
+  sub.split('\n').forEach((line, i) => text(line, x, y + 64 + i * 46 + (1 - k) * 24, 30, 300, 'rgba(255,255,255,0.72)', clamp((t - a - 0.25) / 0.8), 1));
+  ctx.restore();
+}
+
+function chip(s, x, y, a) {
+  if (a <= 0) return;
+  ctx.save();
+  ctx.globalAlpha = a;
+  ctx.font = `400 26px ${FONT}`; ctx.letterSpacing = '1px';
+  const w = ctx.measureText(s).width + 48;
+  rr(x, y, w, 52, 26); ctx.fillStyle = 'rgba(255,255,255,0.10)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 1; ctx.stroke();
+  text(s, x + 24, y + 35, 26, 400, '#fff', 1, 1);
+  ctx.restore();
+  return w;
+}
+
+// 细节标注：点 + 生长的引线 + 文字
+function callout(px, py, lx, ly, label, k) {
+  if (k <= 0) return;
+  ctx.save();
+  ctx.globalAlpha = clamp(k * 1.5);
+  ctx.fillStyle = '#fff';
+  ctx.beginPath(); ctx.arc(px, py, 6, 0, 7); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.arc(px, py, 14 + 6 * breath(k * 6), 0, 7); ctx.stroke();
+  const e = easeOut(k);
+  ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(lerp(px, lx, e), lerp(py, ly, e)); ctx.stroke();
+  text(label, lx + (lx > px ? 16 : -16), ly + 10, 30, 400, '#fff', clamp((k - 0.5) * 2), 2, lx > px ? 'left' : 'right');
+  ctx.restore();
+}
+
+// ------------------------------------------------------------ 场景
+function renderAt(t) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 1;
+  flow(t);
+
+  // 1. 开场
+  {
+    const v = vis(t, 0, 6.2, 1.0);
+    if (v > 0) {
+      const b = breath(t);
+      ctx.save();
+      ctx.globalAlpha = v;
+      // 标题后的呼吸光
+      const g = ctx.createRadialGradient(W / 2, 470, 0, W / 2, 470, 520);
+      g.addColorStop(0, `rgba(255,220,160,${0.10 + 0.08 * b})`); g.addColorStop(1, 'rgba(255,220,160,0)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      text('家 庭 电 视 桌 面', W / 2, 360, 24, 400, ACCENT, clamp((t - 0.5) / 1), 10, 'center');
+      const k = easeOut((t - 1.0) / 1.6);
+      ctx.save();
+      ctx.shadowColor = 'rgba(255,255,255,0.45)'; ctx.shadowBlur = 40 + 20 * b;
+      text('简桌面', W / 2, 560 + (1 - k) * 30, 168, 200, '#fff', k, 24, 'center');
+      ctx.restore();
+      text('纯净  ·  简洁  ·  会呼吸', W / 2, 680, 36, 300, 'rgba(255,255,255,0.78)', clamp((t - 2.4) / 1.2), 8, 'center');
+      text('为孩子打造的 Android 电视桌面', W / 2, 760, 26, 300, 'rgba(255,255,255,0.5)', clamp((t - 3.2) / 1.2), 4, 'center');
+      ctx.restore();
+    }
+  }
+
+  // 2. 沉浸式桌面
+  {
+    const v = vis(t, 6.0, 13.6, 0.9);
+    if (v > 0) {
+      const k = easeOut((t - 6.0) / 1.6), push = (t - 6) / 7.6;
+      const w = 1180 + push * 40;
+      tv('kid', 640 - push * 20, 210 + (1 - k) * 80 - push * 10, w, v);
+      caption(t, 6.4, 13.4, '01', '沉浸式桌面', '纯净，没有广告和推荐位\n只显示家长挑选的应用');
+    }
+  }
+
+  // 3. 流光色彩：焦点切换，整屏颜色平滑流动
+  {
+    const v = vis(t, 13.2, 20.6, 0.8);
+    if (v > 0) {
+      const seq = ['parent', 'video', 'game'];
+      const p = clamp((t - 13.6) / 6.4) * 2; // 0..2
+      const i = Math.min(1, Math.floor(p)), m = ease(clamp((p - i - 0.35) / 0.65));
+      tv(seq[i], 620, 200, 1220, v, null, seq[i + 1], m);
+      caption(t, 13.4, 20.4, '02', '流光色彩', '同色系渐变缓慢流动\n焦点移到哪，色彩就流到哪');
+    }
+  }
+
+  // 4. 光影细节：放大焦点卡片
+  {
+    const v = vis(t, 20.2, 27.2, 0.8);
+    if (v > 0) {
+      const z = 2.1 + 0.25 * easeOut((t - 20.2) / 7);
+      const cx = 760, cy = 800, sw = 1920 / z, sh = 1080 / z;
+      const crop = [cx - sw / 2, cy - sh / 2, sw, sh];
+      const X = 600, Y = 170, Wd = 1260, Hd = Wd * 9 / 16;
+      tv('video', X, Y, Wd, v, crop);
+      const map = (ix, iy) => [X + (ix - crop[0]) / sw * Wd, Y + (iy - crop[1]) / sh * Hd];
+      ctx.save(); ctx.globalAlpha = v;
+      let [a1, b1] = map(530, 724); callout(a1, b1, a1 - 40, b1 - 150, '边缘光', (t - 21.4) / 1.0);
+      [a1, b1] = map(905, 760); callout(a1, b1, a1 + 120, b1 - 120, '毛玻璃', (t - 22.4) / 1.0);
+      [a1, b1] = map(715, 948); callout(a1, b1, a1 + 160, b1 + 70, '柔和投影', (t - 23.4) / 1.0);
+      [a1, b1] = map(540, 975); callout(a1, b1, a1 - 120, b1 + 40, '聚光', (t - 24.4) / 1.0);
+      ctx.restore();
+      caption(t, 20.6, 27.0, '03', '光影与毛玻璃', '统一光源 · 实时模糊\n每一处细节都在呼吸');
+    }
+  }
+
+  // 5. 主题：四台电视的轮播
+  {
+    const v = vis(t, 26.6, 33.2, 0.8);
+    if (v > 0) {
+      const list = ['kid', 'parent', 'graphite', 'light'];
+      const pos = clamp((t - 27.2) / 5.4) * 3; // 0..3
+      const items = list.map((n, i) => ({ n, d: i - pos })).sort((a, b) => Math.abs(b.d) - Math.abs(a.d));
+      for (const it of items) {
+        const ad = Math.abs(it.d), s = lerp(1, 0.62, clamp(ad));
+        const w = 1000 * s, x = W / 2 - w / 2 + it.d * 640, y = 330 - (1 - clamp(ad)) * 30 + (1 - s) * 280;
+        tv(it.n, x, y, w, v * lerp(1, 0.55, clamp(ad / 1.5)));
+      }
+      const k = easeOut((t - 26.8) / 1.2);
+      ctx.save(); ctx.globalAlpha = v;
+      text('04', W / 2, 140 + (1 - k) * 10, 20, 400, ACCENT, 1, 6, 'center');
+      text('6 套主题，随心切换', W / 2, 228 + (1 - k) * 16, 60, 300, '#fff', 1, 2, 'center');
+      text('深色 · 浅色 · 6 种壁纸 · 分组横排或网格', W / 2, 960, 30, 300, 'rgba(255,255,255,0.72)', clamp((t - 27.4) / 0.8), 2, 'center');
+      ctx.restore();
+    }
+  }
+
+  // 6. 定时答题解锁
+  {
+    const v = vis(t, 32.6, 42.2, 0.8);
+    if (v > 0) {
+      const p = t - 33;
+      const n1 = p < 3 ? 'quiz1' : p < 6 ? 'quiz2' : 'quiz3';
+      const n0 = p < 3 ? 'quiz1' : p < 6 ? 'quiz1' : 'quiz2';
+      const m = p < 3 ? 1 : ease(clamp(((p < 6 ? p - 3 : p - 6)) / 0.7));
+      tv(n0, 640, 200, 1180, v, null, n1, m);
+      // 解锁时的一圈光
+      if (p > 6 && p < 7.5) {
+        const k = (p - 6) / 1.5, r = 80 + 900 * easeOut(k);
+        const g = ctx.createRadialGradient(1230, 420, 0, 1230, 420, r);
+        g.addColorStop(0, `rgba(255,230,170,${0.35 * (1 - k)})`); g.addColorStop(1, 'rgba(255,230,170,0)');
+        ctx.save(); ctx.globalAlpha = v; ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.restore();
+      }
+      caption(t, 33.0, 42.0, '05', '定时答题解锁', '每隔一段时间出题\n答对 3 道，才能继续看');
+      let x = 120;
+      [['一年级 — 高三', 36.4], ['11 个科目', 37.0], ['400+ 精选题', 37.6], ['数学题无限生成', 38.2]].forEach(([s, at], i) => {
+        const a = clamp((t - at) / 0.6) * v;
+        const yy = 640 + Math.floor(i / 2) * 72;
+        if (i % 2 === 0) x = 120;
+        const w = chip(s, x, yy + (1 - easeOut((t - at) / 0.6)) * 12, a) || 0;
+        x += w + 16;
+      });
+    }
+  }
+
+  // 7. 孩子 / 家长
+  {
+    const v = vis(t, 41.6, 47.6, 0.8);
+    if (v > 0) {
+      const k = easeOut((t - 41.8) / 1.4);
+      tv('kid', 150 + (1 - k) * -60, 330, 780, v);
+      tv('video', 990 + (1 - k) * 60, 330, 780, v);
+      ctx.save(); ctx.globalAlpha = v;
+      text('06', W / 2, 140, 20, 400, ACCENT, 1, 6, 'center');
+      text('一个桌面，两种模式', W / 2, 228, 60, 300, '#fff', 1, 2, 'center');
+      text('孩子模式', 540, 830, 34, 400, '#fff', clamp((t - 42.4) / 0.8), 4, 'center');
+      text('只显示家长允许的应用，定时答题', 540, 880, 24, 300, 'rgba(255,255,255,0.65)', clamp((t - 42.6) / 0.8), 1, 'center');
+      text('家长模式', 1380, 830, 34, 400, '#fff', clamp((t - 42.8) / 0.8), 4, 'center');
+      text('全部应用，长按即可管理；关屏自动切回', 1380, 880, 24, 300, 'rgba(255,255,255,0.65)', clamp((t - 43.0) / 0.8), 1, 'center');
+      ctx.restore();
+    }
+  }
+
+  // 8. 电视管家
+  {
+    const v = vis(t, 47.2, 54.0, 0.8);
+    if (v > 0) {
+      const p = t - 47.4, m = ease(clamp((p - 3.2) / 0.7));
+      tv('manager', 640, 200, 1180, v, null, 'menu', m);
+      caption(t, 47.4, 53.8, '07', '电视管家', '一键卸载任何应用\n隐藏预装与广告应用\n通过当贝市场安装新应用');
+    }
+  }
+
+  // 9. 结尾
+  {
+    const v = vis(t, 53.6, 70, 1.0);
+    if (v > 0) {
+      ctx.save(); ctx.globalAlpha = v;
+      const b = breath(t);
+      const g = ctx.createRadialGradient(W / 2, 520, 0, W / 2, 520, 640);
+      g.addColorStop(0, `rgba(255,220,160,${0.08 + 0.06 * b})`); g.addColorStop(1, 'rgba(255,220,160,0)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      const names = [['简桌面', '纯净的家庭桌面'], ['每日一练', 'K12 定时答题'], ['电视管家', '应用管理']];
+      names.forEach(([n, d], i) => {
+        const a = clamp((t - 54.0 - i * 0.35) / 0.8), x = W / 2 + (i - 1) * 380, y = 360 + (1 - easeOut(a)) * 20;
+        ctx.save(); ctx.globalAlpha = v * a;
+        rr(x - 56, y - 56, 112, 112, 30);
+        const ig = ctx.createLinearGradient(x - 56, y - 56, x + 56, y + 56);
+        ig.addColorStop(0, '#FFD98A'); ig.addColorStop(1, '#F0A94A');
+        ctx.fillStyle = ig; ctx.shadowColor = 'rgba(255,200,87,0.45)'; ctx.shadowBlur = 40; ctx.fill(); ctx.shadowBlur = 0;
+        ctx.strokeStyle = '#16263D'; ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        if (i === 0) { ctx.fillStyle = '#16263D'; [[-28, -28], [4, -28], [-28, 4], [4, 4]].forEach(([dx, dy]) => { rr(x + dx, y + dy, 24, 24, 5); ctx.fill(); }); }
+        if (i === 1) { ctx.beginPath(); ctx.moveTo(x - 24, y + 2); ctx.lineTo(x - 6, y + 20); ctx.lineTo(x + 26, y - 16); ctx.stroke(); }
+        if (i === 2) { ctx.beginPath(); ctx.moveTo(x, y - 30); ctx.lineTo(x + 26, y - 20); ctx.lineTo(x + 26, y + 2); ctx.quadraticCurveTo(x + 24, y + 24, x, y + 34); ctx.quadraticCurveTo(x - 24, y + 24, x - 26, y + 2); ctx.lineTo(x - 26, y - 20); ctx.closePath(); ctx.stroke(); }
+        ctx.restore();
+        text(n, x, y + 110, 34, 400, '#fff', v * a, 4, 'center');
+        text(d, x, y + 152, 22, 300, 'rgba(255,255,255,0.6)', v * a, 2, 'center');
+      });
+      const k = clamp((t - 56.0) / 1.4);
+      ctx.save(); ctx.shadowColor = 'rgba(255,255,255,0.35)'; ctx.shadowBlur = 30;
+      text('让孩子的屏幕时间，更有分寸', W / 2, 760 + (1 - easeOut(k)) * 16, 52, 300, '#fff', k, 6, 'center');
+      ctx.restore();
+      text('离线运行  ·  不收集任何数据  ·  开源可定制', W / 2, 840, 24, 300, 'rgba(255,255,255,0.55)', clamp((t - 57) / 1.2), 4, 'center');
+      ctx.restore();
+    }
+  }
+
+  // 片尾淡出到黑
+  const out = clamp((t - (DURATION - 1.4)) / 1.4);
+  if (out > 0) { ctx.fillStyle = `rgba(0,0,0,${out})`; ctx.fillRect(0, 0, W, H); }
+  const inn = 1 - clamp(t / 0.8);
+  if (inn > 0) { ctx.fillStyle = `rgba(0,0,0,${inn})`; ctx.fillRect(0, 0, W, H); }
+}
+
+window.DURATION = DURATION;
+window.renderAt = renderAt;
+window.ready = (async () => {
+  await Promise.all(Object.entries(SHOTS).map(([n, f]) => load(n, f)));
+  const chars = '家庭电视桌面简纯净洁会呼吸为孩子打造的Android沉浸式没有广告和推荐位只显示长挑选应用流光色彩同系渐变缓慢动焦点移到哪就光影与毛玻璃统一源实时模糊每一处细节都在边缘投影聚主题随心切换深浅种壁纸分组横排或网格定答题解锁隔段间出对道才能继续看年级高三科目精选数学无限生成个两模式允许全部按即可管理关屏自切回卸载任何隐藏预装当贝市场安新K12屏幕更有分寸离线运行不收集据开源定制 0123456789+—·';
+  await Promise.all(['200', '300', '400'].map(w => document.fonts.load(`${w} 40px "Noto Sans SC"`, chars)));
+  await document.fonts.ready;
+  renderAt(0);
+  return true;
+})();
+</script>
+</body>
+</html>

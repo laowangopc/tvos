@@ -146,6 +146,22 @@ class ScreenshotTest {
         snap(home(), "launcher-4-graphite")
     }
 
+    /** 焦点停在不同应用上：用于展示色彩随焦点流动 */
+    @Test
+    fun focusVariants() {
+        Family.enterParentMode()
+        Family.put(Family.THEME, "aurora")
+        Layout.wallpaper = "flow"
+        for ((pkg, name) in listOf("com.demo.video" to "launcher-7-focus-video", "com.demo.game" to "launcher-8-focus-game")) {
+            val a = home()
+            val v = a.window.decorView.findViewWithTag<android.view.View>("app:$pkg")
+            v.requestFocus()
+            shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(3))
+            snap(a, name)
+            a.finish()
+        }
+    }
+
     @Test
     fun appMenu() {
         Family.enterParentMode()
