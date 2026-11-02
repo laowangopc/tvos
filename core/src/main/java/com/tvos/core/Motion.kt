@@ -11,6 +11,7 @@ object Motion {
     val ease = DecelerateInterpolator(2f)
 
     fun focus(v: View, has: Boolean, scale: Float) {
+        if (has) Light.glow(v)
         // 注意：不要 cancel()，否则会打断同一个 View 上的淡入等其他动画
         v.animate()
             .scaleX(if (has) scale else 1f).scaleY(if (has) scale else 1f)

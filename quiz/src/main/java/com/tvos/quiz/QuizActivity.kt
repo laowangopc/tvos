@@ -115,6 +115,7 @@ class QuizActivity : TvActivity() {
     private lateinit var doneTitle: TextView
     private lateinit var doneText: TextView
     private lateinit var doneBtn: TextView
+    private lateinit var burst: LightBurst
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -259,8 +260,11 @@ class QuizActivity : TvActivity() {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             visibility = View.GONE
+            clipChildren = false
         }
-        val ringBox = FrameLayout(this)
+        val ringBox = FrameLayout(this).apply { clipChildren = false }
+        // 圆环后面呼吸的光环
+        ringBox.addView(HaloView(this, P.accent), FrameLayout.LayoutParams(dp(240), dp(240), Gravity.CENTER))
         doneRing = RingView(this, 6f).apply { color = P.accent; trackColor = Art.withAlpha(P.text, 0x22) }
         ringBox.addView(doneRing, FrameLayout.LayoutParams(dp(120), dp(120)))
         doneCheck = ImageView(this).apply {
@@ -271,7 +275,7 @@ class QuizActivity : TvActivity() {
         ringBox.addView(doneCheck, FrameLayout.LayoutParams(dp(56), dp(56), Gravity.CENTER))
         dp2.addView(ringBox, lp(dp(120), dp(120)))
         doneTitle = text("太棒了！", 48f, P.text).apply {
-            depth()
+            luminous(18f)
             typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
             setPadding(0, dp(24), 0, 0)
         }
@@ -282,6 +286,8 @@ class QuizActivity : TvActivity() {
         dp2.addView(doneBtn, lp(WRAP, WRAP))
         donePanel = dp2
         root.addView(dp2, FrameLayout.LayoutParams(MATCH, MATCH))
+        burst = LightBurst(this)
+        root.addView(burst, FrameLayout.LayoutParams(MATCH, MATCH))
         return root
     }
 
@@ -346,6 +352,11 @@ class QuizActivity : TvActivity() {
             Prefs.recordAnswer(true)
             updateProgress()
             Motion.pulse(opts[correctIdx].root)
+            val ol = IntArray(2)
+            val bl = IntArray(2)
+            opts[correctIdx].root.getLocationInWindow(ol)
+            burst.getLocationInWindow(bl)
+            burst.fire(ol[0] - bl[0] + opts[correctIdx].root.width / 2f, ol[1] - bl[1] + opts[correctIdx].root.height / 2f, P.good)
             feedback.setTextColor(P.good)
             feedback.text = if (qq.explain.isNotEmpty()) "答对啦！${qq.explain}" else "答对啦！"
             if (!practice && got >= need) {

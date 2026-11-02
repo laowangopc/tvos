@@ -94,6 +94,12 @@ class FlowView(ctx: Context, palette: IntArray = Flow.palette(P)) : View(ctx) {
     /** 每画一帧回调一次（用于驱动毛玻璃跟着更新） */
     var onFrame: (() -> Unit)? = null
 
+    // 光尘：十来颗非常淡、虚化的光点，缓慢上浮
+    private val dust = Array(12) {
+        val r = Random(100 + it)
+        floatArrayOf(r.nextFloat(), r.nextFloat(), 0.012f + r.nextFloat() * 0.03f, 0.004f + r.nextFloat() * 0.008f, r.nextFloat() * 6.28f)
+    }
+
     // 每团色块的运动参数：周期在 40~90 秒之间
     private val speed = floatArrayOf(0.115f, 0.083f, 0.097f, 0.070f, 0.131f)
     private val phase = floatArrayOf(0.0f, 1.7f, 3.1f, 4.4f, 5.6f)
@@ -172,6 +178,15 @@ class FlowView(ctx: Context, palette: IntArray = Flow.palette(P)) : View(ctx) {
             val r = base * (0.75f + 0.18f * sin(t * 0.05f + i))
             paint.shader = RadialGradient(x, y, r, Art.withAlpha(col, 0xD8), Art.withAlpha(col, 0), Shader.TileMode.CLAMP)
             c.drawCircle(x, y, r, paint)
+        }
+        for ((i, d) in dust.withIndex()) {
+            val px = w * ((d[0] + 0.02f * sin(t * 0.3f + d[4])) % 1f)
+            val py = h * (1f - ((d[1] + t * d[3]) % 1f))
+            val pr = w * d[2]
+            val tw = 0.6f + 0.4f * sin(t * 0.8f + d[4] * 3f) // 轻微闪烁
+            val lc = Art.mix(cur[(i % 4) + 1], Color.WHITE, 0.6f)
+            paint.shader = RadialGradient(px, py, pr, Art.withAlpha(lc, ((if (P.light) 0x30 else 0x46) * tw).toInt()), 0, Shader.TileMode.CLAMP)
+            c.drawCircle(px, py, pr, paint)
         }
     }
 

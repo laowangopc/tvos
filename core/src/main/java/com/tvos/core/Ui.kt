@@ -205,6 +205,11 @@ fun View.frostFocusBg(radiusDp: Int, focused: Int = P.accent): Drawable = StateL
     addState(intArrayOf(), frostBg(radiusDp))
 }
 
+/** 深色主题下给细体大字加一圈很淡的辉光，像发光的字 */
+fun TextView.luminous(radiusDp: Float = 20f) {
+    if (!P.light) setShadowLayer(context.dpf(radiusDp), 0f, 0f, Art.withAlpha(0xFFFFFFFF.toInt(), 0x55))
+}
+
 /** 深色主题下给大字加一点投影，增加层次 */
 fun TextView.depth(radiusDp: Float = 12f) {
     if (!P.light) setShadowLayer(context.dpf(radiusDp), 0f, context.dpf(2f), Art.withAlpha(0xFF000000.toInt(), 0x80))

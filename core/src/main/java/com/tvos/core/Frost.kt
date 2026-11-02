@@ -187,12 +187,17 @@ class FrostDrawable(
             Art.withAlpha(Color.WHITE, highlight), 0, Shader.TileMode.CLAMP)
         c.drawRoundRect(rect, radius, radius, fill)
         c.drawRoundRect(rect, radius, radius, noise)
-        // 斜面描边：上沿亮、下沿暗
+        // 左上角的镜面反光（光源在左上）
+        val spec = minOf(rect.width(), rect.height() * 2.2f) * 0.55f
+        fill.shader = android.graphics.RadialGradient(rect.left + rect.width() * 0.08f, rect.top, spec,
+            Art.withAlpha(Color.WHITE, if (P.light) 0x40 else 0x1C), 0, Shader.TileMode.CLAMP)
+        c.drawRoundRect(rect, radius, radius, fill)
+        // 斜面描边：沿光线方向，左上亮、右下暗
         val sw = host.context.dpf(1f)
         edge.strokeWidth = sw
-        edge.shader = LinearGradient(0f, rect.top, 0f, rect.bottom,
-            intArrayOf(Art.withAlpha(Color.WHITE, if (P.light) 0xCC else 0x5A), Art.withAlpha(Color.WHITE, 0x0C), Art.withAlpha(Color.BLACK, 0x30)),
-            floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP)
+        edge.shader = LinearGradient(rect.left, rect.top, rect.left + rect.width() * 0.6f, rect.bottom,
+            intArrayOf(Art.withAlpha(Color.WHITE, if (P.light) 0xDD else 0x70), Art.withAlpha(Color.WHITE, 0x10), Art.withAlpha(Color.BLACK, 0x34)),
+            floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP)
         rect.inset(sw / 2, sw / 2)
         c.drawRoundRect(rect, radius, radius, edge)
     }

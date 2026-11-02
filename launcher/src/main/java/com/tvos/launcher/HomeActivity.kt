@@ -55,6 +55,7 @@ class HomeActivity : TvActivity() {
     private lateinit var backdrop: FrameLayout
     private lateinit var shelf: FrameLayout
     private lateinit var shelfShadow: ShadowView
+    private lateinit var spot: SpotlightView
     private var frostAnim: android.animation.ValueAnimator? = null
     private var floatAnim: android.animation.ValueAnimator? = null
     private lateinit var wallView: ImageView
@@ -234,6 +235,9 @@ class HomeActivity : TvActivity() {
         val glassView = View(this)
         glassView.background = glassView.frostBg(30, P.glass(if (P.light) 0x70 else 0x48))
         shelf.addView(glassView, FrameLayout.LayoutParams(MATCH, MATCH))
+        // 聚光：焦点卡片背后的一团光，像玻璃被它照亮
+        spot = SpotlightView(this)
+        shelf.addView(spot, FrameLayout.LayoutParams(MATCH, MATCH))
         rowsScroll = AnchorScroll(this).apply {
             isVerticalScrollBarEnabled = false
             clipChildren = false
@@ -430,7 +434,7 @@ class HomeActivity : TvActivity() {
                 typeface = Typeface.create("sans-serif-thin", Typeface.NORMAL)
                 includeFontPadding = false
                 letterSpacing = -0.02f
-                depth(16f)
+                luminous(22f)
             }
             hero.addView(heroClock, lp(WRAP, WRAP).apply { topMargin = dp(2) })
         }
@@ -591,10 +595,7 @@ class HomeActivity : TvActivity() {
         }, FrameLayout.LayoutParams(MATCH, MATCH))
         val sheen = SheenView(this)
         card.addView(sheen, FrameLayout.LayoutParams(MATCH, MATCH))
-        val border = View(this).apply {
-            background = round(0, 14, Art.withAlpha(if (P.light) P.accent else 0xFFFFFFFF.toInt(), 0xE6), 2)
-            alpha = 0f
-        }
+        val border = RimView(this, 14f).apply { alpha = 0f }
         card.addView(border, FrameLayout.LayoutParams(MATCH, MATCH))
         if (parent) {
             val badge = when {
@@ -622,7 +623,7 @@ class HomeActivity : TvActivity() {
             Motion.focus(holder, has, 1.1f)
             shadow.animate().alpha(if (has) 1f else 0.55f).translationY(if (has) dpf(12f) else 0f)
                 .scaleX(if (has) 1.05f else 1f).scaleY(if (has) 1.05f else 1f).setDuration(280).start()
-            if (has) startFloat(holder, shadow, sheen) else stopFloat(holder, shadow)
+            if (has) startFloat(holder, shadow, sheen, border) else stopFloat(holder, shadow)
             glow.animate().alpha(if (has) 1f else 0f).setDuration(if (has) 320 else 160).start()
             border.animate().alpha(if (has) 1f else 0f).setDuration(160).start()
             label.setTextColor(if (has) P.text else P.dim)
@@ -630,13 +631,14 @@ class HomeActivity : TvActivity() {
             if (has) {
                 sheen.play()
                 onTileFocused(e, row)
+                lightUp(outer, holder, color)
             }
         }
         return outer
     }
 
     /** 伪 3D：焦点卡片缓慢地倾斜摆动，阴影向相反方向移动，像被一盏顶灯照着 */
-    private fun startFloat(card: View, shadow: View, sheen: View) {
+    private fun startFloat(card: View, shadow: View, sheen: View, rim: RimView) {
         floatAnim?.cancel()
         floatAnim = android.animation.ValueAnimator.ofFloat(0f, (Math.PI * 2).toFloat()).apply {
             duration = 5200
@@ -651,9 +653,29 @@ class HomeActivity : TvActivity() {
                 card.rotationY = cy * 3.4f
                 shadow.translationX = -cy * dpf(6f)
                 sheen.translationX = cy * dpf(10f)
+                rim.tilt = cy * 3.4f
             }
             start()
         }
+    }
+
+    /** 把聚光移到焦点卡片背后（行会滚动到锚点，所以按滚动后的位置估算，稍后再校正一次） */
+    private fun lightUp(tile: View, card: View, color: Int) {
+        fun place(afterScroll: Boolean) {
+            val tl = IntArray(2)
+            val sl = IntArray(2)
+            card.getLocationInWindow(tl)
+            spot.getLocationInWindow(sl)
+            var y = tl[1] - sl[1] + card.height / 2f
+            if (afterScroll) {
+                val row = rows.firstOrNull { r -> generateSequence(tile.parent) { it.parent }.any { it === r } }
+                if (row != null) y += rowsScroll.scrollY - (row.top - rowsBox.paddingTop)
+            }
+            val x = tl[0] - sl[0] + card.width / 2f
+            spot.moveTo(x, y + dpf(6f), card.width * 1.3f, color)
+        }
+        place(true)
+        handler.postDelayed({ if (tile.isFocused) place(false) }, 360)
     }
 
     private fun stopFloat(card: View, shadow: View) {
