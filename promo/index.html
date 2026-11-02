@@ -212,7 +212,7 @@ function chip(s, x, y, a) {
 function callout(px, py, lx, ly, label, k) {
   if (k <= 0) return;
   ctx.save();
-  ctx.globalAlpha = clamp(k * 1.5);
+  ctx.globalAlpha *= clamp(k * 1.5); // 乘上所在段落的淡入淡出，过渡时一起消失
   ctx.fillStyle = '#fff';
   ctx.beginPath(); ctx.arc(px, py, 6, 0, 7); ctx.fill();
   ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 1.5;
@@ -254,32 +254,32 @@ function renderAt(t) {
 
   // 2. 沉浸式桌面
   {
-    const v = vis(t, 6.0, 13.6, 0.9);
+    const v = vis(t, 6.2, 13.4, 0.8);
     if (v > 0) {
-      const k = easeOut((t - 6.0) / 1.6), push = (t - 6) / 7.6;
+      const k = easeOut((t - 6.2) / 1.6), push = (t - 6.2) / 7.2;
       const w = 1180 + push * 40;
       tv('kid', 640 - push * 20, 210 + (1 - k) * 80 - push * 10, w, v);
-      caption(t, 6.4, 13.4, '01', '沉浸式桌面', '纯净，没有广告和推荐位\n只显示家长挑选的应用');
+      caption(t, 6.5, 13.3, '01', '沉浸式桌面', '纯净，没有广告和推荐位\n只显示家长挑选的应用');
     }
   }
 
   // 3. 流光色彩：焦点切换，整屏颜色平滑流动
   {
-    const v = vis(t, 13.2, 20.6, 0.8);
+    const v = vis(t, 13.4, 20.4, 0.8);
     if (v > 0) {
       const seq = ['parent', 'video', 'game'];
       const p = clamp((t - 13.6) / 6.4) * 2; // 0..2
       const i = Math.min(1, Math.floor(p)), m = ease(clamp((p - i - 0.35) / 0.65));
       tv(seq[i], 620, 200, 1220, v, null, seq[i + 1], m);
-      caption(t, 13.4, 20.4, '02', '流光色彩', '同色系渐变缓慢流动\n焦点移到哪，色彩就流到哪');
+      caption(t, 13.6, 20.3, '02', '流光色彩', '同色系渐变缓慢流动\n焦点移到哪，色彩就流到哪');
     }
   }
 
   // 4. 光影细节：放大焦点卡片
   {
-    const v = vis(t, 20.2, 27.2, 0.8);
+    const v = vis(t, 20.4, 27.0, 0.8);
     if (v > 0) {
-      const z = 2.1 + 0.25 * easeOut((t - 20.2) / 7);
+      const z = 2.1 + 0.25 * easeOut((t - 20.4) / 6.6);
       const cx = 760, cy = 800, sw = 1920 / z, sh = 1080 / z;
       const crop = [cx - sw / 2, cy - sh / 2, sw, sh];
       const X = 600, Y = 170, Wd = 1260, Hd = Wd * 9 / 16;
@@ -291,13 +291,13 @@ function renderAt(t) {
       [a1, b1] = map(715, 948); callout(a1, b1, a1 + 160, b1 + 70, '柔和投影', (t - 23.4) / 1.0);
       [a1, b1] = map(540, 975); callout(a1, b1, a1 - 120, b1 + 40, '聚光', (t - 24.4) / 1.0);
       ctx.restore();
-      caption(t, 20.6, 27.0, '03', '光影与毛玻璃', '统一光源 · 实时模糊\n每一处细节都在呼吸');
+      caption(t, 20.6, 26.9, '03', '光影与毛玻璃', '统一光源 · 实时模糊\n每一处细节都在呼吸');
     }
   }
 
   // 5. 主题：四台电视的轮播
   {
-    const v = vis(t, 26.6, 33.2, 0.8);
+    const v = vis(t, 27.0, 33.0, 0.8);
     if (v > 0) {
       const list = ['kid', 'parent', 'graphite', 'light'];
       const pos = clamp((t - 27.2) / 5.4) * 3; // 0..3
@@ -307,7 +307,7 @@ function renderAt(t) {
         const w = 1000 * s, x = W / 2 - w / 2 + it.d * 640, y = 330 - (1 - clamp(ad)) * 30 + (1 - s) * 280;
         tv(it.n, x, y, w, v * lerp(1, 0.55, clamp(ad / 1.5)));
       }
-      const k = easeOut((t - 26.8) / 1.2);
+      const k = easeOut((t - 27.2) / 1.2);
       ctx.save(); ctx.globalAlpha = v;
       text('04', W / 2, 140 + (1 - k) * 10, 20, 400, ACCENT, 1, 6, 'center');
       text('6 套主题，随心切换', W / 2, 228 + (1 - k) * 16, 60, 300, '#fff', 1, 2, 'center');
@@ -318,7 +318,7 @@ function renderAt(t) {
 
   // 6. 定时答题解锁
   {
-    const v = vis(t, 32.6, 42.2, 0.8);
+    const v = vis(t, 33.0, 42.0, 0.8);
     if (v > 0) {
       const p = t - 33;
       const n1 = p < 3 ? 'quiz1' : p < 6 ? 'quiz2' : 'quiz3';
@@ -332,7 +332,7 @@ function renderAt(t) {
         g.addColorStop(0, `rgba(255,230,170,${0.35 * (1 - k)})`); g.addColorStop(1, 'rgba(255,230,170,0)');
         ctx.save(); ctx.globalAlpha = v; ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.restore();
       }
-      caption(t, 33.0, 42.0, '05', '定时答题解锁', '每隔一段时间出题\n答对 3 道，才能继续看');
+      caption(t, 33.2, 41.9, '05', '定时答题解锁', '每隔一段时间出题\n答对 3 道，才能继续看');
       let x = 120;
       [['一年级 — 高三', 36.4], ['11 个科目', 37.0], ['400+ 精选题', 37.6], ['数学题无限生成', 38.2]].forEach(([s, at], i) => {
         const a = clamp((t - at) / 0.6) * v;
@@ -346,9 +346,9 @@ function renderAt(t) {
 
   // 7. 孩子 / 家长
   {
-    const v = vis(t, 41.6, 47.6, 0.8);
+    const v = vis(t, 42.0, 47.6, 0.8);
     if (v > 0) {
-      const k = easeOut((t - 41.8) / 1.4);
+      const k = easeOut((t - 42.1) / 1.4);
       tv('kid', 150 + (1 - k) * -60, 330, 780, v);
       tv('video', 990 + (1 - k) * 60, 330, 780, v);
       ctx.save(); ctx.globalAlpha = v;
@@ -364,17 +364,17 @@ function renderAt(t) {
 
   // 8. 电视管家
   {
-    const v = vis(t, 47.2, 54.0, 0.8);
+    const v = vis(t, 47.6, 54.0, 0.8);
     if (v > 0) {
       const p = t - 47.4, m = ease(clamp((p - 3.2) / 0.7));
       tv('manager', 640, 200, 1180, v, null, 'menu', m);
-      caption(t, 47.4, 53.8, '07', '电视管家', '一键卸载任何应用\n隐藏预装与广告应用\n通过当贝市场安装新应用');
+      caption(t, 47.8, 53.9, '07', '电视管家', '一键卸载任何应用\n隐藏预装与广告应用\n通过当贝市场安装新应用');
     }
   }
 
   // 9. 结尾
   {
-    const v = vis(t, 53.6, 70, 1.0);
+    const v = vis(t, 54.0, 70, 1.0);
     if (v > 0) {
       ctx.save(); ctx.globalAlpha = v;
       const b = breath(t);
