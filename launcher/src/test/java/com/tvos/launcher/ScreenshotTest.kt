@@ -114,7 +114,7 @@ class ScreenshotTest {
     fun kidMode() {
         Family.enterKidMode()
         Family.put(Family.THEME, "midnight")
-        Layout.wallpaper = "aurora"
+        Layout.wallpaper = "flow"
         snap(home(), "launcher-1-kid")
     }
 
@@ -122,7 +122,7 @@ class ScreenshotTest {
     fun parentMode() {
         Family.enterParentMode()
         Family.put(Family.THEME, "aurora")
-        Layout.wallpaper = "aurora"
+        Layout.wallpaper = "flow"
         snap(home(), "launcher-2-parent")
     }
 
@@ -130,7 +130,7 @@ class ScreenshotTest {
     fun gridLight() {
         Family.enterParentMode()
         Family.put(Family.THEME, "sand")
-        Layout.wallpaper = "theme"
+        Layout.wallpaper = "flow"
         Layout.layoutMode = "grid"
         Layout.clockStyle = "small"
         snap(home(), "launcher-3-grid-light")
@@ -150,7 +150,7 @@ class ScreenshotTest {
     fun appMenu() {
         Family.enterParentMode()
         Family.put(Family.THEME, "midnight")
-        Layout.wallpaper = "aurora"
+        Layout.wallpaper = "flow"
         val a = home()
         val e = HomeActivity::class.java.getDeclaredField("apps").apply { isAccessible = true }.get(a) as List<*>
         HomeActivity::class.java.getDeclaredMethod("appMenu", com.tvos.core.AppEntry::class.java)

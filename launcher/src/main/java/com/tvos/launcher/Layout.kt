@@ -43,7 +43,7 @@ object Layout {
         get() = sp.getString("clock", "big")!!
         set(v) = sp.edit().putString("clock", v).apply()
     var wallpaper: String
-        get() = sp.getString("wallpaper", "aurora")!!
+        get() = sp.getString("wallpaper", "flow")!!
         set(v) = sp.edit().putString("wallpaper", v).apply()
     var dim: Int
         get() = sp.getInt("dim", 35)

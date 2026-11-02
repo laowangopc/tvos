@@ -101,6 +101,16 @@ class Frost(val source: View, private val downscale: Int = 10, private val radiu
         })
     }
 
+    private var lastCapture = 0L
+
+    /** 背景在持续流动时用：限制在约 10 帧/秒（玻璃是模糊的，再高也看不出差别） */
+    fun captureThrottled(minIntervalMs: Long = 100) {
+        val now = android.os.SystemClock.uptimeMillis()
+        if (now - lastCapture < minIntervalMs) return
+        lastCapture = now
+        capture()
+    }
+
     fun capture() {
         Blur.snapshot(source, downscale, radius)?.let { bitmap = it }
         invalidateHosts()

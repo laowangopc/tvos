@@ -58,6 +58,7 @@ class HomeActivity : TvActivity() {
     private var frostAnim: android.animation.ValueAnimator? = null
     private var floatAnim: android.animation.ValueAnimator? = null
     private lateinit var wallView: ImageView
+    private lateinit var flowView: FlowView
     private lateinit var scrim: View
     private val ambient = arrayOfNulls<ImageView>(2)
     private val heroArt = arrayOfNulls<ImageView>(2)
@@ -203,6 +204,9 @@ class HomeActivity : TvActivity() {
         backdrop.addView(wallView, FrameLayout.LayoutParams(MATCH, MATCH))
         scrim = View(this)
         backdrop.addView(scrim, FrameLayout.LayoutParams(MATCH, MATCH))
+        // 流光：缓慢流动的同色系渐变，颜色随焦点应用平滑过渡
+        flowView = FlowView(this)
+        backdrop.addView(flowView, FrameLayout.LayoutParams(MATCH, MATCH))
         for (i in 0..1) {
             ambient[i] = ImageView(this).apply { scaleType = ImageView.ScaleType.FIT_XY; alpha = 0f }
             backdrop.addView(ambient[i], FrameLayout.LayoutParams(MATCH, MATCH))
@@ -214,13 +218,14 @@ class HomeActivity : TvActivity() {
         }
         backdrop.addView(View(this).apply {
             background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                intArrayOf(Art.withAlpha(P.bg2, 0xA0), Art.withAlpha(P.bg2, 0x28), 0))
+                intArrayOf(Art.withAlpha(P.bg2, 0x78), Art.withAlpha(P.bg2, 0x18), 0))
         }, FrameLayout.LayoutParams(MATCH, MATCH))
         backdrop.addView(View(this).apply {
             background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
                 intArrayOf(0, 0, Art.withAlpha(P.bg2, 0x20), Art.withAlpha(P.bg2, 0x60)))
         }, FrameLayout.LayoutParams(MATCH, MATCH))
         installFrost(backdrop)
+        flowView.onFrame = { if (flowView.visibility == View.VISIBLE) frost?.captureThrottled() }
 
         // 毛玻璃托盘：承载应用行，背后的大图和氛围色透过来变成柔和的光斑
         shelf = FrameLayout(this).apply { clipChildren = true }
@@ -284,7 +289,8 @@ class HomeActivity : TvActivity() {
         val key = "$id|${P.id}|${Layout.dim}|${Layout.cache("bing_day")}|${Wallpaper.customFile(this).lastModified()}"
         if (key == wallKey) return
         wallKey = key
-        val d = Wallpaper.drawable(id, P)
+        flowView.visibility = if (id == "flow") View.VISIBLE else View.GONE
+        val d = if (id == "flow") android.graphics.drawable.ColorDrawable(P.bg2) else Wallpaper.drawable(id, P)
         if (d != null) {
             wallView.scaleType = ImageView.ScaleType.FIT_XY
             wallView.setImageDrawable(d)
@@ -473,7 +479,10 @@ class HomeActivity : TvActivity() {
         heroArt[back]!!.setImageBitmap(Art.heroArt(src, artW.coerceAtMost(960), artW.coerceAtMost(960) * 9 / 16))
         ambient[back]!!.setImageBitmap(Art.ambient(src))
         val artA = if (P.light) 0.75f else 0.9f
-        val ambA = if (P.light) 0.32f else 0.55f
+        val flowing = Layout.wallpaper == "flow"
+        if (flowing) flowView.setPalette(Flow.palette(P, color))
+        // 流光模式下氛围图只做点缀，主要的颜色变化交给流光
+        val ambA = if (flowing) (if (P.light) 0.14f else 0.22f) else (if (P.light) 0.32f else 0.55f)
         heroArt[back]!!.animate().alpha(artA).setDuration(420).start()
         ambient[back]!!.animate().alpha(ambA).setDuration(520).start()
         heroArt[front]!!.animate().alpha(0f).setDuration(420).start()

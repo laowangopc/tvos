@@ -136,12 +136,23 @@ fun View.scaleOnFocus(scale: Float = 1.06f, extra: ((Boolean) -> Unit)? = null) 
     }
 }
 
+/** 强调色到邻近色的斜向渐变（代替纯色块） */
+fun Context.accentFill(radiusDp: Int, base: Int = P.accent) = GradientDrawable(
+    GradientDrawable.Orientation.TL_BR, intArrayOf(Flow.neighbor(base, 4f, 0.08f, -0.12f), base, Flow.neighbor(base, -8f, -0.10f, 0.05f))
+).apply { cornerRadius = dpf(radiusDp.toFloat()) }
+
+/** 流光背景 + 毛玻璃联动：返回背景 View，同时作为本界面毛玻璃的取样源 */
+fun TvActivity.flowBackdrop(seed: Int? = null): FlowView = FlowView(this, Flow.palette(P, seed)).also { fv ->
+    val f = installFrost(fv)
+    fv.onFrame = { f.captureThrottled() }
+}
+
 /** 半透明玻璃底 + 一圈极细的高光描边（比纯色块更有层次） */
 fun Context.glass(radiusDp: Int, alpha: Int = if (P.light) 0xE6 else 0xB8) =
     round(P.glass(alpha), radiusDp, Art.withAlpha(if (P.light) 0xFF000000.toInt() else 0xFFFFFFFF.toInt(), if (P.light) 0x10 else 0x1C), 1)
 
 fun Context.glassFocusBg(radiusDp: Int, focused: Int = P.accent) = StateListDrawable().apply {
-    val f = round(focused, radiusDp)
+    val f = accentFill(radiusDp, focused)
     addState(intArrayOf(android.R.attr.state_focused), f)
     addState(intArrayOf(android.R.attr.state_pressed), f)
     addState(intArrayOf(), glass(radiusDp))
@@ -188,7 +199,7 @@ fun View.frostBg(radiusDp: Int, tint: Int? = null): Drawable =
 
 /** 可聚焦的毛玻璃：平时是玻璃，获得焦点时填充强调色 */
 fun View.frostFocusBg(radiusDp: Int, focused: Int = P.accent): Drawable = StateListDrawable().apply {
-    val f = context.round(focused, radiusDp)
+    val f = context.accentFill(radiusDp, focused)
     addState(intArrayOf(android.R.attr.state_focused), f)
     addState(intArrayOf(android.R.attr.state_pressed), f)
     addState(intArrayOf(), frostBg(radiusDp))
@@ -197,4 +208,15 @@ fun View.frostFocusBg(radiusDp: Int, focused: Int = P.accent): Drawable = StateL
 /** 深色主题下给大字加一点投影，增加层次 */
 fun TextView.depth(radiusDp: Float = 12f) {
     if (!P.light) setShadowLayer(context.dpf(radiusDp), 0f, context.dpf(2f), Art.withAlpha(0xFF000000.toInt(), 0x80))
+}
+
+/** 极淡的文字渐变（从文字色过渡到一点点强调色），只在深色主题下使用 */
+fun TextView.softGradient(tint: Int = P.accent, amount: Float = 0.28f) {
+    if (P.light) return
+    addOnLayoutChangeListener { v, l, t, r, b, _, _, _, _ ->
+        val tv = v as TextView
+        tv.paint.shader = android.graphics.LinearGradient(0f, 0f, (r - l).toFloat(), (b - t).toFloat(),
+            P.text, Art.mix(P.text, tint, amount), android.graphics.Shader.TileMode.CLAMP)
+        tv.invalidate()
+    }
 }

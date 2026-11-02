@@ -50,7 +50,8 @@ class LauncherSettingsActivity : TvActivity() {
             Family.put(Family.THEME, it.id)
             recreate()
         }
-        choice("wallpaper", "壁纸", Wallpaper.CHOICES, Wallpaper::name, { Layout.wallpaper }) {
+        choice("wallpaper", "壁纸", Wallpaper.CHOICES, Wallpaper::name, { Layout.wallpaper },
+            sub = if (Layout.wallpaper == "flow") "颜色会随焦点应用缓慢流动；如果觉得卡，可以换成静态的极光" else null) {
             Layout.wallpaper = it
             if (it == "bing" && Wallpaper.bingNeedsUpdate()) Thread { Wallpaper.fetchBing(act) }.start()
             render("wallpaper")

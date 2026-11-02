@@ -80,7 +80,10 @@ open class TvDialog(protected val act: Activity) : Dialog(act, android.R.style.T
         gravity = Gravity.CENTER_VERTICAL
         minHeight = act.dp(54)
         setPadding(act.dp(20), 0, act.dp(20), 0)
-        background = act.focusBg(0, P.accent, 14)
+        background = android.graphics.drawable.StateListDrawable().apply {
+            addState(intArrayOf(android.R.attr.state_focused), act.accentFill(14))
+            addState(intArrayOf(), android.graphics.drawable.ColorDrawable(0))
+        }
         setTextColor(focusText(P.text, P.onAccent))
         setOnClickListener { dismiss(); onClick() }
         scaleOnFocus(1.03f)

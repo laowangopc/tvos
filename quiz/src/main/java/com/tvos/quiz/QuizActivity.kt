@@ -184,9 +184,7 @@ class QuizActivity : TvActivity() {
 
     private fun buildUi(): View {
         val root = FrameLayout(this)
-        val backdrop = View(this).apply { background = AuroraDrawable(P, 1.2f) }
-        root.addView(backdrop, FrameLayout.LayoutParams(MATCH, MATCH))
-        installFrost(backdrop)
+        root.addView(flowBackdrop(), FrameLayout.LayoutParams(MATCH, MATCH))
 
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL

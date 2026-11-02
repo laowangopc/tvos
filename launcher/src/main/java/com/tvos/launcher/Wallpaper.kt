@@ -20,10 +20,11 @@ import java.util.Locale
 /** 壁纸：跟随主题的渐变 / 极光 / 纯色 / 必应每日一图 / 自定义图片 */
 object Wallpaper {
 
-    val CHOICES = listOf("theme", "aurora", "solid", "bing", "custom")
+    val CHOICES = listOf("flow", "aurora", "theme", "solid", "bing", "custom")
     fun name(id: String) = when (id) {
+        "flow" -> "流光（动态渐变）"
         "theme" -> "主题渐变"
-        "aurora" -> "极光"
+        "aurora" -> "极光（静态）"
         "solid" -> "纯色"
         "bing" -> "必应每日一图（需联网）"
         "custom" -> "自定义图片"

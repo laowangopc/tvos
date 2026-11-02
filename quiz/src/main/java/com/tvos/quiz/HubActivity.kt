@@ -17,7 +17,8 @@ class HubActivity : TvActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Prefs.init(this)
-        val root = FrameLayout(this).apply { background = AuroraDrawable(P) }
+        val root = FrameLayout(this)
+        root.addView(flowBackdrop(), FrameLayout.LayoutParams(MATCH, MATCH))
         val col = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER

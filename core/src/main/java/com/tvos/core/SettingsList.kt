@@ -31,10 +31,9 @@ class SettingsList(
     private var firstRender = true
 
     val view: View = FrameLayout(act).apply {
-        // 背景层单独一个 View，作为毛玻璃的取样源
-        val backdrop = View(act).apply { background = AuroraDrawable(P, 1.1f) }
+        // 流光背景，同时作为毛玻璃的取样源
+        val backdrop: View = (act as? TvActivity)?.flowBackdrop() ?: View(act).apply { background = AuroraDrawable(P, 1.1f) }
         addView(backdrop, FrameLayout.LayoutParams(MATCH, MATCH))
-        (act as? TvActivity)?.installFrost(backdrop)
         val cols = LinearLayout(act).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(act.dp(64), 0, act.dp(56), 0)
@@ -121,7 +120,13 @@ class SettingsList(
             isClickable = true
             tag = key
             minimumHeight = act.dp(58)
-            background = act.focusBg(0, P.cardFocus, 12, if (P.light) P.accent else 0)
+            background = android.graphics.drawable.StateListDrawable().apply {
+                // 选中行：主题焦点色的柔和渐变
+                val f = act.accentFill(12, P.cardFocus).apply { if (P.light) setStroke(act.dp(2), P.accent) }
+                addState(intArrayOf(android.R.attr.state_focused), f)
+                addState(intArrayOf(android.R.attr.state_pressed), f)
+                addState(intArrayOf(), android.graphics.drawable.ColorDrawable(0))
+            }
             setPadding(act.dp(18), act.dp(10), act.dp(18), act.dp(10))
             scaleOnFocus(1.025f)
         }
