@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 仅用于截图测试的示意横幅（debug 构建才有，不会进入正式版） -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:width="320dp" android:height="180dp">
+        <shape><gradient android:angle="315" android:startColor="#FF11998E" android:endColor="#FF38EF7D" /></shape>
+    </item>
+    <item android:left="170dp" android:top="-60dp" android:width="220dp" android:height="220dp">
+        <shape android:shape="oval"><solid android:color="#26FFFFFF" /></shape>
+    </item>
+    <item android:left="-40dp" android:top="100dp" android:width="160dp" android:height="160dp">
+        <shape android:shape="oval"><solid android:color="#1A000000" /></shape>
+    </item>
+    <item android:left="36dp" android:top="112dp" android:width="120dp" android:height="12dp">
+        <shape><corners android:radius="6dp" /><solid android:color="#E6FFFFFF" /></shape>
+    </item>
+    <item android:left="36dp" android:top="134dp" android:width="72dp" android:height="9dp">
+        <shape><corners android:radius="5dp" /><solid android:color="#99FFFFFF" /></shape>
+    </item>
+</layer-list>

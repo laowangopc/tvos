@@ -22,7 +22,7 @@ object Weather {
         Triple("台北", 25.03, 121.57),
     )
 
-    class Now(val temp: Int, val text: String, val hi: Int, val lo: Int)
+    class Now(val temp: Int, val text: String, val hi: Int, val lo: Int, val code: Int)
 
     fun describe(code: Int) = when (code) {
         0 -> "晴"
@@ -67,7 +67,8 @@ object Weather {
             Math.round(cur.getDouble("temperature_2m")).toInt(),
             describe(cur.getInt("weather_code")),
             Math.round(d.getJSONArray("temperature_2m_max").getDouble(0)).toInt(),
-            Math.round(d.getJSONArray("temperature_2m_min").getDouble(0)).toInt()
+            Math.round(d.getJSONArray("temperature_2m_min").getDouble(0)).toInt(),
+            cur.getInt("weather_code")
         )
     } catch (_: Exception) {
         null

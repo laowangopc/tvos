@@ -119,10 +119,26 @@ fun Context.bgGradient() = GradientDrawable(GradientDrawable.Orientation.TL_BR, 
 
 fun View.scaleOnFocus(scale: Float = 1.06f, extra: ((Boolean) -> Unit)? = null) {
     setOnFocusChangeListener { v, has ->
-        val s = if (has) scale else 1f
-        v.animate().scaleX(s).scaleY(s).translationZ(if (has) 8f else 0f).setDuration(150).start()
+        Motion.focus(v, has, scale)
         extra?.invoke(has)
     }
+}
+
+/** 半透明玻璃底 + 一圈极细的高光描边（比纯色块更有层次） */
+fun Context.glass(radiusDp: Int, alpha: Int = if (P.light) 0xE6 else 0xB8) =
+    round(P.glass(alpha), radiusDp, Art.withAlpha(if (P.light) 0xFF000000.toInt() else 0xFFFFFFFF.toInt(), if (P.light) 0x10 else 0x1C), 1)
+
+fun Context.glassFocusBg(radiusDp: Int, focused: Int = P.accent) = StateListDrawable().apply {
+    val f = round(focused, radiusDp)
+    addState(intArrayOf(android.R.attr.state_focused), f)
+    addState(intArrayOf(android.R.attr.state_pressed), f)
+    addState(intArrayOf(), glass(radiusDp))
+}
+
+fun Context.icon(res: Int, sizeDp: Int, tint: ColorStateList) = android.widget.ImageView(this).apply {
+    setImageResource(res)
+    imageTintList = tint
+    layoutParams = LinearLayout.LayoutParams(dp(sizeDp), dp(sizeDp))
 }
 
 fun Context.text(s: CharSequence, sp: Float, color: Int = P.text, bold: Boolean = false) =
@@ -139,11 +155,11 @@ fun Context.tvButton(label: CharSequence, sp: Float = 22f, onClick: () -> Unit) 
         isFocusable = true
         isClickable = true
         gravity = Gravity.CENTER
-        background = focusBg(P.glass(), P.accent, 14)
+        background = glassFocusBg(30)
         setTextColor(focusText(P.text, P.onAccent))
-        setPadding(dp(24), dp(12), dp(24), dp(12))
+        setPadding(dp(28), dp(12), dp(28), dp(12))
         setOnClickListener { onClick() }
-        scaleOnFocus(1.05f)
+        scaleOnFocus(1.07f)
     }
 
 fun lp(w: Int, h: Int, weight: Float = 0f) = LinearLayout.LayoutParams(w, h, weight)

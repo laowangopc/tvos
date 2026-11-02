@@ -17,12 +17,14 @@ class HubActivity : TvActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Prefs.init(this)
-        val root = FrameLayout(this).apply { background = bgGradient() }
+        val root = FrameLayout(this).apply { background = AuroraDrawable(P) }
         val col = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
         }
-        col.addView(text("每日一练", 52f, P.accent, bold = true), lp(WRAP, WRAP))
+        col.addView(text("每日一练", 56f, P.text).apply {
+            typeface = android.graphics.Typeface.create("sans-serif-light", android.graphics.Typeface.NORMAL)
+        }, lp(WRAP, WRAP))
         status = text("", 22f, P.text).apply { setPadding(0, dp(18), 0, dp(4)); gravity = Gravity.CENTER }
         col.addView(status, lp(WRAP, WRAP))
         stats = text("", 18f, P.dim).apply { gravity = Gravity.CENTER }

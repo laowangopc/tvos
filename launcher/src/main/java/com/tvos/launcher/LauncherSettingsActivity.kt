@@ -26,7 +26,7 @@ class LauncherSettingsActivity : TvActivity() {
         super.onCreate(savedInstanceState)
         Layout.init(this)
         apps = Apps.launchable(this)
-        ui = SettingsList(this, "桌面设置", "遥控器 ◀ ▶ 调整数值，OK 键切换，返回键退出") { build() }
+        ui = SettingsList(this, "桌面设置", "◀ ▶ 调整数值\nOK 切换 · 返回键退出") { build() }
         setContentView(ui.view)
         ui.render(null)
     }

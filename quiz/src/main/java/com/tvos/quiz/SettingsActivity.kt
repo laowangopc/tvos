@@ -29,7 +29,7 @@ class SettingsActivity : TvActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Prefs.init(this)
-        ui = SettingsList(this, "答题设置", "遥控器 ◀ ▶ 调整数值，OK 键切换，返回键退出") { build() }
+        ui = SettingsList(this, "答题设置", "◀ ▶ 调整数值\nOK 切换 · 返回键退出") { build() }
         setContentView(ui.view)
         if (intent.getBooleanExtra(EXTRA_VERIFIED, false)) show()
         else Pin.verify(this, onCancel = { finish() }) { show() }

@@ -3,17 +3,11 @@ package com.tvos.launcher
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.graphics.Canvas
-import android.graphics.ColorFilter
-import android.graphics.LinearGradient
-import android.graphics.Paint
-import android.graphics.PixelFormat
-import android.graphics.RadialGradient
-import android.graphics.Shader
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
+import com.tvos.core.AuroraDrawable
 import com.tvos.core.Palette
 import org.json.JSONObject
 import java.io.File
@@ -107,32 +101,4 @@ object Wallpaper {
             readTimeout = 10000
             inputStream.bufferedReader().use { it.readText() }
         }
-}
-
-/** 程序绘制的"极光"壁纸：主题底色上叠几团柔和的光晕，不需要任何图片资源。 */
-class AuroraDrawable(private val p: Palette) : Drawable() {
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-
-    override fun draw(c: Canvas) {
-        val w = bounds.width().toFloat()
-        val h = bounds.height().toFloat()
-        if (w <= 0 || h <= 0) return
-        paint.shader = LinearGradient(0f, 0f, w, h, p.bg1, p.bg2, Shader.TileMode.CLAMP)
-        c.drawRect(0f, 0f, w, h, paint)
-        val strong = if (p.light) 0x55 else 0x3A
-        blob(c, w * 0.12f, h * 0.05f, w * 0.55f, p.accent, strong)
-        blob(c, w * 0.95f, h * 0.95f, w * 0.65f, p.cardFocus, if (p.light) 0x99 else 0xB0)
-        blob(c, w * 0.78f, h * 0.10f, w * 0.30f, p.accent, strong / 2)
-    }
-
-    private fun blob(c: Canvas, x: Float, y: Float, r: Float, color: Int, alpha: Int) {
-        val center = (color and 0x00FFFFFF) or (alpha shl 24)
-        paint.shader = RadialGradient(x, y, r, center, color and 0x00FFFFFF, Shader.TileMode.CLAMP)
-        c.drawCircle(x, y, r, paint)
-    }
-
-    override fun setAlpha(alpha: Int) {}
-    override fun setColorFilter(cf: ColorFilter?) {}
-    @Deprecated("Deprecated in Java")
-    override fun getOpacity() = PixelFormat.OPAQUE
 }

@@ -1,8 +1,9 @@
 package com.tvos.quiz
 
-import com.tvos.core.*
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.graphics.Color
+import android.graphics.Typeface
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -11,9 +12,11 @@ import android.view.KeyEvent
 import android.view.View
 import android.view.WindowManager
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import com.tvos.core.*
 import kotlin.random.Random
 
 /**
@@ -31,6 +34,60 @@ class QuizActivity : TvActivity() {
         private val LETTERS = arrayOf("A", "B", "C", "D")
     }
 
+    /** 一个选项：字母圆标 + 文本 */
+    private inner class Option(val i: Int) {
+        val root = LinearLayout(this@QuizActivity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            isFocusable = true
+            isClickable = true
+            minimumHeight = dp(76)
+            setPadding(dp(18), dp(12), dp(24), dp(12))
+            setOnClickListener { if (!answered) choose(i) }
+            setOnFocusChangeListener { v, has -> Motion.focus(v, has, 1.035f) }
+        }
+        val badge = text(LETTERS[i], 18f, bold = true).apply {
+            gravity = Gravity.CENTER
+            isDuplicateParentStateEnabled = true
+        }
+        val label = text("", 23f).apply {
+            maxLines = 3
+            isDuplicateParentStateEnabled = true
+            setLineSpacing(0f, 1.1f)
+        }
+        val mark = ImageView(this@QuizActivity).apply { visibility = View.GONE }
+
+        init {
+            root.addView(badge, lp(dp(40), dp(40)).apply { rightMargin = dp(18) })
+            root.addView(label, lp(0, WRAP, 1f))
+            root.addView(mark, lp(dp(26), dp(26)).apply { leftMargin = dp(12) })
+            reset()
+        }
+
+        fun reset() {
+            root.background = glassFocusBg(18)
+            root.isFocusable = true
+            badge.background = android.graphics.drawable.StateListDrawable().apply {
+                addState(intArrayOf(android.R.attr.state_focused), round(Art.withAlpha(P.onAccent, 0x22), 20))
+                addState(intArrayOf(), round(Art.withAlpha(P.text, 0x1C), 20))
+            }
+            badge.setTextColor(focusText(P.text, P.onAccent))
+            label.setTextColor(focusText(P.text, P.onAccent))
+            mark.visibility = View.GONE
+        }
+
+        fun result(good: Boolean) {
+            val c = if (good) P.good else P.bad
+            root.background = round(c, 18)
+            badge.background = round(Art.withAlpha(Color.WHITE, 0x33), 20)
+            badge.setTextColor(Color.WHITE)
+            label.setTextColor(Color.WHITE)
+            mark.setImageResource(if (good) com.tvos.core.R.drawable.tv_ic_check else com.tvos.core.R.drawable.tv_ic_close)
+            mark.imageTintList = ColorStateList.valueOf(Color.WHITE)
+            mark.visibility = View.VISIBLE
+        }
+    }
+
     private val handler = Handler(Looper.getMainLooper())
     private val rnd = Random(System.nanoTime())
     private var practice = false
@@ -42,14 +99,20 @@ class QuizActivity : TvActivity() {
     private var options: List<String> = emptyList()
 
     private lateinit var chip: TextView
-    private lateinit var progress: TextView
+    private lateinit var segments: SegmentBar
+    private lateinit var practiceCount: TextView
     private lateinit var hint: TextView
+    private lateinit var qCard: LinearLayout
     private lateinit var question: TextView
-    private val optionViews = ArrayList<TextView>()
+    private val opts = ArrayList<Option>()
+    private val optRows = ArrayList<View>()
     private lateinit var feedback: TextView
     private lateinit var nextBtn: TextView
     private lateinit var quizPanel: View
     private lateinit var donePanel: View
+    private lateinit var doneRing: RingView
+    private lateinit var doneCheck: ImageView
+    private lateinit var doneTitle: TextView
     private lateinit var doneText: TextView
     private lateinit var doneBtn: TextView
 
@@ -62,6 +125,7 @@ class QuizActivity : TvActivity() {
         setContentView(buildUi())
         updateHeader()
         nextQuestion()
+        Motion.enter(quizPanel, 0, 24f)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -119,71 +183,68 @@ class QuizActivity : TvActivity() {
     // ------------------------------------------------------------ UI
 
     private fun buildUi(): View {
-        val root = FrameLayout(this).apply { background = bgGradient() }
+        val root = FrameLayout(this).apply { background = AuroraDrawable(P) }
 
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(64), dp(36), dp(64), dp(30))
+            setPadding(dp(64), dp(34), dp(64), dp(26))
+            clipChildren = false
+            clipToPadding = false
         }
         quizPanel = panel
 
-        val top = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        chip = text("", 18f, P.text).apply {
-            background = round(P.glass(), 20)
-            setPadding(dp(18), dp(6), dp(18), dp(6))
+        val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        chip = text("", 16f, P.text, bold = true).apply {
+            background = glass(18)
+            setPadding(dp(16), dp(7), dp(16), dp(7))
         }
         top.addView(chip)
         top.addView(View(this), lp(0, 1, 1f))
-        progress = text("", 24f, P.accent)
-        top.addView(progress)
-        val parentBtn = tvButton("家长", 16f) { parentMenu() }.apply {
-            setPadding(dp(18), dp(6), dp(18), dp(6))
-        }
-        top.addView(parentBtn, lp(WRAP, WRAP).apply { leftMargin = dp(28) })
+        segments = SegmentBar(this)
+        top.addView(segments, lp(dp(160), dp(8)))
+        practiceCount = text("", 18f, P.accent)
+        top.addView(practiceCount)
+        top.addView(tvButton("家长", 15f) { parentMenu() }.apply { setPadding(dp(20), dp(7), dp(20), dp(7)) },
+            lp(WRAP, WRAP).apply { leftMargin = dp(28) })
         panel.addView(top, lp(MATCH, WRAP))
 
-        hint = text("", 18f, P.dim).apply { setPadding(0, dp(14), 0, 0) }
+        hint = text("", 16f, P.dim).apply { setPadding(dp(4), dp(14), 0, 0) }
         panel.addView(hint)
 
-        val qBox = FrameLayout(this)
-        question = text("", 32f, P.text).apply { setLineSpacing(0f, 1.25f) }
-        qBox.addView(question, FrameLayout.LayoutParams(MATCH, WRAP, Gravity.CENTER_VERTICAL))
-        panel.addView(qBox, lp(MATCH, 0, 1f))
+        qCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = glass(24, if (P.light) 0xD0 else 0x80)
+            setPadding(dp(36), dp(22), dp(36), dp(22))
+        }
+        question = text("", 32f).apply {
+            setLineSpacing(0f, 1.25f)
+            typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+        }
+        qCard.addView(question, lp(MATCH, WRAP))
+        panel.addView(qCard, lp(MATCH, 0, 1f).apply { topMargin = dp(12); bottomMargin = dp(10) })
 
         for (r in 0 until 2) {
-            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; clipChildren = false }
             for (c in 0 until 2) {
-                val i = r * 2 + c
-                val v = text("", 24f).apply {
-                    isFocusable = true
-                    isClickable = true
-                    gravity = Gravity.CENTER_VERTICAL
-                    minHeight = dp(72)
-                    maxLines = 3
-                    setPadding(dp(26), dp(14), dp(26), dp(14))
-                    setOnClickListener { if (!answered) choose(i) }
-                    scaleOnFocus(1.03f)
-                }
-                optionViews += v
-                row.addView(v, lp(0, WRAP, 1f).apply { setMargins(dp(8), dp(8), dp(8), dp(8)) })
+                val o = Option(r * 2 + c)
+                opts += o
+                row.addView(o.root, lp(0, WRAP, 1f).apply { setMargins(dp(7), dp(7), dp(7), dp(7)) })
             }
             panel.addView(row, lp(MATCH, WRAP))
+            optRows += row
         }
 
         val bottom = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            minimumHeight = dp(72)
+            minimumHeight = dp(64)
         }
-        feedback = text("", 19f).apply { maxLines = 3; setLineSpacing(0f, 1.15f) }
+        feedback = text("", 18f).apply { maxLines = 3; setLineSpacing(0f, 1.2f) }
         bottom.addView(feedback, lp(0, WRAP, 1f).apply { leftMargin = dp(8) })
-        nextBtn = tvButton("下一题  ▶", 20f) { nextQuestion() }.apply { visibility = View.GONE }
+        nextBtn = tvButton("下一题", 19f) { nextQuestion() }.apply { visibility = View.GONE }
         bottom.addView(nextBtn, lp(WRAP, WRAP).apply { leftMargin = dp(16); rightMargin = dp(8) })
         panel.addView(bottom, lp(MATCH, WRAP))
-
         root.addView(panel, FrameLayout.LayoutParams(MATCH, MATCH))
 
         val dp2 = LinearLayout(this).apply {
@@ -191,10 +252,24 @@ class QuizActivity : TvActivity() {
             gravity = Gravity.CENTER
             visibility = View.GONE
         }
-        dp2.addView(text("太棒了！", 56f, P.accent, bold = true), lp(WRAP, WRAP))
-        doneText = text("", 24f, P.text).apply { setPadding(0, dp(16), 0, dp(32)); gravity = Gravity.CENTER }
+        val ringBox = FrameLayout(this)
+        doneRing = RingView(this, 6f).apply { color = P.accent; trackColor = Art.withAlpha(P.text, 0x22) }
+        ringBox.addView(doneRing, FrameLayout.LayoutParams(dp(120), dp(120)))
+        doneCheck = ImageView(this).apply {
+            setImageResource(com.tvos.core.R.drawable.tv_ic_check)
+            imageTintList = ColorStateList.valueOf(P.accent)
+            scaleX = 0f; scaleY = 0f
+        }
+        ringBox.addView(doneCheck, FrameLayout.LayoutParams(dp(56), dp(56), Gravity.CENTER))
+        dp2.addView(ringBox, lp(dp(120), dp(120)))
+        doneTitle = text("太棒了！", 48f, P.text).apply {
+            typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
+            setPadding(0, dp(24), 0, 0)
+        }
+        dp2.addView(doneTitle, lp(WRAP, WRAP))
+        doneText = text("", 20f, P.dim).apply { setPadding(0, dp(10), 0, dp(32)); gravity = Gravity.CENTER }
         dp2.addView(doneText, lp(WRAP, WRAP))
-        doneBtn = tvButton("继续看电视", 24f) { finish() }.apply { setPadding(dp(48), dp(14), dp(48), dp(14)) }
+        doneBtn = tvButton("继续看电视", 22f) { finish() }.apply { setPadding(dp(48), dp(14), dp(48), dp(14)) }
         dp2.addView(doneBtn, lp(WRAP, WRAP))
         donePanel = dp2
         root.addView(dp2, FrameLayout.LayoutParams(MATCH, MATCH))
@@ -204,18 +279,15 @@ class QuizActivity : TvActivity() {
     private fun updateHeader() {
         hint.text = if (practice) "练一练：想做几道做几道，按返回键退出"
         else "答对 $need 道题，就可以继续看电视啦"
+        segments.visibility = if (practice) View.GONE else View.VISIBLE
+        practiceCount.visibility = if (practice) View.VISIBLE else View.GONE
         updateProgress()
     }
 
     private fun updateProgress() {
-        progress.text = if (practice) "已答对 $got 题"
-        else (0 until need).joinToString(" ") { if (it < got) "★" else "☆" }
-    }
-
-    private fun resetOptionStyle(v: TextView) {
-        v.background = focusBg(P.glass(), P.accent, 14)
-        v.setTextColor(focusText(P.text, P.onAccent))
-        v.isFocusable = true
+        segments.total = need
+        segments.done = got
+        practiceCount.text = "已答对 $got 题"
     }
 
     private fun nextQuestion() {
@@ -227,20 +299,27 @@ class QuizActivity : TvActivity() {
         options = (qq.wrongs.take(3) + qq.answer).shuffled(rnd)
         chip.text = "${qq.subject} · ${gradeName(qq.grade)}"
         question.text = qq.text
-        optionViews.forEachIndexed { i, v ->
-            resetOptionStyle(v)
+        opts.forEachIndexed { i, o ->
+            o.reset()
             if (i < options.size) {
-                v.visibility = View.VISIBLE
-                v.text = "${LETTERS[i]}.  ${options[i]}"
+                o.root.visibility = View.VISIBLE
+                o.label.text = options[i]
             } else {
-                v.visibility = View.INVISIBLE
-                v.isFocusable = false
+                o.root.visibility = View.INVISIBLE
+                o.root.isFocusable = false
             }
         }
         feedback.text = ""
         nextBtn.visibility = View.GONE
         answered = false
-        optionViews[0].requestFocus()
+        // 新题目淡入
+        // 动画加在卡片和"行"上，选项本身留给焦点动画，两者互不干扰
+        for ((k, v) in (listOf<View>(qCard) + optRows).withIndex()) {
+            v.alpha = 0f
+            v.translationY = dpf(14f)
+            v.animate().alpha(1f).translationY(0f).setStartDelay(k * 40L).setDuration(300).setInterpolator(Motion.ease).start()
+        }
+        opts[0].root.requestFocus()
     }
 
     private fun choose(i: Int) {
@@ -250,30 +329,31 @@ class QuizActivity : TvActivity() {
         val correctIdx = options.indexOf(qq.answer)
         val ok = i == correctIdx
 
-        optionViews[correctIdx].apply { background = round(P.good, 14); setTextColor(Color.WHITE) }
-        if (!ok) optionViews[i].apply { background = round(P.bad, 14); setTextColor(Color.WHITE) }
+        opts[correctIdx].result(true)
+        if (!ok) opts[i].result(false)
 
         if (ok) {
             got++
             Prefs.recordAnswer(true)
             updateProgress()
+            Motion.pulse(opts[correctIdx].root)
             feedback.setTextColor(P.good)
-            feedback.text = if (qq.explain.isNotEmpty()) "✓ 答对啦！${qq.explain}" else "✓ 答对啦！"
+            feedback.text = if (qq.explain.isNotEmpty()) "答对啦！${qq.explain}" else "答对啦！"
             if (!practice && got >= need) {
-                handler.postDelayed({ showDone() }, 1400)
+                handler.postDelayed({ showDone() }, 1300)
             } else {
                 handler.postDelayed({ nextQuestion() }, if (qq.explain.isNotEmpty()) 2200L else 1300L)
             }
-            // 保持焦点在答对的选项上，避免焦点跳到"家长"按钮
-            optionViews[correctIdx].requestFocus()
+            opts[correctIdx].root.requestFocus()
         } else {
             Prefs.recordAnswer(false)
+            Motion.shake(opts[i].root)
             feedback.setTextColor(P.text)
             feedback.text = "正确答案是 ${LETTERS[correctIdx]}：${qq.answer}" +
                 if (qq.explain.isNotEmpty()) "\n${qq.explain}" else ""
             nextBtn.visibility = View.VISIBLE
             nextBtn.requestFocus()
-            optionViews.forEach { it.isFocusable = false }
+            opts.forEach { it.root.isFocusable = false }
         }
     }
 
@@ -281,11 +361,15 @@ class QuizActivity : TvActivity() {
         done = true
         val minutes = Prefs.intervalMin
         Prefs.unlockFor(minutes)
-        quizPanel.visibility = View.GONE
+        quizPanel.animate().alpha(0f).setDuration(250).withEndAction { quizPanel.visibility = View.GONE }.start()
         donePanel.visibility = View.VISIBLE
         doneText.text = "答对了 $need 道题，可以继续看 $minutes 分钟"
+        Motion.enter(donePanel, 150, 20f)
+        doneRing.progress = 0f
+        handler.postDelayed({ doneRing.animateTo(1f, 800) }, 250)
+        doneCheck.animate().scaleX(1f).scaleY(1f).setStartDelay(900).setDuration(380).setInterpolator(Motion.spring).start()
         doneBtn.requestFocus()
-        handler.postDelayed({ if (!isFinishing) finish() }, 5000)
+        handler.postDelayed({ if (!isFinishing) finish() }, 6000)
     }
 
     // ------------------------------------------------------------ 家长

@@ -20,6 +20,7 @@ class App : Application() {
                 putInt("need", Prefs.questionsPerUnlock)
                 putInt("today_correct", Prefs.todayCorrect)
                 putInt("today_wrong", Prefs.todayWrong)
+                putInt("interval", Prefs.intervalMin)
             }
         }
         GuardService.start(this)

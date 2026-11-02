@@ -49,6 +49,7 @@ class QuizStatus(b: Bundle) {
     val need = b.getInt("need")
     val todayCorrect = b.getInt("today_correct")
     val todayWrong = b.getInt("today_wrong")
+    val interval = b.getInt("interval", 30)
 }
 
 class AppEntry(

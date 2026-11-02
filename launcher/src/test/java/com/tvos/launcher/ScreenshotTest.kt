@@ -48,13 +48,15 @@ class ScreenshotTest {
         assumeTrue(System.getProperty("screenshots") == "1")
         val app = RuntimeEnvironment.getApplication()
         val spm = shadowOf(app.packageManager)
-        for ((pkg, label, color) in fake) {
+        fake.forEachIndexed { idx, (pkg, label, color) ->
+            val bannerRes = app.resources.getIdentifier("demo_banner_${idx + 1}", "drawable", app.packageName)
             val ri = ResolveInfo().apply {
                 activityInfo = ActivityInfo().apply {
                     packageName = pkg
                     name = "$pkg.Main"
                     nonLocalizedLabel = label
-                    applicationInfo = ApplicationInfo().apply { packageName = pkg; nonLocalizedLabel = label }
+                    banner = bannerRes
+                    applicationInfo = ApplicationInfo().apply { packageName = pkg; nonLocalizedLabel = label; banner = bannerRes }
                 }
                 nonLocalizedLabel = label
             }
@@ -92,7 +94,21 @@ class ScreenshotTest {
         FileOutputStream(File(dir, "$name.png")).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
-    private fun home() = Robolectric.buildActivity(HomeActivity::class.java).setup().get()
+    /** Robolectric 读不到假应用的横幅，这里直接把带示意横幅的应用列表塞给桌面 */
+    private fun home(): HomeActivity {
+        val a = Robolectric.buildActivity(HomeActivity::class.java).setup().get()
+        val app = RuntimeEnvironment.getApplication()
+        val list = fake.mapIndexed { i, (pkg, label, _) ->
+            val res = app.resources.getIdentifier("demo_banner_${i + 1}", "drawable", app.packageName)
+            com.tvos.core.AppEntry(pkg, label, app.getDrawable(res), null, false, -1)
+        }.sortedBy { it.label }
+        Layout.sync(list)
+        HomeActivity::class.java.getDeclaredField("apps").apply { isAccessible = true }.set(a, list)
+        com.tvos.core.Art.clearCache()
+        HomeActivity::class.java.getDeclaredMethod("render").apply { isAccessible = true }.invoke(a)
+        shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(2))
+        return a
+    }
 
     @Test
     fun kidMode() {

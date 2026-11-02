@@ -83,6 +83,7 @@ class ScreenshotTest {
         Prefs.lockNow()
         val a = Robolectric.buildActivity(QuizActivity::class.java).setup().get()
         a.javaClass.getDeclaredMethod("showDone").apply { isAccessible = true }.invoke(a)
+        shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(2))
         snap(a, "5-done")
     }
 
