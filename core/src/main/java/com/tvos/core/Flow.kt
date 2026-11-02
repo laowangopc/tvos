@@ -176,7 +176,9 @@ class FlowView(ctx: Context, palette: IntArray = Flow.palette(P)) : View(ctx) {
             val x = w * (0.5f + 0.42f * sin(t * speed[i] + phase[i]))
             val y = h * (0.5f + 0.40f * cos(t * speed[i] * 0.77f + phase[i] * 1.3f))
             val r = base * (0.75f + 0.18f * sin(t * 0.05f + i))
-            paint.shader = RadialGradient(x, y, r, Art.withAlpha(col, 0xD8), Art.withAlpha(col, 0), Shader.TileMode.CLAMP)
+            // 色块浓度随全局呼吸轻微起伏
+            val breath = Breath.value()
+            paint.shader = RadialGradient(x, y, r, Art.withAlpha(col, (0xC0 + 0x2C * breath).toInt()), Art.withAlpha(col, 0), Shader.TileMode.CLAMP)
             c.drawCircle(x, y, r, paint)
         }
         for ((i, d) in dust.withIndex()) {

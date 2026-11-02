@@ -58,6 +58,7 @@ class HomeActivity : TvActivity() {
     private lateinit var spot: SpotlightView
     private var frostAnim: android.animation.ValueAnimator? = null
     private var floatAnim: android.animation.ValueAnimator? = null
+    private var kenBurns: android.animation.ValueAnimator? = null
     private lateinit var wallView: ImageView
     private lateinit var flowView: FlowView
     private lateinit var scrim: View
@@ -67,7 +68,8 @@ class HomeActivity : TvActivity() {
     private lateinit var topBar: LinearLayout
     private lateinit var hero: LinearLayout
     private lateinit var heroGreet: TextView
-    private var heroClock: TextView? = null
+    private var heroClock: TextView? = null      // 小时
+    private var heroClockMin: TextView? = null   // 分钟（中间的冒号随呼吸明灭）
     private lateinit var heroTitle: TextView
     private lateinit var heroMeta: LinearLayout
     private lateinit var heroHint: TextView
@@ -156,12 +158,14 @@ class HomeActivity : TvActivity() {
         }
         handler.removeCallbacks(tick)
         handler.post(tick)
+        kenBurns?.resume()
         refreshOnline()
     }
 
     override fun onPause() {
         resumed = false
         floatAnim?.cancel()
+        kenBurns?.pause()
         handler.removeCallbacks(tick)
         super.onPause()
     }
@@ -225,6 +229,22 @@ class HomeActivity : TvActivity() {
             background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
                 intArrayOf(0, 0, Art.withAlpha(P.bg2, 0x20), Art.withAlpha(P.bg2, 0x60)))
         }, FrameLayout.LayoutParams(MATCH, MATCH))
+        // 大图极慢地推近、拉远（约 22 秒往返），像在呼吸
+        kenBurns = android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 11_000
+            repeatCount = android.animation.ValueAnimator.INFINITE
+            repeatMode = android.animation.ValueAnimator.REVERSE
+            interpolator = android.view.animation.AccelerateDecelerateInterpolator()
+            addUpdateListener {
+                val v = it.animatedValue as Float
+                for (iv in heroArt) iv?.apply {
+                    pivotX = width.toFloat(); pivotY = 0f
+                    scaleX = 1f + 0.05f * v; scaleY = 1f + 0.05f * v
+                    translationX = -dpf(12f) * v
+                }
+            }
+            start()
+        }
         installFrost(backdrop)
         flowView.onFrame = { if (flowView.visibility == View.VISIBLE) frost?.captureThrottled() }
 
@@ -429,14 +449,22 @@ class HomeActivity : TvActivity() {
         heroGreet = text("", 17f, P.dim).apply { letterSpacing = 0.04f; depth(6f) }
         hero.addView(heroGreet)
         heroClock = null
+        heroClockMin = null
         if (Layout.clockStyle == "big") {
-            heroClock = text("", 76f).apply {
+            fun clockText(s: String) = text(s, 76f).apply {
                 typeface = Typeface.create("sans-serif-thin", Typeface.NORMAL)
                 includeFontPadding = false
                 letterSpacing = -0.02f
                 luminous(22f)
             }
-            hero.addView(heroClock, lp(WRAP, WRAP).apply { topMargin = dp(2) })
+            val box = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            heroClock = clockText("")
+            val colon = clockText(":").apply { setPadding(dp(2), 0, dp(2), 0) }
+            heroClockMin = clockText("")
+            box.addView(heroClock); box.addView(colon); box.addView(heroClockMin)
+            // 冒号随全局呼吸缓缓明灭
+            Breath.attach(colon) { b -> colon.alpha = 0.28f + 0.72f * b }
+            hero.addView(box, lp(WRAP, WRAP).apply { topMargin = dp(2) })
         }
         heroTitle = text("", if (Layout.clockStyle == "big") 30f else 44f).apply {
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
@@ -624,7 +652,11 @@ class HomeActivity : TvActivity() {
             shadow.animate().alpha(if (has) 1f else 0.55f).translationY(if (has) dpf(12f) else 0f)
                 .scaleX(if (has) 1.05f else 1f).scaleY(if (has) 1.05f else 1f).setDuration(280).start()
             if (has) startFloat(holder, shadow, sheen, border) else stopFloat(holder, shadow)
-            glow.animate().alpha(if (has) 1f else 0f).setDuration(if (has) 320 else 160).start()
+            Breath.detach(glow)
+            glow.animate().alpha(if (has) 1f else 0f).setDuration(if (has) 320 else 160).withEndAction {
+                // 停稳后光晕跟着呼吸一明一暗
+                if (has && outer.isFocused) Breath.attach(glow) { b -> glow.alpha = 0.68f + 0.32f * b }
+            }.start()
             border.animate().alpha(if (has) 1f else 0f).setDuration(160).start()
             label.setTextColor(if (has) P.text else P.dim)
             label.animate().translationY(if (has) dpf(6f) else 0f).setDuration(200).start()
@@ -697,7 +729,8 @@ class HomeActivity : TvActivity() {
     private fun updateClock() {
         val now = Date()
         val t = timeFmt.format(now)
-        heroClock?.text = t
+        heroClock?.text = t.substring(0, 2)
+        heroClockMin?.text = t.substring(3)
         timePill?.text = t
         val h = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
         val greet = when {
@@ -743,6 +776,13 @@ class HomeActivity : TvActivity() {
             s.paused -> "已暂停"
             s.locked || left <= 0 -> "该答题啦"
             else -> "还剩 ${(left + 59_999) / 60_000} 分钟"
+        }
+        // 快到点（不到 5 分钟）或需要答题时，圆环轻轻闪动提醒
+        studyRing?.let { ring ->
+            val urgent = s != null && s.enabled && !s.paused && !Family.isParentMode() && (s.locked || left <= 5 * 60_000L)
+            if (urgent) Breath.attach(ring) { b -> ring.alpha = 0.4f + 0.6f * b } else {
+                Breath.detach(ring); ring.alpha = 1f
+            }
         }
         studyRing?.progress = when {
             s == null || !s.enabled || s.paused || Family.isParentMode() -> 1f

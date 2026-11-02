@@ -10,15 +10,26 @@ object Motion {
     val spring = OvershootInterpolator(1.6f)
     val ease = DecelerateInterpolator(2f)
 
+    /** 焦点放大后停稳，再跟着全局节拍极轻微地呼吸（幅度不到 1%） */
+    const val BREATH_SCALE = 0.008f
+
     fun focus(v: View, has: Boolean, scale: Float) {
         if (has) Light.glow(v)
+        Breath.detach(v)
         // 注意：不要 cancel()，否则会打断同一个 View 上的淡入等其他动画
-        v.animate()
+        val a = v.animate()
             .scaleX(if (has) scale else 1f).scaleY(if (has) scale else 1f)
             .translationZ(if (has) v.context.dpf(10f) else 0f)
             .setInterpolator(if (has) spring else ease)
             .setDuration(if (has) 280 else 180)
-            .start()
+        if (has) a.withEndAction {
+            if (v.isFocused) Breath.attach(v) { b ->
+                val s = scale + BREATH_SCALE * b
+                v.scaleX = s; v.scaleY = s
+                v.translationZ = v.context.dpf(10f + 4f * b)
+            }
+        }
+        a.start()
     }
 
     fun enter(v: View, delay: Long = 0, dy: Float = 28f, dx: Float = 0f) {

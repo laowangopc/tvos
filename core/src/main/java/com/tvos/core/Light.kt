@@ -45,6 +45,12 @@ class SpotlightView(ctx: Context) : View(ctx) {
     private var shown = 0f
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private var anim: ValueAnimator? = null
+    private var breath = 1f
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        Breath.attach(this) { breath = it; if (shown > 0f) invalidate() }
+    }
 
     fun moveTo(x: Float, y: Float, r: Float, c: Int) {
         anim?.cancel()
@@ -75,13 +81,13 @@ class SpotlightView(ctx: Context) : View(ctx) {
     override fun onDraw(c: Canvas) {
         if (shown <= 0f || radius <= 0f) return
         val core = Art.mix(color, Color.WHITE, if (P.light) 0.7f else 0.45f)
-        val a = if (P.light) 0.7f else 1f
+        val a = (if (P.light) 0.7f else 1f) * (0.78f + 0.22f * breath)
         paint.shader = RadialGradient(
-            cx, cy, radius,
+            cx, cy, radius * (0.97f + 0.06f * breath),
             intArrayOf(Art.withAlpha(core, (0x5C * shown * a).toInt()), Art.withAlpha(color, (0x34 * shown * a).toInt()), 0),
             floatArrayOf(0f, 0.42f, 1f), Shader.TileMode.CLAMP
         )
-        c.drawCircle(cx, cy, radius, paint)
+        c.drawCircle(cx, cy, radius * (0.97f + 0.06f * breath), paint)
     }
 }
 
@@ -158,11 +164,12 @@ class HaloView(ctx: Context, private val color: Int) : View(ctx) {
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
-        anim = ValueAnimator.ofFloat(0f, (Math.PI * 2).toFloat()).apply {
-            duration = 3200
+        // 与全局呼吸节拍同步
+        anim = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = Breath.PERIOD
             repeatCount = ValueAnimator.INFINITE
             interpolator = android.view.animation.LinearInterpolator()
-            addUpdateListener { t = it.animatedValue as Float; invalidate() }
+            addUpdateListener { t = Breath.phase() - (Math.PI / 2).toFloat(); invalidate() }
             start()
         }
     }

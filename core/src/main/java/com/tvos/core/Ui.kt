@@ -100,8 +100,14 @@ open class TvActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        Breath.resume()
         Ui.refresh(this)
         if (builtTheme != P.id) recreate()
+    }
+
+    override fun onPause() {
+        Breath.pause()
+        super.onPause()
     }
 }
 
