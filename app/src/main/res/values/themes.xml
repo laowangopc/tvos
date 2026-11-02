@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#0E1621</color>
+    <style name="AppTheme" parent="@android:style/Theme.Material.NoActionBar.Fullscreen">
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:colorAccent">#FFC857</item>
+        <item name="android:colorPrimary">#0E1621</item>
+        <item name="android:colorPrimaryDark">#0E1621</item>
+    </style>
+</resources>
