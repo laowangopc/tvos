@@ -3,12 +3,20 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+// 在线题库默认地址：由 gradle.properties 里的 questionsGiteeRepo 决定
+val giteeRepo = (findProperty("questionsGiteeRepo") as String?)?.trim().orEmpty()
+val questionsUrl = if (giteeRepo.isEmpty()) "" else "https://gitee.com/$giteeRepo/raw/master/index.json"
+
 android {
     namespace = "com.tvos.quiz"
     defaultConfig {
         applicationId = "com.tvos.quiz"
-        versionCode = 2
-        versionName = "2.0.0"
+        versionCode = 3
+        versionName = "2.1.0"
+        buildConfigField("String", "QUESTIONS_URL", "\"$questionsUrl\"")
+    }
+    buildFeatures {
+        buildConfig = true
     }
 }
 

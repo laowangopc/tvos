@@ -112,13 +112,14 @@ class SettingsActivity : TvActivity() {
         return when {
             Prefs.syncCount > 0 && Prefs.syncOk -> "在线 ${Prefs.syncCount} 题 · ${java.text.SimpleDateFormat("M月d日", java.util.Locale.CHINA).format(java.util.Date(Prefs.syncUpdatedAt))} ▶"
             st.isNotEmpty() && !Prefs.syncOk -> "$st ▶"
+            Prefs.syncUrl.isBlank() -> "请先设置题库地址 ▶"
             else -> "未更新过 ▶"
         }
     }
 
-    private fun hostOf(u: String) = try {
+    private fun hostOf(u: String) = if (u.isBlank()) "未设置" else try {
         val url = java.net.URL(u)
-        if (u == QuestionSync.DEFAULT_URL) "默认（项目仓库）" else url.host
+        if (u == QuestionSync.DEFAULT_URL) "默认（Gitee）" else url.host
     } catch (_: Exception) {
         "地址无效"
     }

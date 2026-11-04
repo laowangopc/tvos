@@ -80,7 +80,7 @@ object Prefs {
         get() = sp.getBoolean("sync_enabled", true)
         set(v) = sp.edit().putBoolean("sync_enabled", v).apply()
     var syncUrl: String
-        get() = sp.getString("sync_url", null) ?: QuestionSync.DEFAULT_URL
+        get() = sp.getString("sync_url", null)?.takeIf { it.isNotBlank() } ?: QuestionSync.DEFAULT_URL
         set(v) = sp.edit().putString("sync_url", v).apply()
     var syncVersion: String
         get() = sp.getString("sync_version", "") ?: ""

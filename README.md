@@ -146,13 +146,19 @@ adb shell appops set com.tvos.quiz SYSTEM_ALERT_WINDOW allow
 - 在线题与内置题合并使用；题干相同的以在线版本为准，所以发现错题也可以远程修正
 - 在「答题设置 → 在线题库」里可以关闭自动更新、换地址，或删除在线题只用内置题库
 
-**题库地址放在哪里**（在「答题设置 → 在线题库 → 题库地址」里填 `index.json` 的完整地址）：
+**发布到 Gitee（推荐，国内访问稳定）**
 
-| 方式 | 地址示例 | 说明 |
-|---|---|---|
-| 公开的 GitHub 仓库 + jsDelivr | `https://cdn.jsdelivr.net/gh/用户名/仓库@main/路径/index.json` | 国内一般能访问；推送后 CDN 可能有最多约 12 小时的缓存。默认地址就是本仓库的这个形式，**仓库需要是公开的** |
-| Gitee 公开仓库 | `https://gitee.com/用户名/仓库/raw/master/路径/index.json` | 国内访问快 |
-| 对象存储 / 任何静态网站 | `https://你的域名/questions/index.json` | 把整个题库目录上传上去即可 |
+题库在这个仓库里维护，由 GitHub Actions 自动同步到一个**只放题库的 Gitee 公开仓库**，代码本身保持私有。一次性设置：
+
+1. 在 Gitee 新建一个**公开**仓库，比如 `tvos-questions`（Gitee 的公开仓库可能需要实名认证和审核）
+2. Gitee「设置 → 私人令牌」生成一个令牌，勾选 `projects` 权限
+3. GitHub 仓库「Settings → Secrets and variables → Actions」新建 Secret：`GITEE_TOKEN` = 上一步的令牌
+4. `gradle.properties` 里填 `questionsGiteeRepo=你的用户名/tvos-questions`，重新打包每日一练（默认订阅地址会变成这个仓库）
+5. 合并到 `main` 后，在 Actions 页面手动运行一次 **Publish questions to Gitee**
+
+之后每次题目变化合并到 `main`，CI 都会自动发布；电视 12 小时内更新。也可以在自己电脑上用 SSH 密钥发布：`bash tools/publish_questions.sh`。
+
+**也可以放在别的地方**：在「答题设置 → 在线题库 → 题库地址」里填 `index.json` 的完整 HTTPS 地址，比如公开 GitHub 仓库的 jsDelivr 地址 `https://cdn.jsdelivr.net/gh/用户名/仓库@main/路径/index.json`，或者对象存储、任意静态网站。
 
 > CI 会检查 `index.json` 是否和题目一致，忘了更新清单时构建会失败。
 

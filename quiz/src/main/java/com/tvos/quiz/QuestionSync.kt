@@ -19,8 +19,8 @@ import java.net.URL
 object QuestionSync {
     private const val TAG = "QuestionSync"
 
-    /** 默认地址：本项目仓库里的题库（仓库需要公开 jsDelivr 才能访问；也可以在设置里换成别的地址） */
-    const val DEFAULT_URL = "https://cdn.jsdelivr.net/gh/laowangopc/tvos@main/quiz/src/main/assets/questions/index.json"
+    /** 默认地址：Gitee 公开题库仓库（由 gradle.properties 的 questionsGiteeRepo 生成；为空时需在设置里填写） */
+    val DEFAULT_URL: String = BuildConfig.QUESTIONS_URL
 
     private const val CHECK_EVERY_MS = 12 * 60 * 60 * 1000L
     private const val MAX_MANIFEST = 64 * 1024
@@ -40,7 +40,7 @@ object QuestionSync {
 
     /** 定时调用（每次都很便宜）：开着自动更新、距上次检查超过 12 小时才真的去联网 */
     fun maybeSync(ctx: Context) {
-        if (!Prefs.syncEnabled || running) return
+        if (!Prefs.syncEnabled || running || Prefs.syncUrl.isBlank()) return
         if (System.currentTimeMillis() - Prefs.syncCheckedAt < CHECK_EVERY_MS) return
         val app = ctx.applicationContext
         Thread { sync(app) }.start()
@@ -67,6 +67,7 @@ object QuestionSync {
     }
 
     private fun doSync(ctx: Context, url: String): Result {
+        if (url.isBlank()) return Result(false, false, "还没有设置题库地址")
         val base = URL(url)
         if (requireHttps && base.protocol != "https") return Result(false, false, "地址必须以 https:// 开头")
         val manifest = JSONObject(fetch(base, MAX_MANIFEST))
@@ -120,7 +121,7 @@ object QuestionSync {
         c.connectTimeout = 10_000
         c.readTimeout = 15_000
         c.instanceFollowRedirects = true
-        c.setRequestProperty("User-Agent", "tvos-quiz")
+        c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android) tvos-quiz")
         c.setRequestProperty("Accept", "application/json")
         try {
             if (c.responseCode != 200) throw java.io.IOException("HTTP ${c.responseCode}")
@@ -144,7 +145,7 @@ object QuestionSync {
     private fun friendly(e: Exception): String = when {
         e is java.net.UnknownHostException -> "连不上网络"
         e is java.net.SocketTimeoutException -> "网络超时"
-        e.message?.startsWith("HTTP 404") == true -> "地址不存在（404）。如果用 jsDelivr，仓库需要是公开的"
+        e.message?.startsWith("HTTP 404") == true -> "地址不存在（404）。请确认题库仓库是公开的、地址填写正确"
         e.message?.startsWith("HTTP 403") == true -> "没有访问权限（403）"
         e.message?.startsWith("HTTP") == true -> "服务器返回 ${e.message}"
         e is org.json.JSONException -> "文件格式不对"
