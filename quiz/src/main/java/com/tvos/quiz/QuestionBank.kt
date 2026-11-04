@@ -2,11 +2,10 @@ package com.tvos.quiz
 
 import android.content.Context
 import android.util.Log
-import org.json.JSONArray
 import kotlin.random.Random
 
 /**
- * 题库：读取 assets/questions/ 下所有 .json 文件。
+ * 题库：内置的 assets/questions/ 目录下的题库，加上在线订阅下载的题库（见 [QuestionSync]）。
  *
  * 每道题格式：{"s":"科目","g":年级1-12,"q":"题干","a":"正确答案","w":["干扰1","干扰2","干扰3"],"e":"解析(可选)"}
  *
@@ -21,44 +20,35 @@ class QuestionBank(val all: List<Question>) {
         )
         const val MATH = "数学"
 
+        /** 清单文件（版本号 + 题库文件列表），不是题目 */
+        const val MANIFEST = "index.json"
+
         @Volatile
         private var inst: QuestionBank? = null
 
         fun get(ctx: Context): QuestionBank =
             inst ?: synchronized(this) { inst ?: QuestionBank(load(ctx)).also { inst = it } }
 
+        /** 在线题库更新后调用：下次出题时重新加载 */
+        fun reload() = synchronized(this) { inst = null }
+
+        /** 内置题库 + 在线题库。题干相同的题以在线版本为准（可以远程修正错题）。 */
         private fun load(ctx: Context): List<Question> {
-            val out = ArrayList<Question>()
+            val byKey = LinkedHashMap<String, Question>()
+            fun add(text: String, tag: String) = try {
+                for (q in QuestionCheck.parseArray(text, tag).questions) byKey[QuestionCheck.key(q)] = q
+            } catch (e: Exception) {
+                Log.e("QuestionBank", "题库文件格式错误：$tag", e)
+            }
             val am = ctx.assets
             for (f in (am.list("questions") ?: emptyArray()).sorted()) {
-                if (!f.endsWith(".json")) continue
-                try {
-                    val txt = am.open("questions/$f").bufferedReader(Charsets.UTF_8).use { it.readText() }
-                    out += parse(txt, f)
-                } catch (e: Exception) {
-                    Log.e("QuestionBank", "题库文件格式错误：$f", e)
-                }
+                if (!f.endsWith(".json") || f == MANIFEST) continue
+                add(am.open("questions/$f").bufferedReader(Charsets.UTF_8).use { it.readText() }, f)
             }
-            return out
-        }
-
-        fun parse(json: String, fileTag: String): List<Question> {
-            val arr = JSONArray(json)
-            val out = ArrayList<Question>(arr.length())
-            for (i in 0 until arr.length()) {
-                val o = arr.getJSONObject(i)
-                val w = o.getJSONArray("w")
-                out += Question(
-                    id = o.optString("id", "$fileTag#$i"),
-                    subject = o.getString("s"),
-                    grade = o.getInt("g"),
-                    text = o.getString("q"),
-                    answer = o.getString("a"),
-                    wrongs = (0 until w.length()).map { w.getString(it) },
-                    explain = o.optString("e", "")
-                )
+            QuestionSync.dir(ctx).listFiles()?.filter { it.name.endsWith(".json") }?.sortedBy { it.name }?.forEach {
+                add(it.readText(Charsets.UTF_8), "online/${it.name}")
             }
-            return out
+            return byKey.values.toList()
         }
     }
 

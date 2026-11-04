@@ -89,9 +89,64 @@ class SettingsActivity : TvActivity() {
         action("overlay", "在其他应用上层显示", if (overlay) "已开启" else "未开启 ▶",
             sub = "开启后孩子看视频时也会准时弹题") { requestOverlay() }
 
+        header("在线题库")
+        toggle("sync", "自动更新题库", { Prefs.syncEnabled }, sub = "每 12 小时检查一次，有新题自动下载") {
+            Prefs.syncEnabled = it
+            if (it) Prefs.syncCheckedAt = 0L
+        }
+        action("sync_now", "立即检查更新", syncSummary()) { syncNow() }
+        action("sync_url", "题库地址", hostOf(Prefs.syncUrl) + " ▶", sub = Prefs.syncUrl.takeIf { it.length < 80 }) { editUrl() }
+        if (Prefs.syncCount > 0) action("sync_clear", "只用内置题库", "删除在线题 ▶") {
+            Ui.confirm(this@SettingsActivity, "删除在线题库？", "会删除已下载的 ${Prefs.syncCount} 道在线题，只保留内置题库。", "删除") {
+                QuestionSync.clear(this@SettingsActivity); ui.render("sync_now")
+            }
+        }
+
         header("统计")
         info("今天答对 ${Prefs.todayCorrect} 题，答错 ${Prefs.todayWrong} 题\n累计答对 ${Prefs.totalCorrect} 题，答错 ${Prefs.totalWrong} 题")
-        info("题库共 ${bank.all.size} 道题，另有数学题按年级自动生成")
+        info("题库共 ${bank.all.size} 道题（含在线题 ${Prefs.syncCount} 道，与内置重复的只算一次），另有数学题按年级自动生成")
+    }
+
+    private fun syncSummary(): String {
+        val st = Prefs.syncStatus
+        return when {
+            Prefs.syncCount > 0 && Prefs.syncOk -> "在线 ${Prefs.syncCount} 题 · ${java.text.SimpleDateFormat("M月d日", java.util.Locale.CHINA).format(java.util.Date(Prefs.syncUpdatedAt))} ▶"
+            st.isNotEmpty() && !Prefs.syncOk -> "$st ▶"
+            else -> "未更新过 ▶"
+        }
+    }
+
+    private fun hostOf(u: String) = try {
+        val url = java.net.URL(u)
+        if (u == QuestionSync.DEFAULT_URL) "默认（项目仓库）" else url.host
+    } catch (_: Exception) {
+        "地址无效"
+    }
+
+    private fun syncNow() {
+        Toast.makeText(this, "正在检查题库更新…", Toast.LENGTH_SHORT).show()
+        Thread {
+            val r = QuestionSync.sync(this)
+            runOnUiThread {
+                if (isFinishing) return@runOnUiThread
+                Ui.info(this, if (r.ok) "题库" else "更新失败", r.message +
+                    if (!r.ok) "\n\n不影响使用：会继续用已有的题目。" else "")
+                ui.render("sync_now")
+            }
+        }.start()
+    }
+
+    private fun editUrl() {
+        Ui.choose(this, "题库地址", listOf("输入新地址", "恢复默认地址")) { w ->
+            if (w == 0) Ui.input(this, "题库清单地址（https://…/index.json）", Prefs.syncUrl) { v ->
+                if (!v.startsWith("https://")) Toast.makeText(this, "地址必须以 https:// 开头", Toast.LENGTH_LONG).show()
+                else {
+                    Prefs.syncUrl = v; Prefs.syncCheckedAt = 0L; ui.render("sync_url")
+                }
+            } else {
+                Prefs.syncUrl = QuestionSync.DEFAULT_URL; Prefs.syncCheckedAt = 0L; ui.render("sync_url")
+            }
+        }
     }
 
     private fun pauseDialog() {

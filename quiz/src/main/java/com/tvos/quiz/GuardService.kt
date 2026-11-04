@@ -82,6 +82,7 @@ class GuardService : Service() {
     }
 
     private fun check() {
+        QuestionSync.maybeSync(this) // 在线题库：每 12 小时检查一次更新
         if (!Prefs.shouldLock()) return
         if (QuizActivity.visible || SettingsActivity.visible) return
         val pm = getSystemService(Context.POWER_SERVICE) as PowerManager

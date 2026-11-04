@@ -102,6 +102,22 @@ class ScreenshotTest {
     }
 
     @Test
+    fun settingsOnline() {
+        Prefs.syncCount = 52
+        Prefs.syncOk = true
+        Prefs.syncUpdatedAt = System.currentTimeMillis()
+        val a = Robolectric.buildActivity(
+            SettingsActivity::class.java,
+            Intent(RuntimeEnvironment.getApplication(), SettingsActivity::class.java)
+                .putExtra(SettingsActivity.EXTRA_VERIFIED, true)
+        ).setup().get()
+        shadowOf(Looper.getMainLooper()).idle()
+        a.window.decorView.findViewWithTag<android.view.View>("sync_now").requestFocus()
+        shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(1))
+        snap(a, "8-settings-online")
+    }
+
+    @Test
     fun settings() {
         val a = Robolectric.buildActivity(
             SettingsActivity::class.java,

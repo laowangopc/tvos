@@ -75,6 +75,35 @@ object Prefs {
             .apply()
     }
 
+    // ---- 在线题库
+    var syncEnabled: Boolean
+        get() = sp.getBoolean("sync_enabled", true)
+        set(v) = sp.edit().putBoolean("sync_enabled", v).apply()
+    var syncUrl: String
+        get() = sp.getString("sync_url", null) ?: QuestionSync.DEFAULT_URL
+        set(v) = sp.edit().putString("sync_url", v).apply()
+    var syncVersion: String
+        get() = sp.getString("sync_version", "") ?: ""
+        set(v) = sp.edit().putString("sync_version", v).apply()
+    var syncVersionUrl: String
+        get() = sp.getString("sync_version_url", "") ?: ""
+        set(v) = sp.edit().putString("sync_version_url", v).apply()
+    var syncCount: Int
+        get() = sp.getInt("sync_count", 0)
+        set(v) = sp.edit().putInt("sync_count", v).apply()
+    var syncUpdatedAt: Long
+        get() = sp.getLong("sync_updated_at", 0L)
+        set(v) = sp.edit().putLong("sync_updated_at", v).apply()
+    var syncCheckedAt: Long
+        get() = sp.getLong("sync_checked_at", 0L)
+        set(v) = sp.edit().putLong("sync_checked_at", v).apply()
+    var syncStatus: String
+        get() = sp.getString("sync_status", "") ?: ""
+        set(v) = sp.edit().putString("sync_status", v).apply()
+    var syncOk: Boolean
+        get() = sp.getBoolean("sync_ok", true)
+        set(v) = sp.edit().putBoolean("sync_ok", v).apply()
+
     fun recent(): List<String> =
         (sp.getString("recent", "") ?: "").split('\n').filter { it.isNotEmpty() }
 
