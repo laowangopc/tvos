@@ -50,6 +50,11 @@ object Layout {
         set(v) = sp.edit().putInt("dim", v).apply()
 
     // ---- 小组件
+    /** 无障碍守护：原厂桌面顶到前台时自动切回简桌面（默认开） */
+    var guardHome: Boolean
+        get() = sp.getBoolean("guard_home", true)
+        set(v) = sp.edit().putBoolean("guard_home", v).apply()
+
     var showWeather: Boolean
         get() = sp.getBoolean("w_weather", true)
         set(v) = sp.edit().putBoolean("w_weather", v).apply()

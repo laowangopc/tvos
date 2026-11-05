@@ -3,12 +3,20 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+// 适配档案的在线地址：和题库共用一个 Gitee 公开仓库（gradle.properties 里的 questionsGiteeRepo）
+val giteeRepo = (findProperty("questionsGiteeRepo") as String?)?.trim().orEmpty()
+val profilesUrl = if (giteeRepo.isEmpty()) "" else "https://gitee.com/$giteeRepo/raw/master/device-profiles.json"
+
 android {
     namespace = "com.tvos.manager"
     defaultConfig {
         applicationId = "com.tvos.manager"
-        versionCode = 2
-        versionName = "2.0.0"
+        versionCode = 3
+        versionName = "2.1.0"
+        buildConfigField("String", "PROFILES_URL", "\"$profilesUrl\"")
+    }
+    buildFeatures {
+        buildConfig = true
     }
 }
 

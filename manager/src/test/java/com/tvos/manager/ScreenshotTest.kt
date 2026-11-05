@@ -48,14 +48,26 @@ class ScreenshotTest {
         androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
     }
 
-    @Test
-    fun manager() {
-        val a = Robolectric.buildActivity(ManagerActivity::class.java).setup().get()
+    private fun snap(a: android.app.Activity, name: String) {
         shadowOf(Looper.getMainLooper()).idle()
         val v = a.window.decorView
         val bmp = Bitmap.createBitmap(v.width.coerceAtLeast(1), v.height.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
         v.draw(Canvas(bmp))
         val dir = File(System.getProperty("screenshotDir")!!).apply { mkdirs() }
-        FileOutputStream(File(dir, "manager-1.png")).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        FileOutputStream(File(dir, "$name.png")).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    @Test
+    fun manager() {
+        snap(Robolectric.buildActivity(ManagerActivity::class.java).setup().get(), "manager-1")
+    }
+
+    @Test
+    fun device() {
+        // 模拟创维电视，验证档案匹配与指引展示
+        org.robolectric.util.ReflectionHelpers.setStaticField(android.os.Build::class.java, "BRAND", "skyworth")
+        org.robolectric.util.ReflectionHelpers.setStaticField(android.os.Build::class.java, "MANUFACTURER", "Skyworth")
+        org.robolectric.util.ReflectionHelpers.setStaticField(android.os.Build::class.java, "MODEL", "Q53 Pro")
+        snap(Robolectric.buildActivity(DeviceActivity::class.java).setup().get(), "device-1")
     }
 }

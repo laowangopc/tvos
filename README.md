@@ -85,7 +85,16 @@
 
 ## 安装
 
-在电脑上，电视和电脑连同一个局域网，电视打开「开发者选项 → USB/网络调试」：
+电视打开「开发者选项 → USB/网络调试」，电脑和电视连同一个局域网。
+
+**一键配置（推荐）**：把三个 APK 和脚本放同一目录，运行即可自动安装、授权、开启守护、设默认桌面：
+
+```bash
+bash tools/setup_tv.sh 电视IP      # macOS / Linux
+# Windows：把 APK 和 tools/setup_tv.bat 放一起，双击，或 setup_tv.bat 电视IP
+```
+
+**手动安装**：
 
 ```bash
 adb connect 电视IP
@@ -97,6 +106,9 @@ adb install -r manager-release.apk
 adb shell cmd package set-home-activity com.tvos.launcher/.HomeActivity
 # 允许每日一练在其它应用上层弹题
 adb shell appops set com.tvos.quiz SYSTEM_ALERT_WINDOW allow
+# 开启守护：原厂桌面顶替时自动切回，并减少后台清理
+adb shell settings put secure enabled_accessibility_services com.tvos.launcher/com.tvos.launcher.GuardAccessibilityService
+adb shell settings put secure accessibility_enabled 1
 ```
 
 - 三个 APK 可以只装需要的几个，例如只装桌面和管家。
@@ -112,6 +124,22 @@ adb shell appops set com.tvos.quiz SYSTEM_ALERT_WINDOW allow
 > 忘记密码：在电视 系统设置 → 应用 里清除三个应用的数据，然后重新设置。
 
 有些电视会在后台把应用杀掉。如果发现不按时出题，请把「每日一练」加到电视的**自启动/后台白名单**里。
+
+## 适配不同品牌电视
+
+国内各品牌对「装第三方应用、换桌面、后台保活」的限制各不相同，而且随系统更新变化。本工具只用官方接口（不刷机、不 Root），并把适配做成**可积累、可复用**的能力，而不是每台从零摸索。
+
+![设备检测](docs/screenshots/device.png)
+
+**电视管家 → 设备检测**：一屏显示这台电视的品牌型号、系统、屏幕、内存，以及关键能力是否就绪（默认桌面、悬浮窗、无障碍守护、设备所有者、后台白名单、应用市场）。按型号自动匹配**适配档案**，给出针对性的分步指引；未收录的型号用通用指引，并可**导出设备信息**供补充档案。
+
+**适配档案库**：每个型号该怎么设置，写成数据文件 [`core/src/main/assets/device/profiles.json`](core/src/main/assets/device/profiles.json)，而不是写死在代码里。内置创维/酷开、海信、小米、TCL、原生 Android TV 和通用兜底；和题库共用一个 Gitee 地址在线更新，**新收录的型号无需升级应用**。每搞定一台新电视，补一条档案推上去，同型号用户都自动受益。
+
+**无障碍守护**（解决「锁桌面 + 后台查杀」两大难题）：开启后，原厂桌面被顶到前台时自动切回简桌面（对付锁定默认桌面的机型）；无障碍服务进程系统一般不清理，比普通前台服务更稳。只读取当前前台应用名，不收集任何界面内容；家长模式下不抢桌面。开启方式见设备检测页，或用一键脚本自动开启。
+
+**装不了安卓应用的电视**（海信 VIDAA、三星 Tizen、LG webOS 等非安卓系统）：无法安装，建议外接一个开放的安卓电视盒子，电视当显示器用。
+
+> 真机适配靠逐步积累：遇到新机型，在设备检测页导出信息，补一条档案即可。手上已验证的型号欢迎提 PR 到 `profiles.json`。
 
 ## 题库与在线更新
 

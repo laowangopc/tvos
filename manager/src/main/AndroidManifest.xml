@@ -28,6 +28,11 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".DeviceActivity"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|uiMode"
+            android:exported="false" />
+
         <!-- 设备所有者模式（可选）：adb shell dpm set-device-owner com.tvos.manager/.AdminReceiver -->
         <receiver
             android:name=".AdminReceiver"

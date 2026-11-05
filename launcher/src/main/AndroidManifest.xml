@@ -39,6 +39,19 @@
             </intent-filter>
         </activity>
 
+        <!-- 守护服务（无障碍）：防原厂桌面顶替、减少后台清理。需用户或 adb 开启。 -->
+        <service
+            android:name=".GuardAccessibilityService"
+            android:exported="false"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/guard_accessibility" />
+        </service>
+
         <activity
             android:name=".LauncherSettingsActivity"
             android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|uiMode"

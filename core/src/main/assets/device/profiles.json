@@ -1,0 +1,126 @@
+{
+  "version": "seed-1",
+  "updated": "2026-11-05",
+  "profiles": [
+    {
+      "name": "创维 / 酷开（酷开系统 Coocaa）",
+      "match": "skyworth|coocaa|创维|酷开",
+      "notes": "酷开系统通常锁定默认桌面，按主页键会回到原厂桌面；后台清理较激进。建议开启无障碍守护，并把三个应用都加入自启动白名单。",
+      "steps": {
+        "home": [
+          "方法一（推荐）：开启下面的「无障碍守护」后，检测到回原厂桌面会自动切回简桌面，无需设为系统默认。",
+          "方法二（电脑 adb）：adb shell cmd package set-home-activity com.tvos.launcher/.HomeActivity ；部分型号无效属正常。",
+          "方法三（设备所有者模式）：在电视管家里开启后可强制锁定默认桌面。"
+        ],
+        "overlay": [
+          "设置路径常被隐藏，建议用 adb 一次性开启：",
+          "adb shell appops set com.tvos.quiz SYSTEM_ALERT_WINDOW allow"
+        ],
+        "accessibility": [
+          "酷开系统多数没有无障碍入口，用 adb 开启（只需一次）：",
+          "adb shell settings put secure enabled_accessibility_services com.tvos.launcher/com.tvos.launcher.GuardAccessibilityService",
+          "adb shell settings put secure accessibility_enabled 1"
+        ],
+        "whitelist": [
+          "设置 → 通用/系统 → 应用 → 自启动管理（或「应用自启动」），把 简桌面、每日一练、电视管家 都设为允许。",
+          "部分型号在「智能加速 / 内存清理」里有白名单，也一并加入。"
+        ]
+      },
+      "known_issues": [
+        "后台容易被清理，务必加入自启动白名单，否则可能不按时弹题。",
+        "部分型号锁定默认桌面，此时依赖无障碍守护自动切回。"
+      ]
+    },
+    {
+      "name": "海信（Android / 聚好看 VIDAA AI）",
+      "match": "hisense|海信|vidaa|聚好看",
+      "notes": "海信分两种系统：基于 Android 的机型可以安装本工具；若是纯 VIDAA（非安卓）则装不了 APK，需外接安卓盒子。先确认能装 APK 再继续。",
+      "steps": {
+        "install": [
+          "若用 U 盘安装被拦，先在 设置 → 系统 → 安全 里允许「安装未知来源应用」。",
+          "装不上且找不到该开关，基本是纯 VIDAA 系统（非安卓），请外接一个安卓电视盒子。"
+        ],
+        "home": [
+          "方法一（推荐）：开启「无障碍守护」，自动切回简桌面。",
+          "方法二（adb）：adb shell cmd package set-home-activity com.tvos.launcher/.HomeActivity"
+        ],
+        "overlay": [
+          "adb shell appops set com.tvos.quiz SYSTEM_ALERT_WINDOW allow"
+        ],
+        "accessibility": [
+          "设置 → 系统 → 无障碍 里若有「简桌面/守护」则直接开启；没有就用 adb：",
+          "adb shell settings put secure enabled_accessibility_services com.tvos.launcher/com.tvos.launcher.GuardAccessibilityService",
+          "adb shell settings put secure accessibility_enabled 1"
+        ],
+        "whitelist": [
+          "设置 → 应用 → 自启动 / 后台管理，允许 简桌面、每日一练、电视管家 自启动与后台运行。"
+        ]
+      },
+      "known_issues": [
+        "VIDAA（非安卓）机型无法安装，需外接安卓盒子。",
+        "部分机型 U 盘安装需先手动允许未知来源。"
+      ]
+    },
+    {
+      "name": "小米 / 红米电视（MIUI TV）",
+      "match": "xiaomi|redmi|mitv|小米|红米",
+      "notes": "小米电视通常锁定默认桌面，且需逐个授权「安装未知来源」。后台管理较严格。",
+      "steps": {
+        "install": [
+          "安装时在弹窗里允许「文件管理器」安装未知来源应用。"
+        ],
+        "home": [
+          "小米电视多数无法更换系统默认桌面，依赖「无障碍守护」自动切回简桌面。"
+        ],
+        "overlay": ["adb shell appops set com.tvos.quiz SYSTEM_ALERT_WINDOW allow"],
+        "accessibility": [
+          "设置 → 通用设置 → 辅助功能/无障碍 里开启；没有入口则用 adb：",
+          "adb shell settings put secure enabled_accessibility_services com.tvos.launcher/com.tvos.launcher.GuardAccessibilityService",
+          "adb shell settings put secure accessibility_enabled 1"
+        ],
+        "whitelist": ["设置 → 应用管理 → 自启动管理，允许三个应用。"]
+      },
+      "known_issues": ["默认桌面难以更换，依赖无障碍守护。"]
+    },
+    {
+      "name": "TCL / 雷鸟",
+      "match": "tcl|雷鸟|falcon|thunderbird",
+      "notes": "多数基于原生 Android TV，相对开放，一般可直接设为默认桌面。",
+      "steps": {
+        "home": ["按主页键，选择「简桌面」并选「始终」。"],
+        "overlay": ["adb shell appops set com.tvos.quiz SYSTEM_ALERT_WINDOW allow"],
+        "whitelist": ["设置 → 应用 → 自启动，允许三个应用。"]
+      },
+      "known_issues": []
+    },
+    {
+      "name": "原生 Android TV / Google TV 及开放盒子",
+      "match": "google|sony|nvidia|dangbei|当贝|amlogic|rockchip|aosp",
+      "notes": "最开放，基本可直接设为默认桌面，权限齐全。",
+      "steps": {
+        "home": ["按主页键，选择「简桌面」并选「始终」；或 adb：adb shell cmd package set-home-activity com.tvos.launcher/.HomeActivity"],
+        "overlay": ["adb shell appops set com.tvos.quiz SYSTEM_ALERT_WINDOW allow"]
+      },
+      "known_issues": []
+    },
+    {
+      "name": "通用指引（未收录型号）",
+      "notes": "这台电视还没有专门的适配档案。先按通用步骤尝试，并把下方「设备信息」发给维护者补充一条档案，之后同型号用户就能自动获得针对性指引。",
+      "steps": {
+        "home": [
+          "方法一：按遥控器主页键，若弹出选择框，选「简桌面」并选「始终」。",
+          "方法二（电脑 adb）：adb shell cmd package set-home-activity com.tvos.launcher/.HomeActivity",
+          "方法三：开启「无障碍守护」，自动切回简桌面。"
+        ],
+        "overlay": ["adb shell appops set com.tvos.quiz SYSTEM_ALERT_WINDOW allow"],
+        "accessibility": [
+          "设置里找「无障碍 / 辅助功能」开启「守护」；没有入口则用 adb：",
+          "adb shell settings put secure enabled_accessibility_services com.tvos.launcher/com.tvos.launcher.GuardAccessibilityService",
+          "adb shell settings put secure accessibility_enabled 1"
+        ],
+        "whitelist": ["在电视的 应用 / 电源 / 内存清理 设置里，把三个应用加入自启动或后台白名单。"]
+      },
+      "known_issues": []
+    }
+  ]
+}

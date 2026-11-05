@@ -117,6 +117,9 @@ class LauncherSettingsActivity : TvActivity() {
         header("系统")
         val isDefault = Apps.defaultHome(act) == packageName
         action("home", "设为默认桌面", if (isDefault) "已是默认" else "去设置 ▶") { setDefaultHome() }
+        val guardOn = Device.guardAccessibilityOn(act)
+        toggle("guard_home", "被顶替时自动切回简桌面", { Layout.guardHome },
+            sub = if (guardOn) "无障碍守护已开启" else "需先开启无障碍守护（电视管家 → 设备检测）") { Layout.guardHome = it }
         if (Peers.installed(act, Peers.MANAGER)) action("manager", "打开电视管家", "▶", sub = "卸载应用、隐藏预装应用、安装新应用") {
             Peers.openManager(act)
         }

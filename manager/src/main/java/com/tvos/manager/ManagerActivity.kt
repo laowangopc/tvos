@@ -165,6 +165,11 @@ class ManagerActivity : TvActivity() {
         val act = this@ManagerActivity
         val owner = Owner.isOwner(act)
 
+        header("适配")
+        val prof = DeviceProfile.match(act, Device.info(act))
+        action("device", "设备检测与适配指引", (prof?.name ?: "未收录") + " ▶",
+            sub = "查看这台电视的适配情况和分步指引") { startActivity(Intent(act, DeviceActivity::class.java)) }
+
         header("安装新应用")
         val ms = markets()
         action("market", "打开应用市场", if (ms.isEmpty()) "未安装 ▶" else ms.joinToString("、") { it.second } + " ▶",

@@ -48,6 +48,9 @@ fi
 cd "$WORK/repo"
 find . -maxdepth 1 -name '*.json' -delete
 cp "$SRC"/*.json .
+# 适配档案（设备型号 → 指引），和题库一起发布，供电视管家在线更新
+PROFILES="$ROOT/core/src/main/assets/device/profiles.json"
+[ -f "$PROFILES" ] && cp "$PROFILES" device-profiles.json
 VERSION=$(python3 -c "import json;print(json.load(open('index.json'))['version'])")
 COUNT=$(python3 -c "import json;print(json.load(open('index.json')).get('count',''))")
 cat > README.md <<MD
