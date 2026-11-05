@@ -23,6 +23,11 @@ python3 tools/validate_questions.py >/dev/null || {
   echo "题库校验没通过，已停止发布" >&2
   exit 1
 }
+python3 tools/validate_profiles.py >/dev/null || {
+  python3 tools/validate_profiles.py | grep '✗' >&2
+  echo "适配档案校验没通过，已停止发布" >&2
+  exit 1
+}
 
 # 认证：有令牌就走 HTTPS（令牌放在请求头里，不会出现在地址和日志中），否则用 SSH
 GIT=(git)

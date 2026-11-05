@@ -22,6 +22,9 @@ jobs:
       - name: Validate question bank
         run: python3 tools/validate_questions.py
 
+      - name: Validate device profiles
+        run: python3 tools/validate_profiles.py
+
       - name: Unit tests
         run: ./gradlew testDebugUnitTest
 
