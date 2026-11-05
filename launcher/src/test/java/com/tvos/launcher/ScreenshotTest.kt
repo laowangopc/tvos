@@ -118,6 +118,50 @@ class ScreenshotTest {
         snap(home(), "launcher-1-kid")
     }
 
+    /** 第一次打开、还没有家长密码：先请家长设置 */
+    @Test
+    fun firstRunAsksForPin() {
+        Family.put(Family.PIN, "")
+        Family.enterKidMode()
+        Family.put(Family.THEME, "midnight")
+        Layout.wallpaper = "flow"
+        val a = home()
+        Thread.sleep(500) // 等后台线程查完密码
+        shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(1))
+        snapTop(a, "launcher-first-run")
+    }
+
+    /** 截取最上层窗口（对话框） */
+    private fun snapTop(a: Activity, name: String) {
+        shadowOf(Looper.getMainLooper()).idle()
+        val base = a.window.decorView
+        val bmp = Bitmap.createBitmap(base.width.coerceAtLeast(1), base.height.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        base.draw(c)
+        org.robolectric.shadows.ShadowDialog.getLatestDialog()?.window?.decorView?.draw(c)
+        val dir = File(System.getProperty("screenshotDir")!!).apply { mkdirs() }
+        FileOutputStream(File(dir, "$name.png")).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    /** 不同屏幕密度的电视：界面应当和 960dp 设计稿一致，只是整体缩放 */
+    @Test
+    @Config(qualifiers = "w1280dp-h720dp-land-mdpi")
+    fun density720pMdpi() {
+        Family.enterKidMode()
+        Family.put(Family.THEME, "midnight")
+        Layout.wallpaper = "flow"
+        snap(home(), "launcher-density-720p-mdpi")
+    }
+
+    @Test
+    @Config(qualifiers = "w1440dp-h810dp-land-tvdpi")
+    fun density1080pTvdpi() {
+        Family.enterKidMode()
+        Family.put(Family.THEME, "midnight")
+        Layout.wallpaper = "flow"
+        snap(home(), "launcher-density-1080p-tvdpi")
+    }
+
     @Test
     fun parentMode() {
         Family.enterParentMode()

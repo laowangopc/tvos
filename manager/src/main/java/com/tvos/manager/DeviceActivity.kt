@@ -73,7 +73,7 @@ class DeviceActivity : TvActivity() {
         }
         if (!info.isTv) info("提示：本机未报告「电视模式」，若是手机/平板，部分电视特性可能不适用。")
         if (info.lowEnd || p?.forceLowEnd == true)
-            info("检测到低配设备：建议在桌面设置里把壁纸换成静态，关闭部分动效以保证流畅。")
+            info("检测到低配设备：已自动降低动效帧率，桌面默认使用静态壁纸。如果仍觉得卡，可在桌面设置里把壁纸换成「纯色」。")
 
         header("关键能力")
         cap("home", "简桌面为默认桌面", c.isDefaultHome, "home") {
@@ -103,13 +103,9 @@ class DeviceActivity : TvActivity() {
                 false
             }
         }
-        cap("whitelist", "加入后台 / 自启动白名单", false, "whitelist") {
-            try {
-                startActivity(Intent(Settings.ACTION_SETTINGS)); true
-            } catch (_: Exception) {
-                false
-            }
-        }
+        // 白名单没有统一的系统接口，查不到是否已加入：直接给本机型的操作步骤，让家长自己确认
+        action("cap_whitelist", "加入后台 / 自启动白名单", "请手动确认 ▶",
+            sub = "防止答题守护被系统清理") { guide("加入后台 / 自启动白名单", "whitelist") }
         action("owner", "设备所有者模式（可选，最强）", if (c.isDeviceOwner) "✓ 已开启" else "未开启") {
             Ui.info(this@DeviceActivity, "设备所有者模式",
                 "开启后可免确认卸载、隐藏预装应用、强制锁定默认桌面。在「电视管家」主页按说明开启。")

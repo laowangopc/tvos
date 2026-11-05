@@ -92,6 +92,7 @@ open class TvActivity : Activity() {
     fun installFrost(backdrop: View, downscale: Int = 10): Frost = Frost(backdrop, downscale).also { frost = it }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        Screen.normalize(this)
         Ui.refresh(this)
         builtTheme = P.id
         super.onCreate(savedInstanceState)
@@ -100,6 +101,7 @@ open class TvActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        Screen.normalize(this)
         Breath.resume()
         Ui.refresh(this)
         if (builtTheme != P.id) recreate()
@@ -108,6 +110,11 @@ open class TvActivity : Activity() {
     override fun onPause() {
         Breath.pause()
         super.onPause()
+    }
+
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        Screen.normalize(this)
     }
 }
 

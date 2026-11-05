@@ -90,6 +90,8 @@ class FlowView(ctx: Context, palette: IntArray = Flow.palette(P)) : View(ctx) {
     private val dst = Rect()
     private val start = SystemClock.uptimeMillis() - Random.nextLong(60_000)
     private var running = false
+    // 低配电视：10 帧/秒（色块漂移很慢，肉眼几乎看不出差别）
+    private val frameMs = if (Device.isLowEnd(ctx)) 100L else 50L
 
     /** 每画一帧回调一次（用于驱动毛玻璃跟着更新） */
     var onFrame: (() -> Unit)? = null
@@ -110,7 +112,7 @@ class FlowView(ctx: Context, palette: IntArray = Flow.palette(P)) : View(ctx) {
             render()
             invalidate()
             onFrame?.invoke()
-            postDelayed(this, 50)
+            postDelayed(this, frameMs)
         }
     }
 

@@ -1,4 +1,5 @@
 @echo off
+chcp 65001 >nul
 REM 简桌面 · 一键配置（Windows）
 REM 用法：把三个 APK 和本文件放同一目录，双击运行；或在命令行执行  setup_tv.bat 电视IP
 setlocal enabledelayedexpansion
@@ -31,7 +32,14 @@ for %%P in (launcher quiz manager) do (
 echo.
 echo == 授予权限 / 开启守护 / 设默认桌面 ==
 adb shell appops set %Q% SYSTEM_ALERT_WINDOW allow >nul 2>nul && echo   OK 悬浮窗
-adb shell settings put secure enabled_accessibility_services %GUARD% >nul 2>nul
+REM 无障碍：追加到已开启的服务后面，不覆盖电视上原有的无障碍服务
+set CUR=
+for /f "delims=" %%A in ('adb shell settings get secure enabled_accessibility_services 2^>nul') do set CUR=%%A
+set NEW=%GUARD%
+if defined CUR if /i not "!CUR!"=="null" (
+  echo !CUR! | find /i "%GUARD%" >nul && set NEW=!CUR! || set NEW=!CUR!:%GUARD%
+)
+adb shell settings put secure enabled_accessibility_services "!NEW!" >nul 2>nul
 adb shell settings put secure accessibility_enabled 1 >nul 2>nul && echo   OK 无障碍守护
 adb shell cmd package set-home-activity %L%/.HomeActivity >nul 2>nul && echo   OK 默认桌面 || echo   ! 此机型需手动设默认桌面
 

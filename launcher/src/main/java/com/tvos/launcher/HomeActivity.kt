@@ -84,6 +84,7 @@ class HomeActivity : TvActivity() {
     private var appsDirty = true
     private var resumed = false
     private var firstShow = true
+    private var pinAsked = false
     private var shownParent: Boolean? = null
     private var quiz: QuizStatus? = null
     private var lastQuizOpen = 0L
@@ -160,6 +161,28 @@ class HomeActivity : TvActivity() {
         handler.post(tick)
         kenBurns?.resume()
         refreshOnline()
+        askPinOnce()
+    }
+
+    /**
+     * 首次使用：还没有家长密码时，先请家长设一个。
+     * 否则装好后直接把遥控器交给孩子，孩子第一次点到需要密码的地方，就能自己设一个密码。
+     */
+    private fun askPinOnce() {
+        if (pinAsked) return
+        pinAsked = true
+        io.execute {
+            if (Family.pin == null) Family.pull() // 可能已经在答题或管家里设置过
+            val missing = Family.pin == null
+            handler.post {
+                if (!missing || !resumed || isFinishing) return@post
+                Ui.confirm(this, "欢迎使用简桌面",
+                    "请家长先设置一个 4 位密码。\n\n进入家长模式、修改设置、卸载应用都需要它；桌面、每日一练、电视管家共用同一个密码。",
+                    "现在设置") {
+                    Pin.create(this) { Family.enterParentMode(); render() }
+                }
+            }
+        }
     }
 
     override fun onPause() {

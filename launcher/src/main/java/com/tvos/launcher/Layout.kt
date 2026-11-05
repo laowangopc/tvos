@@ -29,9 +29,12 @@ object Layout {
     var schedule: MutableList<ScheduleItem> = mutableListOf()
         private set
 
+    private var lowEnd = false
+
     fun init(ctx: Context) {
         if (::sp.isInitialized) return
         sp = ctx.applicationContext.getSharedPreferences("layout", Context.MODE_PRIVATE)
+        lowEnd = com.tvos.core.Device.isLowEnd(ctx.applicationContext)
         load()
     }
 
@@ -43,7 +46,7 @@ object Layout {
         get() = sp.getString("clock", "big")!!
         set(v) = sp.edit().putString("clock", v).apply()
     var wallpaper: String
-        get() = sp.getString("wallpaper", "flow")!!
+        get() = sp.getString("wallpaper", null) ?: if (lowEnd) "aurora" else "flow" // 低配电视默认用静态壁纸
         set(v) = sp.edit().putString("wallpaper", v).apply()
     var dim: Int
         get() = sp.getInt("dim", 35)

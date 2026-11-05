@@ -83,6 +83,7 @@ object Blur {
  * 背景变化时调用 [capture]；页面滚动时会自动重绘玻璃，让它始终对齐背后的画面。
  */
 class Frost(val source: View, private val downscale: Int = 10, private val radius: Int = 5) {
+    private val lowEnd = Device.isLowEnd(source.context)
     var bitmap: Bitmap? = null
         private set
     private val hosts = ArrayList<WeakReference<View>>()
@@ -106,7 +107,7 @@ class Frost(val source: View, private val downscale: Int = 10, private val radiu
     /** 背景在持续流动时用：限制在约 10 帧/秒（玻璃是模糊的，再高也看不出差别） */
     fun captureThrottled(minIntervalMs: Long = 100) {
         val now = android.os.SystemClock.uptimeMillis()
-        if (now - lastCapture < minIntervalMs) return
+        if (now - lastCapture < if (lowEnd) minIntervalMs * 2 else minIntervalMs) return
         lastCapture = now
         capture()
     }

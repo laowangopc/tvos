@@ -41,8 +41,11 @@ object Device {
 
         val resolution get() = "${widthPx}×${heightPx}"
 
-        /** 低配：内存小于 2GB，或 CPU 是常见的低端型号 */
-        val lowEnd get() = (totalRamMb in 1 until 2048) || abi.startsWith("armeabi-v7")
+        /**
+         * 低配：内存小于 2GB。
+         * （不按 32 位 CPU 判断：国内很多电视芯片是 64 位，但为了省内存跑 32 位系统，按它判断会误伤。）
+         */
+        val lowEnd get() = totalRamMb in 1 until 2048
     }
 
     class Capabilities(
@@ -58,8 +61,16 @@ object Device {
         val otherHomes: Int,
     )
 
+    @Volatile private var low: Boolean? = null
+
+    /** 是否按低配设备运行（内存小，或适配档案标记了 low_end）：动效降帧、默认用静态壁纸。结果会缓存。 */
+    fun isLowEnd(ctx: Context): Boolean = low ?: run {
+        val i = info(ctx)
+        (i.lowEnd || DeviceProfile.match(ctx, i)?.forceLowEnd == true).also { low = it }
+    }
+
     fun info(ctx: Context): Info {
-        val dm = ctx.resources.displayMetrics
+        val dm = Screen.system // 原始参数，不受界面缩放影响
         val am = ctx.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
         val mem = ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }
         val isTv = ctx.packageManager.hasSystemFeature("android.software.leanback") ||

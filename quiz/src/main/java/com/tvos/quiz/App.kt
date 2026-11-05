@@ -7,6 +7,7 @@ import com.tvos.core.Family
 class App : Application() {
     override fun onCreate() {
         super.onCreate()
+        com.tvos.core.Screen.normalize(this)
         Prefs.init(this)
         Family.init(this)
         Family.watchScreenOff(this)

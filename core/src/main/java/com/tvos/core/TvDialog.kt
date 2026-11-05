@@ -38,6 +38,9 @@ open class TvDialog(protected val act: Activity) : Dialog(act, android.R.style.T
         card = LinearLayout(act).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(act.dp(32), act.dp(24), act.dp(32), act.dp(24))
+            // 聚焦的按钮会放大：不能被卡片内边距裁掉
+            clipToPadding = false
+            clipChildren = false
             background = act.round(Art.withAlpha(P.card, if (P.light) 0xF2 else 0xE6), 26,
                 Art.withAlpha(Color.WHITE, if (P.light) 0x30 else 0x22), 1)
         }
@@ -64,7 +67,7 @@ open class TvDialog(protected val act: Activity) : Dialog(act, android.R.style.T
     }, lp(WRAP, WRAP))
 
     protected fun buttons(vararg b: Pair<String, () -> Unit>, focus: Int = b.size - 1) {
-        val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.END }
+        val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.END; clipChildren = false; clipToPadding = false }
         b.forEachIndexed { i, (label, fn) ->
             val v = act.tvButton(label, 18f) { dismiss(); fn() }
             row.addView(v, lp(WRAP, WRAP).apply { if (i > 0) leftMargin = act.dp(14) })
