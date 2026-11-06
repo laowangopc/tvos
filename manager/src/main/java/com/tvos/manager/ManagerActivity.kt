@@ -165,6 +165,18 @@ class ManagerActivity : TvActivity() {
         val act = this@ManagerActivity
         val owner = Owner.isOwner(act)
 
+        if (License.enabled) {
+            header("会员")
+            val state = when (val c = License.check(act)) {
+                is License.Check.Valid -> "已开通 ▶"
+                is License.Check.Expired -> "已过期 ▶"
+                else -> "未开通 ▶"
+            }
+            action("member", "家长会员", state, sub = "手机远程管理、学习周报、教材同步题库") {
+                startActivity(Intent(act, MemberActivity::class.java))
+            }
+        }
+
         header("适配")
         val prof = DeviceProfile.match(act, Device.info(act))
         action("device", "设备检测与适配指引", (prof?.name ?: "未收录") + " ▶",

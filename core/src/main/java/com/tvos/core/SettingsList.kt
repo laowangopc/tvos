@@ -107,6 +107,14 @@ class SettingsList(
         }, lp(MATCH, WRAP))
     }
 
+    /** 卡片里放一个自定义内容（比如二维码），居中显示 */
+    fun custom(v: View, width: Int = WRAP, height: Int = WRAP) {
+        currentCard().addView(FrameLayout(act).apply {
+            setPadding(act.dp(18), act.dp(14), act.dp(18), act.dp(14))
+            addView(v, FrameLayout.LayoutParams(width, height, android.view.Gravity.CENTER))
+        }, lp(MATCH, WRAP))
+    }
+
     private class Row(val root: LinearLayout, val right: LinearLayout)
 
     private fun row(key: String, label: String, icon: Drawable?, sub: String?): Row {

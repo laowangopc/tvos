@@ -56,6 +56,18 @@ cp "$SRC"/*.json .
 # 适配档案（设备型号 → 指引），和题库一起发布，供电视管家在线更新
 PROFILES="$ROOT/core/src/main/assets/device/profiles.json"
 [ -f "$PROFILES" ] && cp "$PROFILES" device-profiles.json
+# 会员证书（licenses/<本机编号>）：每张都绑定设备并带签名，公开放着也无法挪用或篡改
+rm -rf licenses
+if [ -d "$ROOT/licenses" ]; then
+  mkdir licenses
+  for f in "$ROOT"/licenses/*; do
+    n="$(basename "$f")"
+    [[ "$n" =~ ^[A-HJ-NP-Z2-9]{10}$ ]] || continue           # 只发布证书文件，其他文件（如笔记）一律不发
+    head -c 6 "$f" | grep -q '^TVOS1\.' || { echo "跳过格式不对的证书：$n" >&2; continue; }
+    cp "$f" "licenses/$n"
+  done
+fi
+LICENSE_COUNT=$(find licenses -type f 2>/dev/null | wc -l | tr -d ' ')
 VERSION=$(python3 -c "import json;print(json.load(open('index.json'))['version'])")
 COUNT=$(python3 -c "import json;print(json.load(open('index.json')).get('count',''))")
 cat > README.md <<MD
@@ -70,9 +82,9 @@ MD
 
 git add -A
 if git diff --cached --quiet; then
-  echo "题库没有变化，无需发布"
+  echo "题库和证书都没有变化，无需发布"
   exit 0
 fi
 git -c user.name="tvos-bot" -c user.email="tvos-bot@users.noreply.gitee.com" commit --quiet -m "题库更新：${COUNT} 题（${VERSION}）"
 "${GIT[@]}" push --quiet origin "$BRANCH"
-echo "已发布 ${COUNT} 题：https://gitee.com/${REPO}/raw/${BRANCH}/index.json"
+echo "已发布 ${COUNT} 题、${LICENSE_COUNT} 张会员证书：https://gitee.com/${REPO}/raw/${BRANCH}/index.json"

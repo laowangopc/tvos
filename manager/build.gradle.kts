@@ -21,3 +21,8 @@ android {
 }
 
 apply(from = rootProject.file("gradle/tvos-app.gradle"))
+
+dependencies {
+    // 只用来生成会员开通二维码（纯 Java，无安卓依赖）
+    implementation("com.google.zxing:core:3.5.3")
+}

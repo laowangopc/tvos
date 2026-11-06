@@ -194,6 +194,29 @@ adb shell settings put secure accessibility_enabled 1
 
 > CI 会检查 `index.json` 是否和题目一致，忘了更新清单时构建会失败。
 
+## 家长会员（收费）
+
+基础功能（桌面、每日一练、电视管家）永久免费；家长会员解锁增值功能（手机远程管理、学习周报、教材同步题库、多个孩子，陆续上线）。目前还没有后端，先用「静态证书」跑通收费闭环，以后接正式服务器时接口不变。
+
+![家长会员](docs/screenshots/member.png)
+
+**开通流程**
+
+1. 家长打开「电视管家 → 家长会员」，用微信扫电视上的二维码（内容是你配置的购买页，带上本机编号）
+2. 收到付款后，你在手机上打开 GitHub → Actions →「签发会员证书」，填本机编号和天数（续费自动累加）
+3. 证书随题库发布到 Gitee；家长的会员页开着时几秒内生效，关着也会在 12 小时内自动生效
+
+**为什么不怕盗版**：证书用 ECDSA 私钥签名、绑定本机编号，应用里只有公钥。证书公开放在 Gitee 上也没关系——拷到别的电视上无效，改了到期时间签名就对不上。私钥只在你的电脑和 GitHub Secrets 里。破解者可以改应用代码跳过检查，但拿不到以后在线下发的会员内容。
+
+**第一次配置**
+
+1. `pip install cryptography && python3 tools/license.py genkey`，把打印的公钥填到 `gradle.properties` 的 `licensePublicKey`
+2. 把私钥文件全文填到 GitHub Secret `LICENSE_PRIVATE_KEY`；备份私钥
+3. （可选）`licenseBuyUrl` 填购买页地址，`{code}` 会替换成本机编号；留空时二维码内容就是本机编号，家长扫码后发给你即可
+4. 重新编译发布。`licensePublicKey` 留空的版本不启用会员，所有功能免费
+
+本地签发：`python3 tools/license.py issue ABCD-EFGH-JK --days 365`，查看：`python3 tools/license.py show ABCD-EFGH-JK`。
+
 ## 开发
 
 ```
@@ -207,8 +230,13 @@ keystore/   三个应用共用的签名（必须相同，见下文）
 - 构建：`./gradlew assembleRelease`，APK 在 `<模块>/build/outputs/apk/release/`
 - 测试：`./gradlew testDebugUnitTest`
 - 截图：`./gradlew testDebugUnitTest -Pscreenshots`，在没有电视的情况下把界面渲染到 `<模块>/build/screenshots/`
-- Kotlin，不依赖 AndroidX 等第三方运行时库；minSdk 21（Android 5.0），targetSdk 28（家用侧载）
+- Kotlin，不依赖 AndroidX；唯一的第三方库是电视管家里生成二维码用的 ZXing core。minSdk 21（Android 5.0），targetSdk 28（侧载）
 
 **跨应用数据同步**：三个应用各存一份家庭数据（家长密码、孩子/家长模式、孩子可用的应用、主题），每次修改通过 `FamilyProvider` 推送给其它已安装的应用，按修改时间合并。只有签名相同的应用能读写（`signature` 级别权限 `com.tvos.permission.FAMILY`）。
 
-**关于签名**：`keystore/tvos.jks` 随源码公开，这是为了保证不同时间、不同电脑编译出来的三个 APK 签名一致，并且可以直接覆盖升级。它只适合家用，不要用这个签名发布到应用商店。如果想用自己的签名，替换这个文件并修改 `gradle/tvos-app.gradle`，三个应用要一起换。
+**关于签名**（三个应用必须同一个签名，否则互相读不到家长密码等数据）：
+
+- `keystore/dev.jks` 是**开发签名**，随源码公开，只用于调试和自己家里测试。没有配置正式签名时，release 包也会用它，CI 产物名带 `dev-signed` 以示区别。**不要把开发签名的 APK 发给别人。**
+- **正式签名**只存在于 GitHub Secrets 和你自己的电脑上。第一次对外分发之前运行一次 `bash tools/make_release_key.sh`，按提示把 `TVOS_KEYSTORE_BASE64`、`TVOS_KEYSTORE_PASSWORD` 填到 Secrets，CI 就会用它签名。
+- 正式签名**一辈子不能换、不能丢**：换了签名，已安装的用户无法覆盖升级，只能卸载重装（家长设置全部丢失）。务必备份到两个安全的地方。
+- 从开发签名换到正式签名时，电视上要先卸载三个旧应用再装新的（只需一次）。

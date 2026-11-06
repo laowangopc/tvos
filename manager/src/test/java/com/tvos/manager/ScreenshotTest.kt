@@ -63,6 +63,29 @@ class ScreenshotTest {
     }
 
     @Test
+    fun member() {
+        // 用测试密钥模拟"已启用会员"的正式版，并发一张一年期证书
+        val kp = java.security.KeyPairGenerator.getInstance("EC").apply {
+            initialize(java.security.spec.ECGenParameterSpec("secp256r1"))
+        }.generateKeyPair()
+        com.tvos.core.License.keyOverride = kp.public
+        try {
+            val app = RuntimeEnvironment.getApplication()
+            snap(Robolectric.buildActivity(MemberActivity::class.java).setup().get(), "member-1-free")
+            val now = System.currentTimeMillis()
+            val b64 = { b: ByteArray -> android.util.Base64.encodeToString(b, android.util.Base64.URL_SAFE or android.util.Base64.NO_WRAP or android.util.Base64.NO_PADDING) }
+            val payload = org.json.JSONObject().put("v", 1).put("device", com.tvos.core.License.deviceCode(app)).put("plan", "family")
+                .put("features", org.json.JSONArray(listOf("remote", "report"))).put("iat", now).put("exp", now + 20 * 86400_000L)
+            val head = "TVOS1." + b64(payload.toString().toByteArray())
+            val sig = java.security.Signature.getInstance("SHA256withECDSA").run { initSign(kp.private); update(head.toByteArray()); sign() }
+            check(com.tvos.core.License.accept(app, "$head.${b64(sig)}"))
+            snap(Robolectric.buildActivity(MemberActivity::class.java).setup().get(), "member-2-active")
+        } finally {
+            com.tvos.core.License.keyOverride = null
+        }
+    }
+
+    @Test
     fun device() {
         // 模拟创维电视，验证档案匹配与指引展示
         org.robolectric.util.ReflectionHelpers.setStaticField(android.os.Build::class.java, "BRAND", "skyworth")

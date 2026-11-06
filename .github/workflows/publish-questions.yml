@@ -8,6 +8,7 @@ on:
     paths:
       - "quiz/src/main/assets/questions/**"
       - "core/src/main/assets/device/profiles.json"
+      - "licenses/**"
   workflow_dispatch:
 
 jobs:

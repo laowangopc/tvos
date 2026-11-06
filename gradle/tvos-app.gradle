@@ -1,5 +1,18 @@
 // 三个应用（桌面 / 答题 / 管家）共用的配置。
 // 必须使用同一个签名：它们之间通过 signature 级别的权限共享家长密码、孩子模式等数据。
+// 正式签名的位置和密码：优先读环境变量（CI），其次读 ~/.gradle/gradle.properties（自己电脑）
+ext.tvosSecret = { String name ->
+    def v = System.getenv(name) ?: (project.findProperty(name) as String)
+    return v?.trim() ? v.trim() : null
+}
+ext.tvosReleaseKey = tvosSecret("TVOS_KEYSTORE_FILE")?.with { rootProject.file(it) }
+if (tvosReleaseKey != null && !tvosReleaseKey.exists()) {
+    throw new GradleException("找不到正式签名文件：${tvosReleaseKey}")
+}
+if (tvosReleaseKey == null && gradle.startParameter.taskNames.any { it.toLowerCase().contains("release") }) {
+    logger.warn("⚠ 没有配置正式签名（TVOS_KEYSTORE_FILE），release 包使用公开的开发签名，只能自己测试，不要对外分发。")
+}
+
 android {
     compileSdk 34
     defaultConfig {
@@ -8,22 +21,31 @@ android {
         targetSdk 28
     }
     signingConfigs {
-        tvos {
-            // 注意：这个签名文件随源码公开，仅适合家用，不要用来发布到应用商店
-            storeFile rootProject.file("keystore/tvos.jks")
+        // 开发签名：随源码公开，只用于调试和自己家里测试，绝不能用于对外分发
+        dev {
+            storeFile rootProject.file("keystore/dev.jks")
             storePassword "tvos-family"
             keyAlias "tvos"
             keyPassword "tvos-family"
         }
+        // 正式签名：只存在于 GitHub Secrets（CI）或你自己的电脑上，不进仓库。见 tools/make_release_key.sh
+        if (tvosReleaseKey != null) {
+            official {
+                storeFile tvosReleaseKey
+                storePassword tvosSecret("TVOS_KEYSTORE_PASSWORD")
+                keyAlias tvosSecret("TVOS_KEY_ALIAS") ?: "tvos"
+                keyPassword tvosSecret("TVOS_KEY_PASSWORD") ?: tvosSecret("TVOS_KEYSTORE_PASSWORD")
+            }
+        }
     }
     buildTypes {
         debug {
-            signingConfig signingConfigs.tvos
+            signingConfig signingConfigs.dev
         }
         release {
             minifyEnabled true
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt")
-            signingConfig signingConfigs.tvos
+            signingConfig tvosReleaseKey != null ? signingConfigs.official : signingConfigs.dev
         }
     }
     compileOptions {
