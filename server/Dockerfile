@@ -3,7 +3,7 @@ RUN pip install --no-cache-dir cryptography==43.0.3 \
  && useradd --system --uid 10001 tvos \
  && mkdir /data && chown tvos /data
 WORKDIR /app
-COPY app.py ./
+COPY app.py pay.py ./
 COPY static ./static
 ENV PORT=8080 TVOS_DB=/data/tvos.db
 VOLUME /data

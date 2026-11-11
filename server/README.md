@@ -22,6 +22,22 @@ curl https://你的域名/healthz
 
 不用 Docker 也可以：`PORT=8080 PUBLIC_URL=https://你的域名 python3 app.py`，前面放任意支持 HTTPS 的反向代理。
 
+## 在线付款（微信支付）
+
+配置后，电视「家长会员」页会显示套餐；家长选好后电视显示微信收款码，付款后几秒内自动开通，不需要人工操作。
+
+**准备**：微信支付商户号（需要企业或个体工商户资质），在商户平台开通「Native 支付」，并在「API 安全」里申请 API 证书、设置 APIv3 密钥、下载微信支付公钥。
+
+**配置**：把三个密钥文件放进 `server/secrets/`，按 `.env.example` 里的说明填好 `WXPAY_*`、`LICENSE_PRIVATE_KEY` 和 `PLANS`，然后 `docker compose up -d`。启动日志里应显示「在线付款=开启」。
+
+**流程**：电视下单 → 我们向微信下单拿到收款码 → 家长扫码付款 → 微信通知 `/api/pay/wechat/notify` → 验签、解密、核对金额 → 签发证书（续费在原到期日上累加）→ 电视轮询拿到证书。通知丢失时，服务器会主动向微信查单兜底。
+
+**上线前必须实测一笔**：代码按微信支付 v3 规范实现，并用模拟的微信（`fake_wechat.py`）测过签名、验签、解密、金额核对、重复通知、伪造通知等情况，但没有连过真实的微信支付。建议先把套餐价格设成 1 分钱，真机付一笔，确认自动开通后再改回正式价格。
+
+**本地演示**（不需要商户号）：`python3 server/fake_wechat.py`，按提示用 curl 模拟付款。
+
+**还没做**：退款（需要在商户平台手动退，证书不会自动作废）、发票、对账报表。
+
 ## 安全设计
 
 - **电视身份**：本机编号 + 设备密钥（由系统设备标识算出，重装应用不变）。第一次同步时登记，之后密钥不对一律拒绝
@@ -39,6 +55,10 @@ curl https://你的域名/healthz
 | 电视 | `POST /api/tv/pair` | 申请绑定二维码 → `{code, url, expires_in}` |
 | 电视 | `POST /api/tv/pair_status` | 二维码是否已被扫 |
 | 电视 | `POST /api/tv/unbind_all` | 解除所有手机 |
+| 电视 | `POST /api/tv/plans` | 是否支持在线付款、套餐列表 |
+| 电视 | `POST /api/tv/order` | `{plan, license?}` → `{order, code_url, amount}` |
+| 电视 | `POST /api/tv/order_status` | `{order}` → `{paid, license?}` |
+| 微信 | `POST /api/pay/wechat/notify` | 支付结果通知（验签 + 解密） |
 | 手机 | `GET /b/<code>` | 扫码绑定，跳转到 `/p/<token>` |
 | 手机 | `GET /api/p/<token>/status` | 电视状态和最近操作 |
 | 手机 | `POST /api/p/<token>/cmd` | `{type, minutes?}`，type ∈ add_time / pause / pause_today / lock_now / resume |
@@ -46,10 +66,10 @@ curl https://你的域名/healthz
 
 ## 测试
 
-`python3 -m unittest server/test_app.py`；电视端和服务端的联调在 `quiz/src/test/.../RemoteSyncTest.kt`（会启动真实的 `app.py`）。
+`python3 -m unittest server/test_app.py server/test_pay.py`；电视端和服务端的联调在 `quiz/src/test/.../RemoteSyncTest.kt`（会启动真实的 `app.py`）。
 
 ## 已知限制
 
 - 单进程 + SQLite，适合几千台电视以内；再大需要换数据库和多进程
 - 电视靠轮询，指令最多延迟 15 秒
-- 还没有自动收款：会员仍需人工签发证书
+- 会员签发私钥放在服务器上：服务器被攻破 = 可以伪造会员。请只开放 80/443 端口，及时更新系统

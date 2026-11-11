@@ -36,7 +36,7 @@ jobs:
           rm -rf "$T"
 
       - name: Server tests
-        run: python3 -m unittest server/test_app.py
+        run: python3 -m unittest server/test_app.py server/test_pay.py
 
       - name: Unit tests
         run: ./gradlew testDebugUnitTest

@@ -68,4 +68,21 @@ object Remote {
     fun pairStatus(ctx: Context, code: String): Result = post("/api/tv/pair_status", identity(ctx).put("code", code))
 
     fun unbindAll(ctx: Context): Result = post("/api/tv/unbind_all", identity(ctx))
+
+    // ---- 在线付款
+
+    /** 服务器是否支持在线付款，以及有哪些套餐（价格单位：分） */
+    fun plans(ctx: Context): Result = post("/api/tv/plans", identity(ctx))
+
+    /** 下单，拿到微信收款码。带上现有证书，续费才能在原到期日上累加 */
+    fun order(ctx: Context, plan: String): Result {
+        val body = identity(ctx).put("plan", plan)
+        Family.get(License.KEY_TOKEN)?.takeIf { it.isNotBlank() }?.let { body.put("license", it) }
+        return post("/api/tv/order", body)
+    }
+
+    fun orderStatus(ctx: Context, order: String): Result = post("/api/tv/order_status", identity(ctx).put("order", order))
+
+    /** 价格（分）→ ¥9.9 / ¥99 */
+    fun yuan(fen: Int): String = if (fen % 100 == 0) "¥${fen / 100}" else "¥%.2f".format(fen / 100.0).trimEnd('0')
 }

@@ -53,6 +53,9 @@ COMMANDS = {
     "resume": None,
 }
 REMOTE_FEATURE = "remote"
+PLAN_FEATURES = {"family": ["remote", "report", "textbook", "multi_child"], "basic": ["textbook"]}
+ORDER_TTL = 600          # 收款码 10 分钟有效
+ORDER_RE = re.compile(r"^TV[0-9A-Za-z]{10,30}$")
 
 
 def now() -> int:
@@ -133,6 +136,25 @@ CREATE TABLE IF NOT EXISTS commands (
   acked INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS commands_device ON commands(device, acked);
+CREATE TABLE IF NOT EXISTS orders (
+  id TEXT PRIMARY KEY,
+  device TEXT NOT NULL,
+  plan TEXT NOT NULL,
+  days INTEGER NOT NULL,
+  amount INTEGER NOT NULL,
+  code_url TEXT NOT NULL,
+  created INTEGER NOT NULL,
+  state TEXT NOT NULL DEFAULT 'pending',
+  paid_at INTEGER NOT NULL DEFAULT 0,
+  transaction_id TEXT NOT NULL DEFAULT '',
+  queried INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS orders_device ON orders(device, created);
+CREATE TABLE IF NOT EXISTS licenses (
+  device TEXT PRIMARY KEY,
+  token TEXT NOT NULL,
+  exp INTEGER NOT NULL
+);
 """
 
 
@@ -185,10 +207,17 @@ def clean_status(s) -> dict:
 
 
 class Service:
-    def __init__(self, store: Store, licenses: Licenses, public_url: str):
+    def __init__(self, store: Store, licenses: Licenses, public_url: str, pay=None, issuer=None, plans=None):
         self.s = store
         self.lic = licenses
         self.public_url = public_url.rstrip("/")
+        self.pay = pay          # pay.WechatPay；没配置商户号时为 None
+        self.issuer = issuer    # pay.Issuer；没配置签发私钥时为 None
+        self.plans = plans or []
+
+    @property
+    def pay_enabled(self) -> bool:
+        return bool(self.pay and self.issuer and self.plans)
 
     # ---- 电视
 
@@ -215,22 +244,123 @@ class Service:
         acks = [int(a) for a in body.get("acks", []) if isinstance(a, int) and not isinstance(a, bool)][:100]
         for a in acks:
             self.s.q("UPDATE commands SET acked=? WHERE id=? AND device=? AND acked=0", t, a, code)
-        features, member_exp = json.loads(dev["features"]), dev["member_exp"]
         lic = body.get("license")
-        if isinstance(lic, str) and lic:
-            v = self.lic.verify(lic, code)
-            if v:
-                features, member_exp = v[0], v[1] // 1000
-        self.s.q("UPDATE devices SET last_seen=?, status=?, features=?, member_exp=? WHERE code=?",
-                 t, json.dumps(clean_status(body.get("status"))), json.dumps(features), member_exp, code)
+        self._note_license(dev, lic)
+        self.s.q("UPDATE devices SET last_seen=?, status=? WHERE code=?",
+                 t, json.dumps(clean_status(body.get("status"))), code)
+        mine = self.s.one("SELECT token FROM licenses WHERE device=?", code)
         cmds = self.s.q("SELECT id, type, minutes FROM commands WHERE device=? AND acked=0 AND created>=? ORDER BY id",
                         code, t - CMD_TTL)
         parents = self.s.one("SELECT COUNT(*) n FROM parents WHERE device=?", code)["n"]
-        return {
+        out = {
             "poll": POLL_SEC,
             "parents": parents,
             "commands": [{"id": c["id"], "type": c["type"], "minutes": c["minutes"]} for c in cmds],
         }
+        if mine and mine["token"] != lic:
+            out["license"] = mine["token"]  # 服务器上有更新的证书（刚付款/续费）：顺路带给电视
+        return out
+
+    def _note_license(self, dev, lic):
+        """电视带来的证书验证通过，就记下它的权益和到期时间（只会往后延，不会被旧证书覆盖）"""
+        if not isinstance(lic, str) or not lic:
+            return
+        v = self.lic.verify(lic, dev["code"])
+        if v and v[1] // 1000 >= dev["member_exp"]:
+            self.s.q("UPDATE devices SET features=?, member_exp=? WHERE code=?", json.dumps(v[0]), v[1] // 1000, dev["code"])
+
+    # ---- 付款
+
+    def tv_plans(self, body: dict) -> dict:
+        self._device(body, register=True)
+        if not self.pay_enabled:
+            return {"pay": False, "plans": []}
+        return {"pay": True, "plans": [{k: p[k] for k in ("id", "name", "days", "price")} for p in self.plans]}
+
+    def tv_order(self, body: dict) -> dict:
+        dev = self._device(body, register=True)
+        if not self.pay_enabled:
+            raise ApiError(503, "pay_disabled", "暂时不能在线付款，请联系客服开通")
+        plan = next((p for p in self.plans if p["id"] == str(body.get("plan", ""))), None)
+        if plan is None:
+            raise ApiError(400, "bad_plan", "没有这个套餐")
+        self._note_license(dev, body.get("license"))  # 续费要在现有到期日上累加
+        code, t = dev["code"], now()
+        old = self.s.one("SELECT * FROM orders WHERE device=? AND plan=? AND amount=? AND state='pending' AND created>=? "
+                         "ORDER BY created DESC LIMIT 1", code, plan["id"], plan["price"], t - ORDER_TTL + 120)
+        if old:  # 同一个套餐刚下过单：用同一个收款码，不重复向微信下单
+            return self._order_json(old, plan)
+        if self.s.one("SELECT COUNT(*) n FROM orders WHERE device=? AND created>=?", code, t - 600)["n"] >= 10:
+            raise ApiError(429, "too_fast", "操作太频繁，请 10 分钟后再试")
+        oid = "TV" + time.strftime("%y%m%d%H%M%S", time.gmtime(t)) + secrets.token_hex(6)
+        try:
+            url = self.pay.create_native(oid, f"简桌面家长会员·{plan['name']}", plan["price"], ORDER_TTL)
+        except Exception as e:
+            sys.stderr.write(f"pay error: {e}\n")
+            raise ApiError(502, "pay_failed", "获取收款码失败，请稍后再试")
+        self.s.q("INSERT INTO orders(id, device, plan, days, amount, code_url, created) VALUES(?,?,?,?,?,?,?)",
+                 oid, code, plan["id"], plan["days"], plan["price"], url, t)
+        return self._order_json(self.s.one("SELECT * FROM orders WHERE id=?", oid), plan)
+
+    def _order_json(self, o, plan) -> dict:
+        return {"order": o["id"], "code_url": o["code_url"], "amount": o["amount"], "name": plan["name"],
+                "expires_in": max(0, o["created"] + ORDER_TTL - now())}
+
+    def tv_order_status(self, body: dict) -> dict:
+        dev = self._device(body)
+        oid = str(body.get("order", ""))
+        o = self.s.one("SELECT * FROM orders WHERE id=? AND device=?", oid, dev["code"]) if ORDER_RE.match(oid) else None
+        if o is None:
+            raise ApiError(404, "unknown_order", "没有这个订单")
+        t = now()
+        # 微信的通知偶尔会晚到或丢失：下单 8 秒后还没结果，就每 5 秒主动去查一次
+        if o["state"] == "pending" and self.pay and t - o["created"] >= 8 and t - o["queried"] >= 5:
+            self.s.q("UPDATE orders SET queried=? WHERE id=?", t, oid)
+            try:
+                r = self.pay.query(oid)
+                if r.get("trade_state") == "SUCCESS":
+                    self.fulfill(oid, int(r["amount"]["total"]), str(r.get("transaction_id", "")))
+            except Exception as e:
+                sys.stderr.write(f"pay query error: {e}\n")
+            o = self.s.one("SELECT * FROM orders WHERE id=?", oid)
+        out = {"paid": o["state"] == "paid", "expired": o["state"] == "pending" and t > o["created"] + ORDER_TTL + 60}
+        if out["paid"]:
+            out["license"] = self.s.one("SELECT token FROM licenses WHERE device=?", dev["code"])["token"]
+        return out
+
+    def fulfill(self, oid: str, amount: int, transaction_id: str):
+        """订单付款成功：签发证书。可以重复调用（通知重发、查单和通知同时到），只生效一次"""
+        with self.s.lock:
+            db = self.s.db
+            o = db.execute("SELECT * FROM orders WHERE id=?", (oid,)).fetchone()
+            if o is None:
+                raise ApiError(404, "unknown_order", "没有这个订单")
+            if o["state"] == "paid":
+                return
+            if amount != o["amount"]:
+                db.execute("UPDATE orders SET state='mismatch', transaction_id=? WHERE id=?", (transaction_id, oid))
+                raise ApiError(400, "amount_mismatch", "金额不对")
+            plan = next((p for p in self.plans if p["id"] == o["plan"]), None)
+            kind = plan["plan"] if plan else "family"
+            features = PLAN_FEATURES.get(kind, PLAN_FEATURES["family"])
+            dev = db.execute("SELECT member_exp FROM devices WHERE code=?", (o["device"],)).fetchone()
+            cur = db.execute("SELECT exp FROM licenses WHERE device=?", (o["device"],)).fetchone()
+            start = max(cur["exp"] if cur else 0, (dev["member_exp"] if dev else 0) * 1000)
+            token, exp = self.issuer.issue(o["device"], kind, features, start, o["days"])
+            db.execute("INSERT INTO licenses(device, token, exp) VALUES(?,?,?) "
+                       "ON CONFLICT(device) DO UPDATE SET token=excluded.token, exp=excluded.exp", (o["device"], token, exp))
+            db.execute("UPDATE orders SET state='paid', paid_at=?, transaction_id=? WHERE id=?", (now(), transaction_id, oid))
+            db.execute("UPDATE devices SET features=?, member_exp=? WHERE code=?", (json.dumps(features), exp // 1000, o["device"]))
+
+    def pay_notify(self, headers, raw: bytes):
+        if not self.pay:
+            raise ApiError(404, "not_found", "没有这个地址")
+        tx = self.pay.parse_notify(headers, raw)  # 验签失败会抛异常
+        if tx.get("trade_state") != "SUCCESS" or tx.get("mchid") != self.pay.mchid:
+            return
+        oid = str(tx.get("out_trade_no", ""))
+        if ORDER_RE.match(oid):
+            self.fulfill(oid, int(tx["amount"]["total"]), str(tx.get("transaction_id", "")))
 
     def tv_pair(self, body: dict) -> dict:
         dev = self._device(body, register=True)
@@ -408,9 +538,22 @@ def make_handler(svc: Service):
                                                                   "script-src 'self' 'unsafe-inline'; img-src 'self' data:"})
                 if len(parts) >= 3 and parts[:2] == ["api", "tv"] and method == "POST":
                     fn = {"sync": svc.tv_sync, "pair": svc.tv_pair, "pair_status": svc.tv_pair_status,
-                          "unbind_all": svc.tv_unbind_all}.get(parts[2])
+                          "unbind_all": svc.tv_unbind_all, "plans": svc.tv_plans, "order": svc.tv_order,
+                          "order_status": svc.tv_order_status}.get(parts[2])
                     if fn and len(parts) == 3:
                         return self._json(200, fn(self._body()))
+                if method == "POST" and path == "/api/pay/wechat/notify":
+                    n = int(self.headers.get("Content-Length") or 0)
+                    if n > MAX_BODY:
+                        raise ApiError(413, "too_large", "请求太大")
+                    try:
+                        svc.pay_notify(self.headers, self.rfile.read(n))
+                    except ApiError:
+                        raise
+                    except Exception as e:  # 验签/解密失败：让微信稍后重发
+                        sys.stderr.write(f"notify rejected: {e}\n")
+                        return self._json(400, {"code": "FAIL", "message": "invalid"})
+                    return self._json(200, {"code": "SUCCESS", "message": "成功"})
                 if len(parts) >= 4 and parts[:2] == ["api", "p"]:
                     token, action = parts[2], parts[3]
                     if method == "GET" and action == "status" and len(parts) == 4:
@@ -438,10 +581,10 @@ def make_handler(svc: Service):
     return Handler
 
 
-def build_server(port: int, db: str, public_url: str, license_key: str) -> ThreadingHTTPServer:
+def build_server(port: int, db: str, public_url: str, license_key: str, pay=None, issuer=None, plans=None) -> ThreadingHTTPServer:
     store = Store(db)
     store.cleanup()
-    svc = Service(store, Licenses(license_key), public_url)
+    svc = Service(store, Licenses(license_key), public_url, pay, issuer, plans)
     srv = ThreadingHTTPServer(("0.0.0.0", port), make_handler(svc))
     srv.daemon_threads = True
     srv.service = svc
@@ -453,9 +596,24 @@ def main():
     public_url = os.environ.get("PUBLIC_URL", f"http://localhost:{port}")
     key = os.environ.get("LICENSE_PUBLIC_KEY", "").strip()
     db = os.environ.get("TVOS_DB", str(HERE / "data" / "tvos.db"))
-    srv = build_server(port, db, public_url, key)
+    pay = issuer = None
+    plans = []
+    if os.environ.get("LICENSE_PRIVATE_KEY") or os.environ.get("WXPAY_MCHID"):
+        import pay as paylib
+        pem = paylib.read_secret(os.environ.get("LICENSE_PRIVATE_KEY", ""))
+        if pem:
+            issuer = paylib.Issuer(pem)
+            if key and key != issuer.public_b64():
+                sys.exit("LICENSE_PUBLIC_KEY 和 LICENSE_PRIVATE_KEY 不是一对：这样签发的证书电视不认，请检查配置")
+            key = issuer.public_b64()
+        pay = paylib.WechatPay.from_env(public_url)
+        plans = paylib.load_plans(os.environ.get("PLANS", ""))
+        if pay and not (issuer and plans):
+            sys.exit("配置了微信支付，还需要 LICENSE_PRIVATE_KEY（签发证书用）和 PLANS（套餐和价格）")
+    srv = build_server(port, db, public_url, key, pay, issuer, plans)
     print(f"tvos server on :{srv.server_address[1]}  public={public_url}  "
-          f"会员校验={'开启' if key else '关闭（所有人可远程操作）'}", flush=True)
+          f"会员校验={'开启' if key else '关闭（所有人可远程操作）'}  "
+          f"在线付款={'开启' if srv.service.pay_enabled else '关闭'}", flush=True)
 
     def janitor():
         while True:

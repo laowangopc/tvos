@@ -64,6 +64,8 @@ object RemoteSync {
         Family.get(License.KEY_TOKEN)?.takeIf { it.isNotBlank() }?.let { body.put("license", it) }
         val r = Remote.post("/api/tv/sync", body)
         val json = r.json?.takeIf { r.ok } ?: return 60 // 服务器不通：一分钟后再试
+        // 刚付款或续费：服务器把新证书顺路带回来（会员页没开着也能生效）
+        json.optString("license").takeIf { it.isNotEmpty() }?.let { License.accept(ctx, it) }
         // 上面带去的确认已送达，可以清掉了
         val applied = sp.getString("applied", "")!!.split(",").mapNotNull { it.toLongOrNull() }.toMutableList()
         val newAcks = ArrayList<Long>()

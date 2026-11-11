@@ -86,6 +86,28 @@ class ScreenshotTest {
     }
 
     @Test
+    fun memberPay() {
+        // 在线付款：套餐列表 → 选年卡 → 微信收款码 → 付款成功
+        val demo = DemoServer.start()!!
+        try {
+            Family.put(com.tvos.core.License.KEY_TOKEN, "")
+            val a = Robolectric.buildActivity(MemberActivity::class.java).setup().get()
+            Thread.sleep(1500); snap(a, "member-3-plans")
+            fun find(v: android.view.View, tag: String): android.view.View? {
+                if (v.tag == tag) return v
+                if (v is android.view.ViewGroup) for (i in 0 until v.childCount) find(v.getChildAt(i), tag)?.let { return it }
+                return null
+            }
+            find(a.window.decorView, "plan:year")!!.performClick()
+            Thread.sleep(1500); snap(a, "member-4-pay")
+        } finally {
+            com.tvos.core.Remote.baseOverride = null
+            com.tvos.core.License.keyOverride = null
+            demo.process.destroy()
+        }
+    }
+
+    @Test
     fun remote() {
         // 起一个真实的服务端，截取带二维码的绑定页面
         val script = listOf(File("../server/app.py"), File("server/app.py")).first { it.exists() }
