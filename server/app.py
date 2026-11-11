@@ -147,7 +147,8 @@ CREATE TABLE IF NOT EXISTS orders (
   state TEXT NOT NULL DEFAULT 'pending',
   paid_at INTEGER NOT NULL DEFAULT 0,
   transaction_id TEXT NOT NULL DEFAULT '',
-  queried INTEGER NOT NULL DEFAULT 0
+  queried INTEGER NOT NULL DEFAULT 0,
+  req_date TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS orders_device ON orders(device, created);
 CREATE TABLE IF NOT EXISTS licenses (
@@ -211,7 +212,7 @@ class Service:
         self.s = store
         self.lic = licenses
         self.public_url = public_url.rstrip("/")
-        self.pay = pay          # pay.WechatPay；没配置商户号时为 None
+        self.pay = pay          # pay.HuifuPay；没配置汇付商户时为 None
         self.issuer = issuer    # pay.Issuer；没配置签发私钥时为 None
         self.plans = plans or []
 
@@ -288,18 +289,18 @@ class Service:
         code, t = dev["code"], now()
         old = self.s.one("SELECT * FROM orders WHERE device=? AND plan=? AND amount=? AND state='pending' AND created>=? "
                          "ORDER BY created DESC LIMIT 1", code, plan["id"], plan["price"], t - ORDER_TTL + 120)
-        if old:  # 同一个套餐刚下过单：用同一个收款码，不重复向微信下单
+        if old:  # 同一个套餐刚下过单：用同一个收款码，不重复向汇付下单
             return self._order_json(old, plan)
         if self.s.one("SELECT COUNT(*) n FROM orders WHERE device=? AND created>=?", code, t - 600)["n"] >= 10:
             raise ApiError(429, "too_fast", "操作太频繁，请 10 分钟后再试")
         oid = "TV" + time.strftime("%y%m%d%H%M%S", time.gmtime(t)) + secrets.token_hex(6)
         try:
-            url = self.pay.create_native(oid, f"简桌面家长会员·{plan['name']}", plan["price"], ORDER_TTL)
+            url, req_date = self.pay.create(oid, f"简桌面家长会员·{plan['name']}", plan["price"], ORDER_TTL)
         except Exception as e:
             sys.stderr.write(f"pay error: {e}\n")
             raise ApiError(502, "pay_failed", "获取收款码失败，请稍后再试")
-        self.s.q("INSERT INTO orders(id, device, plan, days, amount, code_url, created) VALUES(?,?,?,?,?,?,?)",
-                 oid, code, plan["id"], plan["days"], plan["price"], url, t)
+        self.s.q("INSERT INTO orders(id, device, plan, days, amount, code_url, created, req_date) VALUES(?,?,?,?,?,?,?,?)",
+                 oid, code, plan["id"], plan["days"], plan["price"], url, t, req_date)
         return self._order_json(self.s.one("SELECT * FROM orders WHERE id=?", oid), plan)
 
     def _order_json(self, o, plan) -> dict:
@@ -313,13 +314,13 @@ class Service:
         if o is None:
             raise ApiError(404, "unknown_order", "没有这个订单")
         t = now()
-        # 微信的通知偶尔会晚到或丢失：下单 8 秒后还没结果，就每 5 秒主动去查一次
+        # 支付通知偶尔会晚到或丢失：下单 8 秒后还没结果，就每 5 秒主动去查一次
         if o["state"] == "pending" and self.pay and t - o["created"] >= 8 and t - o["queried"] >= 5:
             self.s.q("UPDATE orders SET queried=? WHERE id=?", t, oid)
             try:
-                r = self.pay.query(oid)
-                if r.get("trade_state") == "SUCCESS":
-                    self.fulfill(oid, int(r["amount"]["total"]), str(r.get("transaction_id", "")))
+                r = self.pay.query(oid, o["req_date"])
+                if r["paid"]:
+                    self.fulfill(oid, r["amount"], r["txn"])
             except Exception as e:
                 sys.stderr.write(f"pay query error: {e}\n")
             o = self.s.one("SELECT * FROM orders WHERE id=?", oid)
@@ -352,15 +353,18 @@ class Service:
             db.execute("UPDATE orders SET state='paid', paid_at=?, transaction_id=? WHERE id=?", (now(), transaction_id, oid))
             db.execute("UPDATE devices SET features=?, member_exp=? WHERE code=?", (json.dumps(features), exp // 1000, o["device"]))
 
-    def pay_notify(self, headers, raw: bytes):
+    def pay_notify(self, raw: bytes) -> str:
+        """处理汇付的异步通知，返回要应答的字符串。同一条通知可能来多次"""
         if not self.pay:
             raise ApiError(404, "not_found", "没有这个地址")
-        tx = self.pay.parse_notify(headers, raw)  # 验签失败会抛异常
-        if tx.get("trade_state") != "SUCCESS" or tx.get("mchid") != self.pay.mchid:
-            return
-        oid = str(tx.get("out_trade_no", ""))
-        if ORDER_RE.match(oid):
-            self.fulfill(oid, int(tx["amount"]["total"]), str(tx.get("transaction_id", "")))
+        tx = self.pay.parse_notify(raw)  # 验签失败会抛异常
+        oid = tx["order"]
+        if tx["paid"] and tx["huifu_id"] == self.pay.huifu_id and ORDER_RE.match(oid):
+            try:
+                self.fulfill(oid, tx["amount"], tx["txn"])
+            except ApiError as e:  # 金额不对、订单不存在：记下来，不开通；照常应答，免得汇付一直重发
+                sys.stderr.write(f"notify not fulfilled: {oid} {e.code}\n")
+        return "RECV_ORD_ID_" + oid
 
     def tv_pair(self, body: dict) -> dict:
         dev = self._device(body, register=True)
@@ -542,18 +546,18 @@ def make_handler(svc: Service):
                           "order_status": svc.tv_order_status}.get(parts[2])
                     if fn and len(parts) == 3:
                         return self._json(200, fn(self._body()))
-                if method == "POST" and path == "/api/pay/wechat/notify":
+                if method == "POST" and path == "/api/pay/huifu/notify":
                     n = int(self.headers.get("Content-Length") or 0)
-                    if n > MAX_BODY:
+                    if n > 64 * 1024:
                         raise ApiError(413, "too_large", "请求太大")
                     try:
-                        svc.pay_notify(self.headers, self.rfile.read(n))
+                        reply = svc.pay_notify(self.rfile.read(n))
                     except ApiError:
                         raise
-                    except Exception as e:  # 验签/解密失败：让微信稍后重发
+                    except Exception as e:  # 验签失败：拒绝
                         sys.stderr.write(f"notify rejected: {e}\n")
-                        return self._json(400, {"code": "FAIL", "message": "invalid"})
-                    return self._json(200, {"code": "SUCCESS", "message": "成功"})
+                        return self._send(400, b"invalid", "text/plain; charset=utf-8")
+                    return self._send(200, reply.encode(), "text/plain; charset=utf-8")
                 if len(parts) >= 4 and parts[:2] == ["api", "p"]:
                     token, action = parts[2], parts[3]
                     if method == "GET" and action == "status" and len(parts) == 4:
@@ -598,18 +602,21 @@ def main():
     db = os.environ.get("TVOS_DB", str(HERE / "data" / "tvos.db"))
     pay = issuer = None
     plans = []
-    if os.environ.get("LICENSE_PRIVATE_KEY") or os.environ.get("WXPAY_MCHID"):
+    if os.environ.get("LICENSE_PRIVATE_KEY") or os.environ.get("HUIFU_SYS_ID"):
         import pay as paylib
-        pem = paylib.read_secret(os.environ.get("LICENSE_PRIVATE_KEY", ""))
+        pem = paylib.read_secret(os.environ.get("LICENSE_PRIVATE_KEY", ""), "PRIVATE")
         if pem:
             issuer = paylib.Issuer(pem)
             if key and key != issuer.public_b64():
                 sys.exit("LICENSE_PUBLIC_KEY 和 LICENSE_PRIVATE_KEY 不是一对：这样签发的证书电视不认，请检查配置")
             key = issuer.public_b64()
-        pay = paylib.WechatPay.from_env(public_url)
+        try:
+            pay = paylib.HuifuPay.from_env(public_url)
+        except ValueError as e:
+            sys.exit(str(e))
         plans = paylib.load_plans(os.environ.get("PLANS", ""))
         if pay and not (issuer and plans):
-            sys.exit("配置了微信支付，还需要 LICENSE_PRIVATE_KEY（签发证书用）和 PLANS（套餐和价格）")
+            sys.exit("配置了汇付支付，还需要 LICENSE_PRIVATE_KEY（签发证书用）和 PLANS（套餐和价格）")
     srv = build_server(port, db, public_url, key, pay, issuer, plans)
     print(f"tvos server on :{srv.server_address[1]}  public={public_url}  "
           f"会员校验={'开启' if key else '关闭（所有人可远程操作）'}  "

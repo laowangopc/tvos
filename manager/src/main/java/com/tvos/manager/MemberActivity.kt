@@ -16,7 +16,7 @@ import java.util.concurrent.Executors
  * 家长会员：会员状态、开通和续费。
  *
  * 两种开通方式，自动选择：
- *   - 在线付款（配置了服务器和微信支付）：选套餐 → 电视显示微信收款码 → 付款后几秒内自动生效；
+ *   - 在线付款（配置了服务器和汇付支付）：选套餐 → 电视显示付款二维码 → 微信或支付宝扫码付款，几秒内自动生效；
  *   - 人工开通（没有服务器时的兜底）：扫码联系我们，签发后电视自动取到证书。
  */
 class MemberActivity : TvActivity() {
@@ -70,7 +70,7 @@ class MemberActivity : TvActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        ui = SettingsList(this, "家长会员", "用微信扫码开通\n付款后电视自动生效\n\n返回键退出") { build() }
+        ui = SettingsList(this, "家长会员", "手机扫码开通\n付款后电视自动生效\n\n返回键退出") { build() }
         setContentView(ui.view)
         ui.render()
     }
@@ -220,9 +220,9 @@ class MemberActivity : TvActivity() {
         val ps = plans
         when {
             o != null -> {
-                header("微信扫码支付")
-                custom(ImageView(act).apply { setImageBitmap(o.qr); contentDescription = "微信收款码" }, act.dp(200), act.dp(200))
-                info("${o.name} · ${Remote.yuan(o.amount)}\n用微信扫一扫付款，付款后电视会自动开通，不用做别的操作。")
+                header("扫码支付")
+                custom(ImageView(act).apply { setImageBitmap(o.qr); contentDescription = "付款二维码" }, act.dp(200), act.dp(200))
+                info("${o.name} · ${Remote.yuan(o.amount)}\n用微信或支付宝扫一扫，在手机上完成付款。付款后电视会自动开通，不用做别的操作。")
                 action("cancel", "换一个套餐", "返回 ▶") { order = null; render() }
             }
             ps == null -> {
@@ -234,7 +234,7 @@ class MemberActivity : TvActivity() {
                 for (p in ps) {
                     val perDay = if (p.days >= 60) "  约 ${Remote.yuan(p.price * 30 / p.days)}/月" else ""
                     action("plan:${p.id}", "${p.name} · ${p.days} 天", if (ordering) "…" else "${Remote.yuan(p.price)} ▶",
-                        sub = "微信扫码支付，付款后自动开通$perDay") { buy(p) }
+                        sub = "微信、支付宝扫码支付，付款后自动开通$perDay") { buy(p) }
                 }
             }
             else -> {

@@ -87,7 +87,7 @@ class ScreenshotTest {
 
     @Test
     fun memberPay() {
-        // 在线付款：套餐列表 → 选年卡 → 微信收款码 → 付款成功
+        // 在线付款：套餐列表 → 选年卡 → 收银台二维码
         val demo = DemoServer.start()!!
         try {
             Family.put(com.tvos.core.License.KEY_TOKEN, "")

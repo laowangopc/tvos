@@ -18,7 +18,7 @@ import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 
-/** 付款联调：电视端（Kotlin）→ 我们的服务 → 模拟的微信支付 → 回调 → 签发证书 → 电视验证通过 */
+/** 付款联调：电视端（Kotlin）→ 我们的服务 → 模拟的汇付收银台 → 异步通知 → 签发证书 → 电视验证通过 */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 class PayFlowTest {
@@ -51,7 +51,7 @@ class PayFlowTest {
 
         val order = Remote.order(app, "year")
         assertTrue(order.ok)
-        assertTrue(order.json!!.getString("code_url").startsWith("weixin://wxpay/"))
+        assertTrue(order.json!!.getString("code_url").startsWith("https://api.huifu.com/hostingh5/"))
         val id = order.json!!.getString("order")
         assertFalse(Remote.orderStatus(app, id).json!!.getBoolean("paid"))
 
@@ -72,24 +72,24 @@ class PayFlowTest {
     }
 }
 
-/** 启动 server/fake_wechat.py（模拟微信支付 + 我们的服务） */
-class DemoServer(val process: Process, private val wechat: String) {
+/** 启动 server/fake_huifu.py（模拟汇付 + 我们的服务） */
+class DemoServer(val process: Process, private val gateway: String) {
     fun pay(order: String) {
-        val c = URL("$wechat/_pay/$order").openConnection() as HttpURLConnection
+        val c = URL("$gateway/_pay/$order").openConnection() as HttpURLConnection
         c.requestMethod = "POST"
         check(c.responseCode == 200) { "模拟付款失败" }
     }
 
     companion object {
         fun start(): DemoServer? {
-            val script = listOf(File("../server/fake_wechat.py"), File("server/fake_wechat.py")).firstOrNull { it.exists() } ?: return null
+            val script = listOf(File("../server/fake_huifu.py"), File("server/fake_huifu.py")).firstOrNull { it.exists() } ?: return null
             val p = try {
                 ProcessBuilder("python3", script.path).redirectErrorStream(true).apply { environment()["PORT"] = "0" }.start()
             } catch (_: Exception) {
                 return null
             }
             val line = p.inputStream.bufferedReader().readLine() ?: ""
-            val m = Regex("""demo on :(\d+) wechat :(\d+) key=(\S+)""").find(line)
+            val m = Regex("""demo on :(\d+) gateway :(\d+) key=(\S+)""").find(line)
             if (m == null) {
                 p.destroy(); return null
             }

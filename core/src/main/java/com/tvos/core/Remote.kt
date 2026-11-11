@@ -74,7 +74,7 @@ object Remote {
     /** 服务器是否支持在线付款，以及有哪些套餐（价格单位：分） */
     fun plans(ctx: Context): Result = post("/api/tv/plans", identity(ctx))
 
-    /** 下单，拿到微信收款码。带上现有证书，续费才能在原到期日上累加 */
+    /** 下单，拿到付款二维码的内容（汇付收银台链接）。带上现有证书，续费才能在原到期日上累加 */
     fun order(ctx: Context, plan: String): Result {
         val body = identity(ctx).put("plan", plan)
         Family.get(License.KEY_TOKEN)?.takeIf { it.isNotBlank() }?.let { body.put("license", it) }

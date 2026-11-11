@@ -1,4 +1,4 @@
-"""付款链路测试（用 fake_wechat 模拟微信支付）：python3 -m unittest server/test_pay.py"""
+"""付款链路测试（用 fake_huifu 模拟汇付收银台）：python3 -m unittest server/test_pay.py"""
 import hashlib
 import http.client
 import json
@@ -9,7 +9,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import app  # noqa: E402
-import fake_wechat  # noqa: E402
+import fake_huifu  # noqa: E402
+import pay  # noqa: E402
 from cryptography.hazmat.primitives.asymmetric import rsa  # noqa: E402
 
 DEVICE = "ABCDEFGHJK"
@@ -18,7 +19,7 @@ SECRET = hashlib.sha256(b"tv-1").hexdigest()
 
 class PayTest(unittest.TestCase):
     def setUp(self):
-        self.fake, self.srv, self.issuer = fake_wechat.start_demo()
+        self.fake, self.srv, self.issuer = fake_huifu.start_demo()
         self.port = self.srv.server_address[1]
         self.svc = self.srv.service
 
@@ -51,16 +52,18 @@ class PayTest(unittest.TestCase):
         self.assertEqual(["month", "year"], [x["id"] for x in p["plans"]])
 
         o = self.order()
-        self.assertTrue(o["code_url"].startswith("weixin://wxpay/"))
+        self.assertTrue(o["code_url"].startswith("https://api.huifu.com/hostingh5/"))
         self.assertEqual(1000, o["amount"])
-        # 我们发给微信的请求签名正确、金额和通知地址正确
+        # 我们发给汇付的请求签名正确，金额（元，两位小数）、通知地址、收银台参数正确
         self.assertEqual([], self.fake.bad_requests)
         sent = self.fake.orders[o["order"]]
-        self.assertEqual(1000, sent["amount"]["total"])
-        self.assertTrue(sent["notify_url"].endswith("/api/pay/wechat/notify"))
+        self.assertEqual("10.00", sent["trans_amt"])
+        self.assertTrue(sent["notify_url"].endswith("/api/pay/huifu/notify"))
+        self.assertEqual("M", json.loads(sent["hosting_data"])["request_type"])
+        self.assertRegex(sent["time_expire"], r"^\d{14}$")
 
         self.assertFalse(self.tv("order_status", order=o["order"])[1]["paid"])
-        self.assertTrue(self.fake.pay(o["order"]))  # 家长扫码付款 → 微信通知我们
+        self.assertTrue(self.fake.pay(o["order"]))  # 家长扫码付款 → 汇付通知我们（并检查了我们的应答）
         s, st = self.tv("order_status", order=o["order"])
         self.assertTrue(st["paid"])
         feats, exp = self.svc.lic.verify(st["license"], DEVICE)  # 证书能被公钥验证，绑定这台电视
@@ -84,38 +87,62 @@ class PayTest(unittest.TestCase):
         t = self.tv("order_status", order=o["order"])[1]["license"]
         self.assertAlmostEqual(exp + 31 * 86400_000, self.exp_of(t), delta=60_000)
 
+    def notify(self, body: bytes):
+        c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
+        c.request("POST", "/api/pay/huifu/notify", body=body, headers={"Content-Type": "application/x-www-form-urlencoded"})
+        r = c.getresponse()
+        out = r.read().decode()
+        c.close()
+        return r.status, out
+
     def test_duplicate_notifications_activate_once(self):
         o = self.order(); self.fake.pay(o["order"])
         first = self.tv("order_status", order=o["order"])[1]["license"]
-        for _ in range(3):  # 微信会重发通知
-            h, b = self.fake.build_notify(self.fake.tx(o["order"]))
-            self.assertEqual(200, self.req("POST", "/api/pay/wechat/notify", headers=h, raw=b)[0])
+        for _ in range(3):  # 汇付可能重发通知
+            self.assertEqual((200, "RECV_ORD_ID_" + o["order"]), self.notify(self.fake.build_notify(o["order"])))
         self.assertEqual(first, self.tv("order_status", order=o["order"])[1]["license"])
 
     def test_forged_notifications_are_rejected(self):
         o = self.order()
-        self.fake.orders[o["order"]]["transaction_id"] = "x"
-        tx = self.fake.tx(o["order"])
+        oid = o["order"]
         attacker = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        good = self.fake.build_notify(oid)
         cases = {
-            "别人的私钥签名": self.fake.build_notify(tx, key=attacker),
-            "过期的时间戳（重放）": self.fake.build_notify(tx, ts=int(time.time()) - 3600),
+            "别人的私钥签名": self.fake.build_notify(oid, key=attacker),
+            "改了内容": good.replace(b"10.00", b"10.01"),
+            "没有签名": good.split(b"&sign=")[0] if b"&sign=" in good else b"resp_data=%7B%7D",
+            "不是表单": b'{"resp_data":"{}","sign":"x"}',
         }
-        h, b = self.fake.build_notify(tx)
-        cases["改了内容"] = (h, b.replace(b"TRANSACTION.SUCCESS", b"TRANSACTION.SUCCESX"))
-        h2, b2 = self.fake.build_notify(tx)
-        cases["没有签名"] = ({"Content-Type": "application/json"}, b2)
-        for name, (headers, body) in cases.items():
-            self.assertEqual(400, self.req("POST", "/api/pay/wechat/notify", headers=headers, raw=body)[0], name)
-        self.assertFalse(self.tv("order_status", order=o["order"])[1]["paid"])
+        for name, body in cases.items():
+            self.assertEqual(400, self.notify(body)[0], name)
+        self.assertFalse(self.tv("order_status", order=oid)[1]["paid"])
 
-    def test_wrong_amount_does_not_activate(self):
+    def test_notifications_that_must_not_activate(self):
         o = self.order()
-        self.fake.orders[o["order"]]["transaction_id"] = "x"
-        h, b = self.fake.build_notify(self.fake.tx(o["order"], amount=1))  # 只付了 1 分钱
-        self.assertEqual(400, self.req("POST", "/api/pay/wechat/notify", headers=h, raw=b)[0])
-        self.assertFalse(self.tv("order_status", order=o["order"])[1]["paid"])
-        self.assertIsNone(self.svc.s.one("SELECT 1 FROM licenses WHERE device=?", DEVICE))
+        oid = o["order"]
+        for name, body in {
+            "只付了 1 分钱": self.fake.build_notify(oid, amount="0.01"),
+            "交易失败": self.fake.build_notify(oid, stat="F"),
+            "别的商户的交易": self.fake.build_notify(oid, huifu_id="6666000199999999"),
+        }.items():
+            status, reply = self.notify(body)  # 签名是真的，所以照常应答，但不开通
+            self.assertEqual((200, "RECV_ORD_ID_" + oid), (status, reply), name)
+            self.assertIsNone(self.svc.s.one("SELECT 1 FROM licenses WHERE device=?", DEVICE), name)
+
+    def test_signing_matches_huifu_rules(self):
+        # 第一层按参数名排序、紧凑、中文和斜杠不转义；嵌套的 JSON 串原样保留
+        data = {"devs_id": "TYXJL0623715525894234", "auth_code": "134558771750600000",
+                "terminal_device_info": "{\"devs_id\":\"TYXJL0623715525894234\"}", "goods_desc": "年卡/会员", "skip": None}
+        self.assertEqual('{"auth_code":"134558771750600000","devs_id":"TYXJL0623715525894234","goods_desc":"年卡/会员",'
+                         '"terminal_device_info":"{\\"devs_id\\":\\"TYXJL0623715525894234\\"}"}', pay.canonical(data))
+        self.assertEqual(["0.01", "10.00", "99.90", "1234.05"], [pay.yuan(x) for x in (1, 1000, 9990, 123405)])
+        self.assertEqual([1, 1000, 9990, 990, -1, -1, -1], [pay.to_fen(x) for x in ("0.01", "10.00", "99.9", "9.90", "1e3", "-1.00", None)])
+        # 汇付控台给的密钥是不带头尾的 Base64 串：也要能读
+        from cryptography.hazmat.primitives import serialization
+        k = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        bare = "".join(k.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
+                                       serialization.NoEncryption()).decode().strip().split("\n")[1:-1])
+        serialization.load_pem_private_key(pay.read_secret(bare, "PRIVATE"), password=None)
 
     def test_lost_notification_recovered_by_query(self):
         o = self.order()
