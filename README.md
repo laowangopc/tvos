@@ -217,6 +217,21 @@ adb shell settings put secure accessibility_enabled 1
 
 本地签发：`python3 tools/license.py issue ABCD-EFGH-JK --days 365`，查看：`python3 tools/license.py show ABCD-EFGH-JK`。
 
+## 手机远程管理（第一个会员功能）
+
+家长不在电视旁边也能管：用微信扫电视上的二维码绑定，之后在手机网页上给孩子加时、让孩子现在答题、暂停或恢复答题，并看到今日答对答错。不用装 App、不用注册账号；把页面转发给家人，就能一起管理。
+
+| 电视上：电视管家 → 手机远程管理 | 手机上 |
+|---|---|
+| ![绑定](docs/screenshots/remote-tv.png) | <img src="docs/screenshots/parent-phone.png" width="260"> |
+
+- 查看状态免费；发指令需要家长会员（没配置会员公钥的版本不限制）
+- 指令在 15 秒内生效；孩子正在答题时家长加时，答题界面会自动关闭
+- 电视关着时发的指令，30 分钟内开机会执行，超时作废
+- 只上传答题状态，不上传孩子在看什么
+
+需要部署一个小后端，见 [`server/README.md`](server/README.md)；部署后把地址填到 `gradle.properties` 的 `remoteServer`。留空则应用里不显示这个功能。
+
 ## 开发
 
 ```

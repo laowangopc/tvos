@@ -84,10 +84,11 @@ class GuardService : Service() {
     private fun check() {
         QuestionSync.maybeSync(this) // 在线题库：每 12 小时检查一次更新
         com.tvos.core.License.maybeSync(this) // 会员证书：续费后自动生效
-        if (!Prefs.shouldLock()) return
-        if (QuizActivity.visible || SettingsActivity.visible) return
         val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
         if (!pm.isInteractive) return
+        RemoteSync.maybeSync(this) // 手机远程管理：屏幕亮着时才同步，关机后家长手机上显示"电视已关闭"
+        if (!Prefs.shouldLock()) return
+        if (QuizActivity.visible || SettingsActivity.visible) return
         val now = SystemClock.elapsedRealtime()
         if (now - lastLaunch < RELAUNCH_GAP_MS) return
         lastLaunch = now

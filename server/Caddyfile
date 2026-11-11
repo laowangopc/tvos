@@ -1,0 +1,8 @@
+{$DOMAIN} {
+	encode gzip
+	reverse_proxy app:8080
+	# 不记录访问日志：网址里带着家长令牌
+	log {
+		output discard
+	}
+}

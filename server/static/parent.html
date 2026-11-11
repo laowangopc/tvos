@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>简桌面 · 家长遥控</title>
+<style>
+  :root {
+    --bg: #f3f4f8; --card: #ffffff; --text: #151a26; --dim: #6b7285; --line: #e6e8ef;
+    --accent: #4f6bff; --accent-soft: #eef1ff; --ok: #1f9d6b; --ok-soft: #e7f6ef;
+    --warn: #d9822b; --warn-soft: #fdf1e5; --bad: #d64545; --bad-soft: #fdecec;
+    --shadow: 0 1px 2px rgba(20,26,38,.04), 0 8px 24px rgba(20,26,38,.06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f121a; --card: #191d28; --text: #eef0f6; --dim: #9198ab; --line: #272c3a;
+      --accent: #7d92ff; --accent-soft: #232a45; --ok: #3cc58e; --ok-soft: #173126;
+      --warn: #f0a050; --warn-soft: #36291a; --bad: #f07070; --bad-soft: #3a1f22;
+      --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.25);
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); }
+  body {
+    font: 16px/1.5 -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+    padding: 16px 16px calc(28px + env(safe-area-inset-bottom));
+    max-width: 520px; margin: 0 auto;
+  }
+  header { display: flex; align-items: baseline; justify-content: space-between; padding: 4px 4px 14px; }
+  header h1 { font-size: 20px; font-weight: 600; margin: 0; letter-spacing: .02em; }
+  header span { color: var(--dim); font-size: 13px; font-variant-numeric: tabular-nums; }
+  .card { background: var(--card); border-radius: 18px; box-shadow: var(--shadow); padding: 18px; margin-bottom: 14px; }
+  .banner { background: var(--ok-soft); color: var(--ok); border-radius: 14px; padding: 12px 14px; font-size: 14px; margin-bottom: 14px; }
+  .banner b { display: block; font-size: 15px; margin-bottom: 2px; }
+  .state { display: flex; gap: 14px; align-items: center; }
+  .dot { width: 44px; height: 44px; border-radius: 14px; flex: none; display: grid; place-items: center; background: var(--accent-soft); }
+  .dot i { width: 14px; height: 14px; border-radius: 50%; background: var(--accent); display: block; }
+  .dot.ok { background: var(--ok-soft); } .dot.ok i { background: var(--ok); }
+  .dot.warn { background: var(--warn-soft); } .dot.warn i { background: var(--warn); }
+  .dot.off { background: var(--line); } .dot.off i { background: var(--dim); }
+  .state h2 { font-size: 22px; margin: 0; font-weight: 600; }
+  .state p { margin: 2px 0 0; color: var(--dim); font-size: 14px; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+  .stat { background: var(--bg); border-radius: 12px; padding: 10px 12px; }
+  .stat small { color: var(--dim); font-size: 12px; display: block; }
+  .stat strong { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .section { font-size: 13px; color: var(--dim); margin: 6px 4px 8px; letter-spacing: .04em; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .grid.two { grid-template-columns: 1fr 1fr; margin-top: 10px; }
+  button {
+    font: inherit; border: 0; border-radius: 14px; padding: 14px 8px; min-height: 52px;
+    background: var(--accent-soft); color: var(--accent); font-weight: 600; cursor: pointer;
+    transition: transform .12s ease, opacity .2s;
+  }
+  button:active { transform: scale(.97); }
+  button.primary { background: var(--accent); color: #fff; }
+  button.plain { background: var(--bg); color: var(--text); font-weight: 500; }
+  button:disabled { opacity: .45; cursor: default; transform: none; }
+  .locked-note { background: var(--warn-soft); color: var(--warn); border-radius: 12px; padding: 10px 12px; font-size: 13px; margin-bottom: 12px; }
+  .list { list-style: none; margin: 0; padding: 0; }
+  .list li { display: flex; justify-content: space-between; padding: 10px 0; border-top: 1px solid var(--line); font-size: 14px; }
+  .list li:first-child { border-top: 0; }
+  .list .s { color: var(--dim); font-size: 13px; }
+  .list .s.done { color: var(--ok); }
+  .empty { color: var(--dim); font-size: 14px; }
+  footer { color: var(--dim); font-size: 13px; text-align: center; padding: 8px 4px; line-height: 1.7; }
+  footer a { color: var(--dim); }
+  .toast {
+    position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px);
+    background: rgba(20,26,38,.92); color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 14px;
+    opacity: 0; transition: .25s; pointer-events: none; max-width: calc(100% - 32px); text-align: center;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .err { text-align: center; padding: 48px 12px; }
+  .err h2 { font-size: 20px; margin: 0 0 8px; }
+  .err p { color: var(--dim); margin: 0; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header><h1>家长遥控</h1><span id="device"></span></header>
+
+<div class="banner" id="welcome" hidden>
+  <b>绑定成功</b>
+  请把这个页面收藏起来（右上角 ··· → 收藏），或转发给家人，他们也可以一起管理。
+</div>
+
+<main id="app" hidden>
+  <section class="card">
+    <div class="state">
+      <div class="dot" id="dot"><i></i></div>
+      <div><h2 id="title">…</h2><p id="sub"></p></div>
+    </div>
+    <div class="stats">
+      <div class="stat"><small>今日答对</small><strong id="correct">0</strong></div>
+      <div class="stat"><small>今日答错</small><strong id="wrong">0</strong></div>
+    </div>
+  </section>
+
+  <div class="section">遥控</div>
+  <section class="card">
+    <div class="locked-note" id="memberNote" hidden>
+      远程操作需要开通家长会员：在电视上打开「电视管家 → 家长会员」，用微信扫码开通。
+    </div>
+    <div class="grid">
+      <button data-cmd="add_time" data-min="15">加时 15 分</button>
+      <button data-cmd="add_time" data-min="30">加时 30 分</button>
+      <button data-cmd="add_time" data-min="60">加时 1 小时</button>
+    </div>
+    <div class="grid two">
+      <button class="primary" data-cmd="lock_now">现在答题</button>
+      <button class="plain" data-cmd="pause" data-min="120">暂停答题 2 小时</button>
+      <button class="plain" data-cmd="pause_today">今天不用答题</button>
+      <button class="plain" data-cmd="resume">恢复答题</button>
+    </div>
+  </section>
+
+  <div class="section">最近操作</div>
+  <section class="card">
+    <ul class="list" id="recent"></ul>
+    <div class="empty" id="recentEmpty">还没有操作</div>
+  </section>
+
+  <footer>
+    转发这个页面给家人，他们也能一起管理<br>
+    <a href="#" id="leave">在这部手机上解除绑定</a>
+  </footer>
+</main>
+
+<div class="err" id="error" hidden><h2>链接已失效</h2><p id="errorMsg"></p></div>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const token = location.pathname.split("/").filter(Boolean)[1] || "";
+  const $ = (id) => document.getElementById(id);
+  const api = (p) => `/api/p/${encodeURIComponent(token)}/${p}`;
+  const NAMES = { add_time: "加时", pause: "暂停答题", pause_today: "今天不用答题", lock_now: "现在答题", resume: "恢复答题" };
+  let last = null, toastTimer = 0, busy = false;
+
+  if (new URLSearchParams(location.search).get("new") === "1") {
+    $("welcome").hidden = false;
+    history.replaceState(null, "", location.pathname); // 收藏时不带 ?new=1
+  }
+
+  function toast(msg) {
+    const t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+  }
+
+  const mins = (s) => {
+    const m = Math.max(1, Math.round(s / 60));
+    if (m < 60) return `${m} 分钟`;
+    return m % 60 ? `${Math.floor(m / 60)} 小时 ${m % 60} 分钟` : `${m / 60} 小时`;
+  };
+  const ago = (s) => s < 60 ? "刚刚" : s < 3600 ? `${Math.floor(s / 60)} 分钟前` : s < 86400 ? `${Math.floor(s / 3600)} 小时前` : `${Math.floor(s / 86400)} 天前`;
+
+  function render(d) {
+    last = d;
+    $("app").hidden = false;
+    $("device").textContent = d.device;
+    const s = d.status || {};
+    let title, sub, tone;
+    if (!d.online) {
+      title = "电视已关闭";
+      sub = d.last_seen_ago == null ? "电视还没有连上，请确认电视已开机联网" : `最后在线：${ago(d.last_seen_ago)}`;
+      tone = "off";
+    } else if (s.parent_mode) {
+      title = "家长模式中"; sub = "现在不会弹题"; tone = "";
+    } else if (s.enabled === false) {
+      title = "定时答题已关闭"; sub = "可以在电视的每日一练设置里开启"; tone = "";
+    } else if (s.paused) {
+      title = "答题已暂停"; sub = s.pause_left > 0 ? `还剩 ${mins(s.pause_left)}` : ""; tone = "ok";
+    } else if (s.locked) {
+      title = "正在答题"; sub = `答对 ${s.need || 1} 题即可继续看电视`; tone = "warn";
+    } else {
+      title = "可以看电视";
+      sub = s.free_left > 0 ? `还剩 ${mins(s.free_left)}，之后需要答题` : ""; tone = "ok";
+    }
+    $("title").textContent = title;
+    $("sub").textContent = sub;
+    $("dot").className = "dot " + tone;
+    $("correct").textContent = s.today_correct ?? 0;
+    $("wrong").textContent = s.today_wrong ?? 0;
+
+    $("memberNote").hidden = d.member;
+    document.querySelectorAll("button[data-cmd]").forEach((b) => (b.disabled = !d.member || busy));
+
+    const ul = $("recent");
+    ul.textContent = "";
+    for (const c of d.commands || []) {
+      const li = document.createElement("li");
+      const name = NAMES[c.type] + (c.type === "add_time" || c.type === "pause" ? ` ${mins(c.minutes * 60)}` : "");
+      const state = { done: "已送达", pending: d.online ? "电视接收中…" : "等电视开机", expired: "已过期" }[c.state];
+      li.innerHTML = `<span></span><span class="s ${c.state}"></span>`;
+      li.firstChild.textContent = `${name} · ${ago(c.ago)}`;
+      li.lastChild.textContent = state;
+      ul.appendChild(li);
+    }
+    $("recentEmpty").hidden = (d.commands || []).length > 0;
+  }
+
+  function fail(msg) {
+    $("app").hidden = true;
+    $("welcome").hidden = true;
+    $("error").hidden = false;
+    $("errorMsg").textContent = msg;
+  }
+
+  async function refresh() {
+    try {
+      const r = await fetch(api("status"), { cache: "no-store" });
+      const d = await r.json();
+      if (r.status === 404) return fail(d.message);
+      if (r.ok) render(d);
+    } catch (e) { /* 网络抖动：下次再试 */ }
+  }
+
+  async function send(type, minutes) {
+    if (busy) return;
+    busy = true;
+    if (last) render(last);
+    try {
+      const body = minutes ? { type, minutes: +minutes } : { type };
+      const r = await fetch(api("cmd"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const d = await r.json();
+      if (!r.ok) toast(d.message || "操作失败");
+      else toast(last && last.online ? "已发送，电视会在 15 秒内执行" : "电视现在关着，30 分钟内开机会自动执行");
+    } catch (e) {
+      toast("网络不好，请稍后再试");
+    }
+    busy = false;
+    refresh();
+  }
+
+  document.querySelectorAll("button[data-cmd]").forEach((b) => b.addEventListener("click", () => send(b.dataset.cmd, b.dataset.min)));
+
+  $("leave").addEventListener("click", async (e) => {
+    e.preventDefault();
+    if (!confirm("解除后这部手机就不能再遥控电视了，需要重新在电视上扫码绑定。确定吗？")) return;
+    await fetch(api("leave"), { method: "POST" }).catch(() => {});
+    fail("已在这部手机上解除绑定。需要时请在电视「电视管家 → 手机远程管理」里重新扫码。");
+  });
+
+  refresh();
+  setInterval(() => { if (!document.hidden) refresh(); }, 4000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+})();
+</script>
+</body>
+</html>

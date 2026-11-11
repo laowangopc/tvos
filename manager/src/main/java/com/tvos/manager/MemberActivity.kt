@@ -1,16 +1,11 @@
 package com.tvos.manager
 
 import android.graphics.Bitmap
-import android.graphics.Color
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.widget.ImageView
 import android.widget.Toast
-import com.google.zxing.BarcodeFormat
-import com.google.zxing.EncodeHintType
-import com.google.zxing.qrcode.QRCodeWriter
-import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 import com.tvos.core.*
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -106,7 +101,7 @@ class MemberActivity : TvActivity() {
 
         header(if (c is License.Check.Valid) "续费" else "开通会员")
         val img = ImageView(act).apply {
-            setImageBitmap(qr ?: qrBitmap(License.buyLink(act), act.dp(200)).also { qr = it })
+            setImageBitmap(qr ?: Qr.bitmap(License.buyLink(act), act.dp(200)).also { qr = it })
             contentDescription = "开通二维码"
         }
         custom(img, act.dp(200), act.dp(200))
@@ -126,7 +121,8 @@ class MemberActivity : TvActivity() {
             License.Feature.TEXTBOOK to "教材同步题库：按年级和教材版本出题",
             License.Feature.MULTI_CHILD to "多个孩子分别设置",
         )) {
-            info((if (has(f)) "✓ " else "· ") + label + "（即将上线）")
+            val ready = f == License.Feature.REMOTE && Remote.enabled
+            info((if (has(f)) "✓ " else "· ") + label + if (ready) "" else "（即将上线）")
         }
     }
 
@@ -152,20 +148,5 @@ class MemberActivity : TvActivity() {
                 if (got || !silent) ui.render("refresh")
             }
         }
-    }
-
-    /** 二维码：深色点 + 白底 + 留白，电视上远看也好扫 */
-    private fun qrBitmap(text: String, size: Int): Bitmap {
-        val m = QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, size, size, mapOf(
-            EncodeHintType.ERROR_CORRECTION to ErrorCorrectionLevel.M,
-            EncodeHintType.MARGIN to 2,
-            EncodeHintType.CHARACTER_SET to "UTF-8",
-        ))
-        val px = IntArray(m.width * m.height)
-        for (y in 0 until m.height) for (x in 0 until m.width) {
-            px[y * m.width + x] = if (m.get(x, y)) Color.rgb(0x14, 0x18, 0x22) else Color.WHITE
-        }
-        val raw = Bitmap.createBitmap(px, m.width, m.height, Bitmap.Config.ARGB_8888)
-        return Art.rounded(raw, size * 0.06f)
     }
 }

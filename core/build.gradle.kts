@@ -16,6 +16,7 @@ android {
         consumerProguardFiles("consumer-rules.pro")
         buildConfigField("String", "LICENSE_PUBLIC_KEY", "\"${prop("licensePublicKey")}\"")
         buildConfigField("String", "LICENSE_URL", "\"$licenseUrl\"")
+        buildConfigField("String", "REMOTE_SERVER", "\"${prop("remoteServer").trimEnd('/')}\"")
         buildConfigField("String", "LICENSE_BUY_URL", "\"${prop("licenseBuyUrl")}\"")
     }
     buildFeatures {

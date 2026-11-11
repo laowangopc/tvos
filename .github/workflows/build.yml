@@ -35,6 +35,9 @@ jobs:
           LICENSE_DIR="$T/out" python3 tools/license.py show ABCD-EFGH-JK --key "$T/key.pem" | grep -q 有效
           rm -rf "$T"
 
+      - name: Server tests
+        run: python3 -m unittest server/test_app.py
+
       - name: Unit tests
         run: ./gradlew testDebugUnitTest
 

@@ -165,15 +165,20 @@ class ManagerActivity : TvActivity() {
         val act = this@ManagerActivity
         val owner = Owner.isOwner(act)
 
-        if (License.enabled) {
-            header("会员")
-            val state = when (val c = License.check(act)) {
-                is License.Check.Valid -> "已开通 ▶"
-                is License.Check.Expired -> "已过期 ▶"
-                else -> "未开通 ▶"
+        if (License.enabled || Remote.enabled) {
+            header("家长服务")
+            if (Remote.enabled) action("remote", "手机远程管理", "▶", sub = "用手机给孩子加时、暂停答题、查看今日答题") {
+                startActivity(Intent(act, RemoteActivity::class.java))
             }
-            action("member", "家长会员", state, sub = "手机远程管理、学习周报、教材同步题库") {
-                startActivity(Intent(act, MemberActivity::class.java))
+            if (License.enabled) {
+                val state = when (License.check(act)) {
+                    is License.Check.Valid -> "已开通 ▶"
+                    is License.Check.Expired -> "已过期 ▶"
+                    else -> "未开通 ▶"
+                }
+                action("member", "家长会员", state, sub = "手机远程管理、学习周报、教材同步题库") {
+                    startActivity(Intent(act, MemberActivity::class.java))
+                }
             }
         }
 

@@ -73,18 +73,19 @@ object License {
      * 本机编号：10 位，方便家长念给客服或扫码。
      * 来自系统的 ANDROID_ID（Android 8 起按签名区分，三个应用拿到的相同；恢复出厂设置后会变，需要重新绑定）。
      */
+    fun deviceCode(ctx: Context): String = cachedCode ?: codeFor(rawId(ctx)).also { cachedCode = it }
+
+    /** 系统设备标识原文。只在本机使用（算本机编号、算远程管理的设备密钥），从不上传 */
     @SuppressLint("HardwareIds")
-    fun deviceCode(ctx: Context): String = cachedCode ?: run {
+    fun rawId(ctx: Context): String {
         Family.init(ctx)
-        var id = try {
+        val id = try {
             Settings.Secure.getString(ctx.contentResolver, Settings.Secure.ANDROID_ID)
         } catch (_: Exception) {
             null
         }
-        if (id.isNullOrBlank() || id == "9774d56d682e549c") { // 个别老系统所有设备都返回这个值
-            id = Family.get(KEY_DEVICE_FALLBACK) ?: UUID.randomUUID().toString().also { Family.put(KEY_DEVICE_FALLBACK, it) }
-        }
-        codeFor(id!!).also { cachedCode = it }
+        if (!id.isNullOrBlank() && id != "9774d56d682e549c") return id // 个别老系统所有设备都返回这个值
+        return Family.get(KEY_DEVICE_FALLBACK) ?: UUID.randomUUID().toString().also { Family.put(KEY_DEVICE_FALLBACK, it) }
     }
 
     fun codeFor(rawId: String): String {

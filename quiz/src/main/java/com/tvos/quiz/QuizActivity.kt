@@ -31,6 +31,13 @@ class QuizActivity : TvActivity() {
         @Volatile
         var visible = false
         const val EXTRA_PRACTICE = "practice"
+        private var current: java.lang.ref.WeakReference<QuizActivity>? = null
+
+        /** 家长在手机上加时/暂停了：正在显示的答题界面直接关掉（主线程调用） */
+        fun closeIfUnlocked() {
+            val a = current?.get() ?: return
+            if (!a.isFinishing && !a.practice && !a.done && !Prefs.shouldLock()) a.finish()
+        }
         private val LETTERS = arrayOf("A", "B", "C", "D")
     }
 
@@ -144,6 +151,7 @@ class QuizActivity : TvActivity() {
     override fun onResume() {
         super.onResume()
         visible = true
+        current = java.lang.ref.WeakReference(this)
         if (!practice && !done && !Prefs.shouldLock()) finish() // 例如家长解锁了或切到了家长模式
     }
 

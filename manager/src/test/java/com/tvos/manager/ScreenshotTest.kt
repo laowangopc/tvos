@@ -86,6 +86,25 @@ class ScreenshotTest {
     }
 
     @Test
+    fun remote() {
+        // 起一个真实的服务端，截取带二维码的绑定页面
+        val script = listOf(File("../server/app.py"), File("server/app.py")).first { it.exists() }
+        val p = ProcessBuilder("python3", script.path).redirectErrorStream(true).apply {
+            environment()["PORT"] = "0"; environment()["TVOS_DB"] = ":memory:"; environment()["PUBLIC_URL"] = "https://tv.example.com"
+        }.start()
+        try {
+            val port = Regex("""on :(\d+)""").find(p.inputStream.bufferedReader().readLine() ?: "")!!.groupValues[1]
+            com.tvos.core.Remote.baseOverride = "http://127.0.0.1:$port"
+            val a = Robolectric.buildActivity(RemoteActivity::class.java).setup().get()
+            Thread.sleep(1500) // 等后台线程拿到二维码
+            snap(a, "remote-1")
+        } finally {
+            com.tvos.core.Remote.baseOverride = null
+            p.destroy()
+        }
+    }
+
+    @Test
     fun device() {
         // 模拟创维电视，验证档案匹配与指引展示
         org.robolectric.util.ReflectionHelpers.setStaticField(android.os.Build::class.java, "BRAND", "skyworth")
