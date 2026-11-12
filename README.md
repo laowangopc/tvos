@@ -174,6 +174,8 @@ adb shell settings put secure accessibility_enabled 1
 | `w` | 3 个错误选项（显示时会和正确答案一起打乱顺序） |
 | `e` | 解析，可选 |
 
+> 批量加题用 `tools/import_questions.py`（表格导入、自动查重、记录来源），选题边界和版权注意事项见 [`docs/questions.md`](docs/questions.md)。
+
 ### 更新题库（不用重新安装）
 
 每日一练会订阅一个**题库地址**，每 12 小时检查一次，有新题自动下载。不需要自己的服务器，题库放在任何能公开访问的 HTTPS 地址都行。
