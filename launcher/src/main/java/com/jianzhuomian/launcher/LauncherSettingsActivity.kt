@@ -123,6 +123,9 @@ class LauncherSettingsActivity : TvActivity() {
         if (Peers.installed(act, Peers.MANAGER)) action("manager", "打开电视管家", "▶", sub = "卸载应用、隐藏预装应用、安装新应用") {
             Peers.openManager(act)
         }
+        action("setup", "重新运行设置向导", "▶", sub = "安装组件、默认桌面、无障碍守护等一步步检查") {
+            startActivity(Intent(act, SetupActivity::class.java))
+        }
         action("sys", "打开系统设置", "▶") {
             try { startActivity(Intent(Settings.ACTION_SETTINGS)) } catch (_: Exception) { toast("无法打开系统设置") }
         }

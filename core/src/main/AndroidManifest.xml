@@ -10,6 +10,10 @@
     <uses-permission android:name="com.jianzhuomian.permission.FAMILY" />
 
     <application>
+        <!-- 接收安装结果（自动升级、设置向导） -->
+        <receiver
+            android:name="com.jianzhuomian.core.InstallReceiver"
+            android:exported="false" />
         <provider
             android:name="com.jianzhuomian.core.FamilyProvider"
             android:authorities="${applicationId}.family"

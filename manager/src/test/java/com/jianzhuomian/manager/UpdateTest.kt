@@ -1,5 +1,6 @@
 package com.jianzhuomian.manager
 
+import com.jianzhuomian.core.Apk
 import com.jianzhuomian.core.Family
 import com.jianzhuomian.core.Legal
 import com.jianzhuomian.core.Remote

@@ -57,7 +57,9 @@ jobs:
       - name: Make update files
         env:
           NOTES: ${{ inputs.notes }}
-        run: python3 tools/make_update.py --notes "$NOTES"
+        run: |
+          python3 tools/make_update.py --notes "$NOTES"
+          python3 tools/make_usb.py
 
       - name: Publish to Gitee
         env:
@@ -67,4 +69,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: tvos-release
-          path: dist/update/
+          path: |
+            dist/update/
+            dist/简桌面-U盘安装包.zip

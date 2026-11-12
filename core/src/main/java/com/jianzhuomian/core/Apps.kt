@@ -27,6 +27,9 @@ object Peers {
     /** 向答题应用查询状态；没装答题应用时返回 null */
     fun quizStatus(): QuizStatus? = Family.call(QUIZ, "quiz_status")?.let { QuizStatus(it) }
 
+    /** 修改答题设置（年级 grade、间隔 interval、题数 need、开关 enabled） */
+    fun quizConfig(cfg: Bundle): Boolean = Family.call(QUIZ, "quiz_config", cfg) != null
+
     fun openQuiz(ctx: Context) = start(ctx, QUIZ, "$QUIZ.QuizActivity")
 
     fun openManager(ctx: Context, uninstall: String? = null) = start(ctx, MANAGER, "$MANAGER.ManagerActivity") {
@@ -50,6 +53,7 @@ class QuizStatus(b: Bundle) {
     val todayCorrect = b.getInt("today_correct")
     val todayWrong = b.getInt("today_wrong")
     val interval = b.getInt("interval", 30)
+    val grade = b.getInt("grade", 3)
 }
 
 class AppEntry(

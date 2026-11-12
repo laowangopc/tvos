@@ -44,6 +44,12 @@ import java.util.concurrent.Executors
  */
 class HomeActivity : TvActivity() {
 
+    companion object {
+        /** 这次开机以来是否已经自动弹过设置向导 */
+        private var setupShown = false
+    }
+
+
     /** 关掉 ScrollView 自带的"把焦点滚进视野"，改为由我们把焦点行固定在锚点位置 */
     class AnchorScroll @JvmOverloads constructor(c: Context, a: AttributeSet? = null) : ScrollView(c, a) {
         override fun computeScrollDeltaToGetChildRectOnScreen(rect: android.graphics.Rect?) = 0
@@ -161,7 +167,11 @@ class HomeActivity : TvActivity() {
         handler.post(tick)
         kenBurns?.resume()
         refreshOnline()
-        askPinOnce()
+        if (!Layout.setupDone && !setupShown) {
+            // 第一次打开：进设置向导。每次开机只自动弹一次，家长按返回可以以后再设置
+            setupShown = true
+            startActivity(Intent(this, SetupActivity::class.java))
+        } else if (Layout.setupDone) askPinOnce()
     }
 
     /**

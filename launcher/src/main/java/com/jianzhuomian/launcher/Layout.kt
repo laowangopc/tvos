@@ -53,6 +53,11 @@ object Layout {
         set(v) = sp.edit().putInt("dim", v).apply()
 
     // ---- 小组件
+    /** 首次设置向导是否已经走完 */
+    var setupDone: Boolean
+        get() = sp.getBoolean("setup_done", false)
+        set(v) = sp.edit().putBoolean("setup_done", v).apply()
+
     /** 无障碍守护：原厂桌面顶到前台时自动切回简桌面（默认开） */
     var guardHome: Boolean
         get() = sp.getBoolean("guard_home", true)

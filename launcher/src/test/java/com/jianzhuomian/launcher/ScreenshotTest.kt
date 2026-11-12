@@ -73,6 +73,8 @@ class ScreenshotTest {
         }
         Family.init(app)
         Family.put(Family.PIN, "1234")
+        Layout.init(app)
+        Layout.setupDone = true
         Family.put(Family.KID_APPS, setOf(Peers.QUIZ, "com.demo.kidsenglish", "com.demo.cartoon.video", "com.demo.game"))
         Layout.init(app)
         Layout.addSchedule("19:30", "洗澡")
@@ -129,6 +131,14 @@ class ScreenshotTest {
         Thread.sleep(500) // 等后台线程查完密码
         shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(1))
         snapTop(a, "launcher-first-run")
+    }
+
+    /** 首次设置向导 */
+    @Test
+    fun setupWizard() {
+        Family.put(Family.PIN, "")
+        Family.put(Family.THEME, "midnight")
+        snap(Robolectric.buildActivity(SetupActivity::class.java).setup().get().also { Thread.sleep(600) }, "launcher-setup")
     }
 
     /** 截取最上层窗口（对话框） */

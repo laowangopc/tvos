@@ -68,10 +68,6 @@
         </receiver>
 
         <receiver
-            android:name=".InstallReceiver"
-            android:exported="false" />
-
-        <receiver
             android:name=".UninstallReceiver"
             android:exported="false" />
     </application>

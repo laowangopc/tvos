@@ -22,7 +22,18 @@ class App : Application() {
                 putInt("today_correct", Prefs.todayCorrect)
                 putInt("today_wrong", Prefs.todayWrong)
                 putInt("interval", Prefs.intervalMin)
+                putInt("grade", Prefs.grade)
             }
+        }
+        // 桌面的设置向导用它来设置年级、间隔等（只有同签名的应用能调用）
+        Family.handlers["quiz_config"] = { b ->
+            if (b != null) {
+                if (b.containsKey("grade")) Prefs.grade = b.getInt("grade")
+                if (b.containsKey("interval")) Prefs.intervalMin = b.getInt("interval").coerceIn(5, 120)
+                if (b.containsKey("need")) Prefs.questionsPerUnlock = b.getInt("need").coerceIn(1, 10)
+                if (b.containsKey("enabled")) Prefs.enabled = b.getBoolean("enabled")
+            }
+            Bundle()
         }
         GuardService.start(this)
     }
