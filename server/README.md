@@ -47,6 +47,12 @@ curl https://你的域名/healthz
 
 **还没做**：退款（在汇付控台手动退，证书不会自动作废）、发票、对账报表。
 
+## 试用、激活码和管理后台
+
+- **免费试用**：`TRIAL_DAYS`（默认 7）。电视「家长会员」页会出现「免费试用」，每台电视一次，只给从没开通过的电视。恢复出厂设置后本机编号会变，可以再领一次，这点防不住
+- **激活码**：在管理后台批量生成（12 位），家长在电视「家长会员 → 输入激活码」兑换，时间在原到期日上累加。适合淘宝、社群、送礼等先卖码的渠道。每台电视每小时最多试 10 次
+- **管理后台**：配置 `ADMIN_TOKEN` 后访问 `https://你的域名/admin`。能看：电视总数、活跃、会员数、守护被关的数量、订单和收入；能做：按本机编号查电视、人工加会员天数（补偿、换电视时转移剩余时间）、生成激活码。口令连续错 20 次会锁 10 分钟
+
 ## 安全设计
 
 - **电视身份**：本机编号 + 设备密钥（由系统设备标识算出，重装应用不变）。第一次同步时登记，之后密钥不对一律拒绝
@@ -67,7 +73,10 @@ curl https://你的域名/healthz
 | 电视 | `POST /api/tv/plans` | 是否支持在线付款、套餐列表 |
 | 电视 | `POST /api/tv/order` | `{plan, license?}` → `{order, code_url, amount}`，`code_url` 是收银台链接 |
 | 电视 | `POST /api/tv/order_status` | `{order}` → `{paid, license?}` |
+| 电视 | `POST /api/tv/trial` | 领取免费试用 → `{license, days}` |
+| 电视 | `POST /api/tv/redeem` | `{code}` 兑换激活码 → `{license, days}` |
 | 汇付 | `POST /api/pay/huifu/notify` | 支付结果通知（验签） |
+| 后台 | `GET /api/admin/summary`、`/orders`；`POST /api/admin/device`、`/grant`、`/codes` | 需要 `Authorization: Bearer <ADMIN_TOKEN>` |
 | 手机 | `GET /b/<code>` | 扫码绑定，跳转到 `/p/<token>` |
 | 手机 | `GET /api/p/<token>/status` | 电视状态和最近操作 |
 | 手机 | `POST /api/p/<token>/cmd` | `{type, minutes?}`，type ∈ add_time / pause / pause_today / lock_now / resume |

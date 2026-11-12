@@ -21,7 +21,11 @@ object Remote {
 
     val base: String? get() = baseOverride ?: BuildConfig.REMOTE_SERVER.takeIf { it.startsWith("https://") }
 
-    val enabled: Boolean get() = base != null
+    /** 这个版本是否带有联网服务（决定界面上显不显示相关入口） */
+    val configured: Boolean get() = base != null
+
+    /** 是否可以联网：除了配置了服务器，还要家长同意过隐私政策 */
+    val enabled: Boolean get() = base != null && (baseOverride != null || Legal.accepted())
 
     class Result(val status: Int, val json: JSONObject?) {
         val ok get() = status == 200 && json != null
@@ -38,6 +42,7 @@ object Remote {
         JSONObject().put("device", License.deviceCode(ctx)).put("secret", secret(ctx))
 
     fun post(path: String, body: JSONObject): Result {
+        if (!enabled) return Result(0, null)
         val b = base ?: return Result(0, null)
         return try {
             val c = URL(b.trimEnd('/') + path).openConnection() as HttpURLConnection
@@ -82,6 +87,17 @@ object Remote {
     }
 
     fun orderStatus(ctx: Context, order: String): Result = post("/api/tv/order_status", identity(ctx).put("order", order))
+
+    /** 免费试用（每台电视一次） */
+    fun trial(ctx: Context): Result = post("/api/tv/trial", withLicense(identity(ctx)))
+
+    /** 兑换激活码 */
+    fun redeem(ctx: Context, code: String): Result = post("/api/tv/redeem", withLicense(identity(ctx)).put("code", code))
+
+    private fun withLicense(body: JSONObject): JSONObject {
+        Family.get(License.KEY_TOKEN)?.takeIf { it.isNotBlank() }?.let { body.put("license", it) }
+        return body
+    }
 
     /** 价格（分）→ ¥9.9 / ¥99 */
     fun yuan(fen: Int): String = if (fen % 100 == 0) "¥${fen / 100}" else "¥%.2f".format(fen / 100.0).trimEnd('0')

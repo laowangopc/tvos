@@ -121,6 +121,23 @@ open class TvDialog(protected val act: Activity) : Dialog(act, android.R.style.T
             }
         }.show()
 
+        /** 长文本阅读（协议、政策）：上下键滚动 */
+        fun longText(act: Activity, t: String, text: String) = object : TvDialog(act) {
+            init {
+                title(t)
+                val tv = act.text(text, 16f, P.dim).apply { setLineSpacing(0f, 1.4f) }
+                val sv = ScrollView(act).apply {
+                    isVerticalScrollBarEnabled = true
+                    isFocusable = true
+                    isFocusableInTouchMode = true
+                    addView(tv)
+                }
+                card.addView(sv, lp(act.dp(620), (act.resources.displayMetrics.heightPixels * 0.56f).toInt()).apply { topMargin = act.dp(12) })
+                buttons("关闭" to {})
+                sv.post { sv.requestFocus() }
+            }
+        }.show()
+
         fun input(act: Activity, t: String, initial: String, hint: String, onOk: (String) -> Unit) = object : TvDialog(act) {
             init {
                 title(t)

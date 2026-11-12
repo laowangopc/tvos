@@ -7,8 +7,8 @@ android {
     namespace = "com.jianzhuomian.launcher"
     defaultConfig {
         applicationId = "com.jianzhuomian.launcher"
-        versionCode = 2
-        versionName = "2.0.0"
+        versionCode = (findProperty("appVersionCode") as String).toInt()
+        versionName = findProperty("appVersionName") as String
     }
 }
 

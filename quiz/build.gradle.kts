@@ -11,8 +11,8 @@ android {
     namespace = "com.jianzhuomian.quiz"
     defaultConfig {
         applicationId = "com.jianzhuomian.quiz"
-        versionCode = 3
-        versionName = "2.1.0"
+        versionCode = (findProperty("appVersionCode") as String).toInt()
+        versionName = findProperty("appVersionName") as String
         buildConfigField("String", "QUESTIONS_URL", "\"$questionsUrl\"")
     }
     buildFeatures {

@@ -206,7 +206,7 @@ object License {
 
     /** 去服务器取一次本机证书（阻塞，请在后台线程调用）。返回是否拿到了新证书 */
     fun fetch(ctx: Context): Boolean {
-        if (!enabled) return false
+        if (!enabled || !(Legal.accepted() || keyOverride != null)) return false // 没同意隐私政策：不上传本机编号
         val u = url(ctx) ?: return false
         Family.put(KEY_CHECKED, System.currentTimeMillis().toString())
         return try {

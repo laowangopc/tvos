@@ -3,7 +3,10 @@ package com.jianzhuomian.quiz
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import com.jianzhuomian.core.Apps
+import com.jianzhuomian.core.Device
 import com.jianzhuomian.core.Family
+import com.jianzhuomian.core.Peers
 import com.jianzhuomian.core.License
 import com.jianzhuomian.core.Remote
 import org.json.JSONArray
@@ -40,9 +43,15 @@ object RemoteSync {
         }.start()
     }
 
-    fun status(now: Long = System.currentTimeMillis()): JSONObject {
+    fun status(ctx: Context, now: Long = System.currentTimeMillis()): JSONObject {
         val free = Prefs.freeUntil(now)
-        return JSONObject()
+        val o = JSONObject()
+        // 守护是否还开着：孩子在系统设置里关掉的话，家长手机上会看到提醒。只在装了桌面时上报
+        if (Peers.installed(ctx, Peers.LAUNCHER)) {
+            o.put("guard_on", Device.guardAccessibilityOn(ctx))
+            o.put("home_default", Apps.defaultHome(ctx) == Peers.LAUNCHER)
+        }
+        return o
             .put("enabled", Prefs.enabled)
             .put("locked", Prefs.isLocked(now))
             .put("paused", Prefs.isPaused(now))
@@ -60,7 +69,7 @@ object RemoteSync {
         Prefs.init(ctx)
         val sp = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val pendingAcks = sp.getString("acks", "")!!.split(",").mapNotNull { it.toLongOrNull() }
-        val body = Remote.identity(ctx).put("status", status()).put("acks", JSONArray(pendingAcks))
+        val body = Remote.identity(ctx).put("status", status(ctx)).put("acks", JSONArray(pendingAcks))
         Family.get(License.KEY_TOKEN)?.takeIf { it.isNotBlank() }?.let { body.put("license", it) }
         val r = Remote.post("/api/tv/sync", body)
         val json = r.json?.takeIf { r.ok } ?: return 60 // 服务器不通：一分钟后再试

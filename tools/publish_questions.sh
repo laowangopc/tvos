@@ -68,6 +68,12 @@ if [ -d "$ROOT/licenses" ]; then
   done
 fi
 LICENSE_COUNT=$(find licenses -type f 2>/dev/null | wc -l | tr -d ' ')
+# 应用升级包（tools/make_update.py 生成）：有新的才替换，没有就保留仓库里现有的
+if [ -f "$ROOT/dist/update/update.json" ]; then
+  rm -rf apk
+  mkdir apk
+  cp "$ROOT"/dist/update/*.apk "$ROOT/dist/update/update.json" apk/
+fi
 VERSION=$(python3 -c "import json;print(json.load(open('index.json'))['version'])")
 COUNT=$(python3 -c "import json;print(json.load(open('index.json')).get('count',''))")
 cat > README.md <<MD

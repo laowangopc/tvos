@@ -108,6 +108,11 @@ class ScreenshotTest {
     }
 
     @Test
+    fun about() {
+        snap(Robolectric.buildActivity(AboutActivity::class.java).setup().get(), "about-1")
+    }
+
+    @Test
     fun remote() {
         // 起一个真实的服务端，截取带二维码的绑定页面
         val script = listOf(File("../server/app.py"), File("server/app.py")).first { it.exists() }

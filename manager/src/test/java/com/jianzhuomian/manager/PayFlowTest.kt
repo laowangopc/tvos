@@ -39,6 +39,32 @@ class PayFlowTest {
     }
 
     @Test
+    fun trialThenActivationCode() {
+        val demo = DemoServer.start()
+        assumeTrue("没有 python3 / cryptography，跳过联调", demo != null)
+        server = demo!!.process
+
+        // 免费试用：每台电视一次
+        assertEquals(7, Remote.plans(app).json!!.getInt("trial_days"))
+        val t = Remote.trial(app)
+        assertTrue(t.ok && License.accept(app, t.json!!.getString("license")))
+        assertTrue(License.has(app, License.Feature.REMOTE))
+        val trialEnd = (License.check(app) as License.Check.Valid).info.expiresAt
+        assertEquals(409, Remote.trial(app).status)
+        assertEquals(0, Remote.plans(app).json!!.getInt("trial_days"))
+
+        // 激活码：后台生成 → 电视上输入 → 在试用到期日后面累加
+        val code = demo.adminCodes(1, 365)[0]
+        val r = Remote.redeem(app, code.lowercase())
+        assertTrue(r.ok && License.accept(app, r.json!!.getString("license")))
+        val end = (License.check(app) as License.Check.Valid).info.expiresAt
+        assertEquals(365.0, (end - trialEnd) / 86400_000.0, 0.01)
+        val again = Remote.redeem(app, code)
+        assertEquals(404, again.status)
+        assertTrue(again.message!!.contains("用过"))
+    }
+
+    @Test
     fun payThenMembershipIsActive() {
         val demo = DemoServer.start()
         assumeTrue("没有 python3 / cryptography，跳过联调", demo != null)
@@ -78,6 +104,17 @@ class DemoServer(val process: Process, private val gateway: String) {
         val c = URL("$gateway/_pay/$order").openConnection() as HttpURLConnection
         c.requestMethod = "POST"
         check(c.responseCode == 200) { "模拟付款失败" }
+    }
+
+    fun adminCodes(count: Int, days: Int): List<String> {
+        val c = URL("${Remote.baseOverride}/api/admin/codes").openConnection() as HttpURLConnection
+        c.requestMethod = "POST"
+        c.doOutput = true
+        c.setRequestProperty("Authorization", "Bearer demo-admin-token-not-for-production")
+        c.setRequestProperty("Content-Type", "application/json")
+        c.outputStream.use { it.write("""{"count":$count,"days":$days}""".toByteArray()) }
+        val arr = org.json.JSONObject(c.inputStream.bufferedReader().readText()).getJSONArray("codes")
+        return (0 until arr.length()).map { arr.getString(it) }
     }
 
     companion object {

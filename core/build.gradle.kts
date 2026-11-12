@@ -17,6 +17,11 @@ android {
         buildConfigField("String", "LICENSE_PUBLIC_KEY", "\"${prop("licensePublicKey")}\"")
         buildConfigField("String", "LICENSE_URL", "\"$licenseUrl\"")
         buildConfigField("String", "REMOTE_SERVER", "\"${prop("remoteServer").trimEnd('/')}\"")
+        buildConfigField("String", "UPDATE_URL", "\"${prop("updateUrl").ifEmpty { if (giteeRepo.isEmpty()) "" else "https://gitee.com/$giteeRepo/raw/master/apk/update.json" }}\"")
+        buildConfigField("String", "OPERATOR_NAME", "\"${prop("operatorName")}\"")
+        buildConfigField("String", "SUPPORT_CONTACT", "\"${prop("supportContact")}\"")
+        buildConfigField("int", "VERSION_CODE", prop("appVersionCode"))
+        buildConfigField("String", "VERSION_NAME", "\"${prop("appVersionName")}\"")
         buildConfigField("String", "LICENSE_BUY_URL", "\"${prop("licenseBuyUrl")}\"")
     }
     buildFeatures {

@@ -219,6 +219,10 @@ adb shell settings put secure accessibility_enabled 1
 
 本地签发：`python3 tools/license.py issue ABCD-EFGH-JK --days 365`，查看：`python3 tools/license.py show ABCD-EFGH-JK`。
 
+**试用和激活码**：新电视可以免费试用 7 天（每台一次）；也可以在管理后台批量生成激活码，家长在电视上输入兑换，适合淘宝、社群等先卖码的渠道。
+
+**管理后台**：`https://你的域名/admin`，看电视数、活跃、会员、订单和收入，按本机编号查电视、人工加会员天数、生成激活码。见 [`server/README.md`](server/README.md)。
+
 ## 手机远程管理（第一个会员功能）
 
 家长不在电视旁边也能管：用微信扫电视上的二维码绑定，之后在手机网页上给孩子加时、让孩子现在答题、暂停或恢复答题，并看到今日答对答错。不用装 App、不用注册账号；把页面转发给家人，就能一起管理。
@@ -233,6 +237,21 @@ adb shell settings put secure accessibility_enabled 1
 - 只上传答题状态，不上传孩子在看什么
 
 需要部署一个小后端，见 [`server/README.md`](server/README.md)；部署后把地址填到 `gradle.properties` 的 `remoteServer`。留空则应用里不显示这个功能。
+
+## 自动升级
+
+应用是侧载安装的，没有应用市场帮忙推送新版本，所以自带升级：电视每天检查一次升级清单，有新版本时在「电视管家 → 应用更新」提示家长，一键下载安装三个应用。
+
+- 安全：下载后核对 SHA-256，安装前核对 APK 签名和当前应用一致；系统本身也拒绝签名不同的覆盖安装
+- 普通模式下系统会逐个询问是否安装；设备所有者模式下静默完成
+- 发版：把 `gradle.properties` 的 `appVersionCode` 加 1，然后 GitHub → Actions →「发布新版本」。没有配置正式签名时拒绝发版
+
+## 隐私政策和用户协议
+
+- 文本在 [`docs/privacy.md`](docs/privacy.md)、[`docs/terms.md`](docs/terms.md)，同时内置在应用里（电视管家 → 关于与帮助）
+- 首次设置家长密码后征求同意；**没同意之前，会员、手机远程管理、自动升级等会上传信息的功能都不工作**，本机功能照常可用，可随时撤回
+- 运营者名称和客服联系方式在 `gradle.properties` 的 `operatorName`、`supportContact` 里填写
+- 这两份文本是按产品实际行为起草的，**不是法律意见**。其中的退款规则、数据删除时限等是对用户的承诺，上线前请自己确认，最好请律师看一遍
 
 ## 开发
 

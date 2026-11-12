@@ -165,10 +165,10 @@ class ManagerActivity : TvActivity() {
         val act = this@ManagerActivity
         val owner = Owner.isOwner(act)
 
-        if (License.enabled || Remote.enabled) {
+        if (License.enabled || Remote.configured) {
             header("家长服务")
-            if (Remote.enabled) action("remote", "手机远程管理", "▶", sub = "用手机给孩子加时、暂停答题、查看今日答题") {
-                startActivity(Intent(act, RemoteActivity::class.java))
+            if (Remote.configured) action("remote", "手机远程管理", "▶", sub = "用手机给孩子加时、暂停答题、查看今日答题") {
+                Legal.ensure(act) { startActivity(Intent(act, RemoteActivity::class.java)) }
             }
             if (License.enabled) {
                 val state = when (License.check(act)) {
@@ -176,11 +176,17 @@ class ManagerActivity : TvActivity() {
                     is License.Check.Expired -> "已过期 ▶"
                     else -> "未开通 ▶"
                 }
-                action("member", "家长会员", state, sub = "手机远程管理、学习周报、教材同步题库") {
-                    startActivity(Intent(act, MemberActivity::class.java))
+                action("member", "家长会员", state, sub = "手机远程管理，更多功能陆续上线") {
+                    Legal.ensure(act) { startActivity(Intent(act, MemberActivity::class.java)) }
                 }
             }
         }
+
+        header("关于")
+        if (Update.configured) action("update", "应用更新", if (Update.available()) "有新版本 ${Update.latestName()} ▶" else "▶") {
+            Legal.ensure(act) { startActivity(Intent(act, UpdateActivity::class.java)) }
+        }
+        action("about", "关于与帮助", "▶", sub = "联系客服、隐私政策、用户协议") { startActivity(Intent(act, AboutActivity::class.java)) }
 
         header("适配")
         val prof = DeviceProfile.match(act, Device.info(act))

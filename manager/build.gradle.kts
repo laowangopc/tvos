@@ -11,8 +11,8 @@ android {
     namespace = "com.jianzhuomian.manager"
     defaultConfig {
         applicationId = "com.jianzhuomian.manager"
-        versionCode = 3
-        versionName = "2.1.0"
+        versionCode = (findProperty("appVersionCode") as String).toInt()
+        versionName = findProperty("appVersionName") as String
         buildConfigField("String", "PROFILES_URL", "\"$profilesUrl\"")
     }
     buildFeatures {

@@ -179,7 +179,11 @@ class HomeActivity : TvActivity() {
                 Ui.confirm(this, "欢迎使用简桌面",
                     "请家长先设置一个 4 位密码。\n\n进入家长模式、修改设置、卸载应用都需要它；桌面、每日一练、电视管家共用同一个密码。",
                     "现在设置") {
-                    Pin.create(this) { Family.enterParentMode(); render() }
+                    Pin.create(this) {
+                        Family.enterParentMode(); render()
+                        // 带联网功能的版本：顺便征求隐私政策和用户协议的同意（不同意也能用本机功能）
+                        if (Remote.configured || License.enabled || Update.configured) Legal.ensure(this) {}
+                    }
                 }
             }
         }

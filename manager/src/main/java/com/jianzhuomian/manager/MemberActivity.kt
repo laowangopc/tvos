@@ -38,6 +38,8 @@ class MemberActivity : TvActivity() {
     private var plans: List<Plan>? = null   // null = 还不知道服务器支不支持在线付款
     private var order: Order? = null
     private var ordering = false
+    private var trialDays = 0
+    private var codesOk = false
 
     private var staticQr: Bitmap? = null
     private var staticPollStart = 0L
@@ -112,6 +114,8 @@ class MemberActivity : TvActivity() {
             }
             handler.post {
                 if (isFinishing) return@post
+                trialDays = if (r.ok) r.json!!.optInt("trial_days") else 0
+                codesOk = r.ok && r.json!!.optBoolean("codes")
                 // 服务器不通或没开通支付：退回人工开通，下次进页面再试
                 plans = if (r.ok) list else emptyList()
                 if (!r.ok) handler.postDelayed({ plans = null }, 30_000)
@@ -156,6 +160,28 @@ class MemberActivity : TvActivity() {
         } else if (j.optBoolean("expired")) {
             order = null
             ui.render()
+        }
+    }
+
+    /** 试用和激活码：服务器直接返回证书 */
+    private fun claim(key: String, what: String, call: () -> Remote.Result) {
+        if (ordering) return
+        ordering = true
+        ui.render(key)
+        io.execute {
+            val r = call()
+            handler.post {
+                ordering = false
+                if (isFinishing) return@post
+                if (r.ok && License.accept(this, r.json!!.optString("license"))) {
+                    trialDays = 0
+                    Toast.makeText(this, "$what 成功，已增加 ${r.json!!.optInt("days")} 天会员", Toast.LENGTH_LONG).show()
+                    ui.render("state")
+                } else {
+                    Toast.makeText(this, r.message ?: "连不上服务器，请检查电视的网络", Toast.LENGTH_LONG).show()
+                    ui.render(key)
+                }
+            }
         }
     }
 
@@ -215,6 +241,12 @@ class MemberActivity : TvActivity() {
             License.Check.None -> action("state", "未开通", "免费版", sub = "桌面、每日一练、电视管家的基础功能永久免费") {}
         }
 
+        if (order == null && trialDays > 0) {
+            header("免费试用")
+            action("trial", "免费试用 $trialDays 天", if (ordering) "…" else "领取 ▶",
+                sub = "每台电视一次，不用付款，到期不会自动扣费") { claim("trial", "领取") { Remote.trial(act) } }
+        }
+
         val title = if (c is License.Check.Valid) "续费" else "开通会员"
         val o = order
         val ps = plans
@@ -254,17 +286,23 @@ class MemberActivity : TvActivity() {
             }
         }
 
-        header("会员权益")
-        val has = { f: String -> (c as? License.Check.Valid)?.info?.features?.contains(f) == true }
-        for ((f, label) in listOf(
-            License.Feature.REMOTE to "手机远程管理：加时、暂停、查看今日答题",
-            License.Feature.REPORT to "学习周报：每周推送到家长微信",
-            License.Feature.TEXTBOOK to "教材同步题库：按年级和教材版本出题",
-            License.Feature.MULTI_CHILD to "多个孩子分别设置",
-        )) {
-            val ready = f == License.Feature.REMOTE && Remote.enabled
-            info((if (has(f)) "✓ " else "· ") + label + if (ready) "" else "（即将上线）")
+        if (order == null && codesOk) {
+            header("激活码")
+            action("redeem", "输入激活码", if (ordering) "…" else "▶", sub = "12 位字母和数字，大小写和横线都可以不管") {
+                Ui.input(act, "输入激活码", "", "如 ABCD-EFGH-JKLM") { code ->
+                    if (code.isNotBlank()) claim("redeem", "激活") { Remote.redeem(act, code) }
+                }
+            }
         }
+
+        header("会员权益")
+        // 只列已经做好、现在就能用的权益；没做完的功能不在这里承诺
+        val member = c is License.Check.Valid
+        if (Remote.configured) {
+            info((if (member) "✓ " else "· ") + "手机远程管理：不在家也能给孩子加时、让孩子现在答题、暂停或恢复答题")
+            info((if (member) "✓ " else "· ") + "守护提醒：孩子在电视上关掉守护时，手机上会看到提醒")
+        }
+        info("· 桌面、每日一练、电视管家的基础功能永久免费，不需要会员")
         if (order == null) info("本机编号：${License.pretty(code)}")
     }
 }
