@@ -8,9 +8,9 @@ val giteeRepo = (findProperty("questionsGiteeRepo") as String?)?.trim().orEmpty(
 val questionsUrl = if (giteeRepo.isEmpty()) "" else "https://gitee.com/$giteeRepo/raw/master/index.json"
 
 android {
-    namespace = "com.tvos.quiz"
+    namespace = "com.jianzhuomian.quiz"
     defaultConfig {
-        applicationId = "com.tvos.quiz"
+        applicationId = "com.jianzhuomian.quiz"
         versionCode = 3
         versionName = "2.1.0"
         buildConfigField("String", "QUESTIONS_URL", "\"$questionsUrl\"")

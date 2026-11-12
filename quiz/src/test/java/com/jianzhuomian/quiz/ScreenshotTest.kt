@@ -1,0 +1,129 @@
+package com.jianzhuomian.quiz
+
+import android.app.Activity
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.view.View
+import org.junit.Assume.assumeTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import android.os.Looper
+import java.io.File
+import java.io.FileOutputStream
+
+/** 仅在 -Pscreenshots 时运行：把各界面渲染成 PNG，便于在没有电视/模拟器时检查布局。 */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [33], qualifiers = "w960dp-h540dp-land-xhdpi")
+class ScreenshotTest {
+
+    @Before
+    fun setUp() {
+        assumeTrue(System.getProperty("screenshots") == "1")
+        Prefs.init(RuntimeEnvironment.getApplication())
+        com.jianzhuomian.core.Family.init(RuntimeEnvironment.getApplication())
+        com.jianzhuomian.core.Family.put(com.jianzhuomian.core.Family.PIN, "1234")
+        com.jianzhuomian.core.Family.enterKidMode()
+        // 电视遥控器是非触摸模式，这样焦点高亮才会显示
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
+    }
+
+    private fun snap(a: Activity, name: String) {
+        shadowOf(Looper.getMainLooper()).idle()
+        val v: View = a.window.decorView
+        val w = v.width.takeIf { it > 0 } ?: 1920
+        val h = v.height.takeIf { it > 0 } ?: 1080
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        v.draw(Canvas(bmp))
+        val dir = File(System.getProperty("screenshotDir")!!).apply { mkdirs() }
+        FileOutputStream(File(dir, "$name.png")).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    @Test
+    fun hub() {
+        Prefs.enabled = true
+        Prefs.unlockFor(23)
+        val a = Robolectric.buildActivity(HubActivity::class.java).setup().get()
+        snap(a, "1-hub")
+    }
+
+    @Test
+    fun quiz() {
+        Prefs.lockNow()
+        Prefs.grade = 3
+        Prefs.questionsPerUnlock = 3
+        val a = Robolectric.buildActivity(QuizActivity::class.java).setup().get()
+        snap(a, "2-quiz")
+        // 选一个错误答案，看看解析界面
+        val opts = a.javaClass.getDeclaredField("options").apply { isAccessible = true }.get(a) as List<*>
+        val q = a.javaClass.getDeclaredField("q").apply { isAccessible = true }.get(a) as Question
+        val wrong = opts.indexOfFirst { it != q.answer }
+        a.javaClass.getDeclaredMethod("choose", Int::class.java).apply { isAccessible = true }.invoke(a, wrong)
+        snap(a, "3-quiz-wrong")
+    }
+
+    @Test
+    fun quizHigh() {
+        Prefs.lockNow()
+        Prefs.grade = 9
+        val a = Robolectric.buildActivity(QuizActivity::class.java).setup().get()
+        snap(a, "4-quiz-grade9")
+    }
+
+    @Test
+    fun done() {
+        Prefs.lockNow()
+        val a = Robolectric.buildActivity(QuizActivity::class.java).setup().get()
+        a.javaClass.getDeclaredMethod("showDone").apply { isAccessible = true }.invoke(a)
+        shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(2))
+        snap(a, "5-done")
+    }
+
+    @Test
+    fun pinDialog() {
+        Prefs.lockNow()
+        val a = Robolectric.buildActivity(QuizActivity::class.java).setup().get()
+        a.javaClass.getDeclaredMethod("parentMenu").apply { isAccessible = true }.invoke(a)
+        shadowOf(Looper.getMainLooper()).idle()
+        val d = org.robolectric.shadows.ShadowDialog.getLatestDialog()
+        val v = d.window!!.decorView
+        val bmp = Bitmap.createBitmap(v.width.coerceAtLeast(1), v.height.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+        Canvas(bmp).apply { drawColor(0xFF0E1621.toInt()) }.also { v.draw(it) }
+        val dir = File(System.getProperty("screenshotDir")!!).apply { mkdirs() }
+        FileOutputStream(File(dir, "7-pin.png")).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    @Test
+    fun settingsOnline() {
+        Prefs.syncCount = 52
+        Prefs.syncOk = true
+        Prefs.syncUpdatedAt = System.currentTimeMillis()
+        val a = Robolectric.buildActivity(
+            SettingsActivity::class.java,
+            Intent(RuntimeEnvironment.getApplication(), SettingsActivity::class.java)
+                .putExtra(SettingsActivity.EXTRA_VERIFIED, true)
+        ).setup().get()
+        shadowOf(Looper.getMainLooper()).idle()
+        a.window.decorView.findViewWithTag<android.view.View>("sync_now").requestFocus()
+        shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(1))
+        snap(a, "8-settings-online")
+    }
+
+    @Test
+    fun settings() {
+        val a = Robolectric.buildActivity(
+            SettingsActivity::class.java,
+            Intent(RuntimeEnvironment.getApplication(), SettingsActivity::class.java)
+                .putExtra(SettingsActivity.EXTRA_VERIFIED, true)
+        ).setup().get()
+        snap(a, "6-settings")
+    }
+}

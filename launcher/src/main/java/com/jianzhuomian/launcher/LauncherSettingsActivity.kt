@@ -1,0 +1,221 @@
+package com.jianzhuomian.launcher
+
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.Bundle
+import android.os.Environment
+import android.provider.Settings
+import android.widget.Toast
+import com.jianzhuomian.core.*
+import java.io.File
+
+/** 桌面设置：外观、小组件、分组、孩子模式。需要家长模式。 */
+class LauncherSettingsActivity : TvActivity() {
+
+    private lateinit var ui: SettingsList
+    private var apps: List<AppEntry> = emptyList()
+
+    companion object {
+        private const val REQ_PICK = 1
+        private const val REQ_PERM = 2
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        Layout.init(this)
+        apps = Apps.launchable(this)
+        ui = SettingsList(this, "桌面设置", "◀ ▶ 调整数值\nOK 切换 · 返回键退出") { build() }
+        setContentView(ui.view)
+        ui.render(null)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (!Family.isParentMode()) {
+            // 家长模式到期了：需要重新验证
+            Pin.verify(this, onCancel = { finish() }) { Family.enterParentMode(); ui.render() }
+        }
+    }
+
+    private fun toast(s: String) = Toast.makeText(this, s, Toast.LENGTH_SHORT).show()
+
+    private fun SettingsList.build() {
+        val act = this@LauncherSettingsActivity
+
+        header("外观")
+        choice("theme", "主题配色", Themes.all, { it.name }, { Themes.current() },
+            sub = "桌面、答题、管家同时生效") {
+            Family.put(Family.THEME, it.id)
+            recreate()
+        }
+        choice("wallpaper", "壁纸", Wallpaper.CHOICES, Wallpaper::name, { Layout.wallpaper },
+            sub = if (Layout.wallpaper == "flow") "颜色会随焦点应用缓慢流动；如果觉得卡，可以换成静态的极光" else null) {
+            Layout.wallpaper = it
+            if (it == "bing" && Wallpaper.bingNeedsUpdate()) Thread { Wallpaper.fetchBing(act) }.start()
+            render("wallpaper")
+        }
+        if (Layout.wallpaper == "custom") {
+            val has = Wallpaper.customFile(act).exists()
+            action("pick", "选择壁纸图片", if (has) "已设置 ▶" else "未设置 ▶", sub = "从 U 盘或下载目录选一张图片") { pickImage() }
+        }
+        if (Wallpaper.isImage(Layout.wallpaper)) {
+            choice("dim", "壁纸暗化", listOf(0, 15, 25, 35, 45, 55, 65), { "$it%" }, { Layout.dim },
+                sub = "让文字在图片上更清楚") { Layout.dim = it }
+        }
+        choice("clock", "时钟样式", listOf("big", "small", "none"),
+            { mapOf("big" to "大号", "small" to "小号", "none" to "不显示")[it]!! }, { Layout.clockStyle }) { Layout.clockStyle = it }
+        choice("layout", "应用排列", listOf("rows", "grid"),
+            { if (it == "rows") "分组横排" else "网格" }, { Layout.layoutMode }) { Layout.layoutMode = it }
+
+        header("小组件")
+        toggle("w_weather", "天气", { Layout.showWeather }, sub = "需要联网") { Layout.showWeather = it }
+        if (Layout.showWeather) {
+            choice("city", "所在城市", Weather.CITIES.map { it.first }, { it }, { Layout.city }) { Layout.city = it }
+        }
+        toggle("w_study", "每日一练（剩余时间、今日答题）", { Layout.showStudy }) { Layout.showStudy = it }
+        toggle("w_schedule", "今日安排", { Layout.showSchedule }) { Layout.showSchedule = it }
+        if (Layout.showSchedule) {
+            action("schedule", "编辑今日安排", "${Layout.schedule.size} 项 ▶", sub = "每天重复，比如 19:30 洗澡") { editSchedule() }
+        }
+
+        header("分组")
+        for (g in Layout.groups) {
+            val n = g.apps.size
+            action("group:${g.id}", g.name, "$n 个应用 ▶") { groupMenu(g) }
+        }
+        action("group_add", "新建分组", "＋") {
+            Ui.input(act, "新建分组", "", "比如：动画片") { if (it.isNotEmpty()) { Layout.addGroup(it); render("group_add") } }
+        }
+
+        header("孩子模式")
+        choice("timeout", "家长模式自动结束", listOf(10, 30, 60, 120, 0),
+            { if (it == 0) "不自动结束" else "$it 分钟后" }, { Family.getInt(Family.PARENT_TIMEOUT, 30) }) {
+            Family.put(Family.PARENT_TIMEOUT, it.toString())
+        }
+        toggle("screen_off", "关屏后回到孩子模式", { Family.getBool(Family.SCREEN_OFF_KID, true) }) {
+            Family.put(Family.SCREEN_OFF_KID, it)
+        }
+        action("pin", "修改家长密码", "▶") { Pin.create(act) {} }
+        info("下面勾选的应用，孩子模式下会显示在桌面上：")
+        for (a in apps) {
+            toggle("kid:${a.pkg}", Layout.label(a), { a.pkg in Family.kidApps() }, a.icon,
+                onText = "孩子可用", offText = "仅家长") {
+                Family.setKidApp(a.pkg, it)
+            }
+        }
+
+        val hidden = apps.filter { it.pkg in Layout.hidden }
+        if (hidden.isNotEmpty()) {
+            header("隐藏的应用")
+            for (a in hidden) action("hid:${a.pkg}", Layout.label(a), "恢复显示", a.icon) {
+                Layout.setHidden(a.pkg, false); render()
+            }
+        }
+
+        header("系统")
+        val isDefault = Apps.defaultHome(act) == packageName
+        action("home", "设为默认桌面", if (isDefault) "已是默认" else "去设置 ▶") { setDefaultHome() }
+        val guardOn = Device.guardAccessibilityOn(act)
+        toggle("guard_home", "被顶替时自动切回简桌面", { Layout.guardHome },
+            sub = if (guardOn) "无障碍守护已开启" else "需先开启无障碍守护（电视管家 → 设备检测）") { Layout.guardHome = it }
+        if (Peers.installed(act, Peers.MANAGER)) action("manager", "打开电视管家", "▶", sub = "卸载应用、隐藏预装应用、安装新应用") {
+            Peers.openManager(act)
+        }
+        action("sys", "打开系统设置", "▶") {
+            try { startActivity(Intent(Settings.ACTION_SETTINGS)) } catch (_: Exception) { toast("无法打开系统设置") }
+        }
+    }
+
+    private fun groupMenu(g: Group) {
+        val items = mutableListOf("重命名", "上移", "下移")
+        if (g.id != Layout.OTHER) items += "删除分组（应用移到「其他」）"
+        Ui.choose(this, g.name, items) { w ->
+            when (w) {
+                0 -> Ui.input(this, "重命名分组", g.name) { if (it.isNotEmpty()) { Layout.renameGroup(g.id, it); ui.render("group:${g.id}") } }
+                1 -> { Layout.moveGroup(g.id, -1); ui.render("group:${g.id}") }
+                2 -> { Layout.moveGroup(g.id, 1); ui.render("group:${g.id}") }
+                3 -> { Layout.deleteGroup(g.id); ui.render("group_add") }
+            }
+        }
+    }
+
+    private fun editSchedule() {
+        val items = Layout.schedule.map { "${it.time}  ${it.text}（删除）" } + "＋ 添加一项"
+        Ui.choose(this, "今日安排", items) { w ->
+            if (w < Layout.schedule.size) {
+                Layout.removeSchedule(w); ui.render("schedule")
+            } else {
+                Ui.input(this, "时间（如 19:30）", "") { t ->
+                    val m = Regex("""^(\d{1,2})[:：](\d{2})$""").find(t)
+                    if (m == null) toast("时间格式应为 19:30") else {
+                        val time = "%02d:%s".format(m.groupValues[1].toInt().coerceIn(0, 23), m.groupValues[2])
+                        Ui.input(this, "$time 要做什么？", "") { x ->
+                            if (x.isNotEmpty()) { Layout.addSchedule(time, x); ui.render("schedule") }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun setDefaultHome() {
+        try {
+            startActivity(Intent(Settings.ACTION_HOME_SETTINGS)); return
+        } catch (_: Exception) {
+        }
+        Ui.info(
+            this, "设为默认桌面",
+            "方法一：按遥控器主页键，选「${getString(R.string.app_name)}」并选「始终」。\n\n" +
+                "方法二（电脑 adb）：\nadb shell cmd package set-home-activity $packageName/.HomeActivity\n\n" +
+                "方法三：在电视管家里开启「设备所有者模式」后，可以一键锁定默认桌面。"
+        )
+    }
+
+    // ---- 自定义壁纸
+
+    private fun pickImage() {
+        val i = Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE)
+        if (i.resolveActivity(packageManager) != null) {
+            try {
+                startActivityForResult(i, REQ_PICK); return
+            } catch (_: Exception) {
+            }
+        }
+        // 很多电视没有文件选择器：退而求其次，读取下载目录里的 wallpaper.jpg
+        if (Build.VERSION.SDK_INT >= 23 &&
+            checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED
+        ) {
+            requestPermissions(arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE), REQ_PERM)
+        } else loadFromDownloads()
+    }
+
+    private fun loadFromDownloads() {
+        val dl = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+        val f = listOf("wallpaper.jpg", "wallpaper.png", "wallpaper.jpeg").map { File(dl, it) }.firstOrNull { it.exists() }
+        if (f != null && Wallpaper.saveCustom(this, f)) {
+            toast("已使用 ${f.name}"); ui.render("pick")
+        } else Ui.info(
+            this, "没有找到图片",
+            "这台电视没有图片选择器。请把图片命名为 wallpaper.jpg，放到电视的「Download（下载）」目录，再点一次这里。\n\n" +
+                "用 adb 也可以：adb push 图片.jpg /sdcard/Download/wallpaper.jpg"
+        )
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        val uri = data?.data
+        if (requestCode == REQ_PICK && resultCode == RESULT_OK && uri != null) {
+            if (Wallpaper.saveCustom(this, uri)) toast("壁纸已更换") else toast("读取图片失败")
+            ui.render("pick")
+        }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQ_PERM) loadFromDownloads()
+    }
+}

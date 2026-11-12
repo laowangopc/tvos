@@ -1,1 +1,1 @@
--keep class com.tvos.core.FamilyProvider
+-keep class com.jianzhuomian.core.FamilyProvider

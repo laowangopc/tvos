@@ -9,7 +9,7 @@ val giteeRepo = prop("questionsGiteeRepo")
 val licenseUrl = prop("licenseUrl").ifEmpty { if (giteeRepo.isEmpty()) "" else "https://gitee.com/$giteeRepo/raw/master/licenses/" }
 
 android {
-    namespace = "com.tvos.core"
+    namespace = "com.jianzhuomian.core"
     compileSdk = 34
     defaultConfig {
         minSdk = 21

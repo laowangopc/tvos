@@ -4,9 +4,9 @@ plugins {
 }
 
 android {
-    namespace = "com.tvos.launcher"
+    namespace = "com.jianzhuomian.launcher"
     defaultConfig {
-        applicationId = "com.tvos.launcher"
+        applicationId = "com.jianzhuomian.launcher"
         versionCode = 2
         versionName = "2.0.0"
     }

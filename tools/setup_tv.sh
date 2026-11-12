@@ -11,7 +11,7 @@ cd "$(dirname "$0")/.."
 APK_DIR="${APK_DIR:-.}"
 IP="${1:-}"
 
-L=com.tvos.launcher; Q=com.tvos.quiz; M=com.tvos.manager
+L=com.jianzhuomian.launcher; Q=com.jianzhuomian.quiz; M=com.jianzhuomian.manager
 GUARD="$L/$L.GuardAccessibilityService"
 
 say() { printf '\n\033[1m%s\033[0m\n' "$*"; }

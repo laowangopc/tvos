@@ -9,16 +9,16 @@
       "steps": {
         "home": [
           "方法一（推荐）：开启下面的「无障碍守护」后，检测到回原厂桌面会自动切回简桌面，无需设为系统默认。",
-          "方法二（电脑 adb）：adb shell cmd package set-home-activity com.tvos.launcher/.HomeActivity ；部分型号无效属正常。",
+          "方法二（电脑 adb）：adb shell cmd package set-home-activity com.jianzhuomian.launcher/.HomeActivity ；部分型号无效属正常。",
           "方法三（设备所有者模式）：在电视管家里开启后可强制锁定默认桌面。"
         ],
         "overlay": [
           "设置路径常被隐藏，建议用 adb 一次性开启：",
-          "adb shell appops set com.tvos.quiz SYSTEM_ALERT_WINDOW allow"
+          "adb shell appops set com.jianzhuomian.quiz SYSTEM_ALERT_WINDOW allow"
         ],
         "accessibility": [
           "酷开系统多数没有无障碍入口，用 adb 开启（只需一次）：",
-          "adb shell settings put secure enabled_accessibility_services com.tvos.launcher/com.tvos.launcher.GuardAccessibilityService",
+          "adb shell settings put secure enabled_accessibility_services com.jianzhuomian.launcher/com.jianzhuomian.launcher.GuardAccessibilityService",
           "adb shell settings put secure accessibility_enabled 1"
         ],
         "whitelist": [
@@ -42,14 +42,14 @@
         ],
         "home": [
           "方法一（推荐）：开启「无障碍守护」，自动切回简桌面。",
-          "方法二（adb）：adb shell cmd package set-home-activity com.tvos.launcher/.HomeActivity"
+          "方法二（adb）：adb shell cmd package set-home-activity com.jianzhuomian.launcher/.HomeActivity"
         ],
         "overlay": [
-          "adb shell appops set com.tvos.quiz SYSTEM_ALERT_WINDOW allow"
+          "adb shell appops set com.jianzhuomian.quiz SYSTEM_ALERT_WINDOW allow"
         ],
         "accessibility": [
           "设置 → 系统 → 无障碍 里若有「简桌面/守护」则直接开启；没有就用 adb：",
-          "adb shell settings put secure enabled_accessibility_services com.tvos.launcher/com.tvos.launcher.GuardAccessibilityService",
+          "adb shell settings put secure enabled_accessibility_services com.jianzhuomian.launcher/com.jianzhuomian.launcher.GuardAccessibilityService",
           "adb shell settings put secure accessibility_enabled 1"
         ],
         "whitelist": [
@@ -72,10 +72,10 @@
         "home": [
           "小米电视多数无法更换系统默认桌面，依赖「无障碍守护」自动切回简桌面。"
         ],
-        "overlay": ["adb shell appops set com.tvos.quiz SYSTEM_ALERT_WINDOW allow"],
+        "overlay": ["adb shell appops set com.jianzhuomian.quiz SYSTEM_ALERT_WINDOW allow"],
         "accessibility": [
           "设置 → 通用设置 → 辅助功能/无障碍 里开启；没有入口则用 adb：",
-          "adb shell settings put secure enabled_accessibility_services com.tvos.launcher/com.tvos.launcher.GuardAccessibilityService",
+          "adb shell settings put secure enabled_accessibility_services com.jianzhuomian.launcher/com.jianzhuomian.launcher.GuardAccessibilityService",
           "adb shell settings put secure accessibility_enabled 1"
         ],
         "whitelist": ["设置 → 应用管理 → 自启动管理，允许三个应用。"]
@@ -88,7 +88,7 @@
       "notes": "多数基于原生 Android TV，相对开放，一般可直接设为默认桌面。",
       "steps": {
         "home": ["按主页键，选择「简桌面」并选「始终」。"],
-        "overlay": ["adb shell appops set com.tvos.quiz SYSTEM_ALERT_WINDOW allow"],
+        "overlay": ["adb shell appops set com.jianzhuomian.quiz SYSTEM_ALERT_WINDOW allow"],
         "whitelist": ["设置 → 应用 → 自启动，允许三个应用。"]
       },
       "known_issues": []
@@ -98,8 +98,8 @@
       "match": "google|sony|nvidia|dangbei|当贝|amlogic|rockchip|aosp",
       "notes": "最开放，基本可直接设为默认桌面，权限齐全。",
       "steps": {
-        "home": ["按主页键，选择「简桌面」并选「始终」；或 adb：adb shell cmd package set-home-activity com.tvos.launcher/.HomeActivity"],
-        "overlay": ["adb shell appops set com.tvos.quiz SYSTEM_ALERT_WINDOW allow"]
+        "home": ["按主页键，选择「简桌面」并选「始终」；或 adb：adb shell cmd package set-home-activity com.jianzhuomian.launcher/.HomeActivity"],
+        "overlay": ["adb shell appops set com.jianzhuomian.quiz SYSTEM_ALERT_WINDOW allow"]
       },
       "known_issues": []
     },
@@ -109,13 +109,13 @@
       "steps": {
         "home": [
           "方法一：按遥控器主页键，若弹出选择框，选「简桌面」并选「始终」。",
-          "方法二（电脑 adb）：adb shell cmd package set-home-activity com.tvos.launcher/.HomeActivity",
+          "方法二（电脑 adb）：adb shell cmd package set-home-activity com.jianzhuomian.launcher/.HomeActivity",
           "方法三：开启「无障碍守护」，自动切回简桌面。"
         ],
-        "overlay": ["adb shell appops set com.tvos.quiz SYSTEM_ALERT_WINDOW allow"],
+        "overlay": ["adb shell appops set com.jianzhuomian.quiz SYSTEM_ALERT_WINDOW allow"],
         "accessibility": [
           "设置里找「无障碍 / 辅助功能」开启「守护」；没有入口则用 adb：",
-          "adb shell settings put secure enabled_accessibility_services com.tvos.launcher/com.tvos.launcher.GuardAccessibilityService",
+          "adb shell settings put secure enabled_accessibility_services com.jianzhuomian.launcher/com.jianzhuomian.launcher.GuardAccessibilityService",
           "adb shell settings put secure accessibility_enabled 1"
         ],
         "whitelist": ["在电视的 应用 / 电源 / 内存清理 设置里，把三个应用加入自启动或后台白名单。"]

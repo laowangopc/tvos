@@ -8,9 +8,9 @@ val giteeRepo = (findProperty("questionsGiteeRepo") as String?)?.trim().orEmpty(
 val profilesUrl = if (giteeRepo.isEmpty()) "" else "https://gitee.com/$giteeRepo/raw/master/device-profiles.json"
 
 android {
-    namespace = "com.tvos.manager"
+    namespace = "com.jianzhuomian.manager"
     defaultConfig {
-        applicationId = "com.tvos.manager"
+        applicationId = "com.jianzhuomian.manager"
         versionCode = 3
         versionName = "2.1.0"
         buildConfigField("String", "PROFILES_URL", "\"$profilesUrl\"")

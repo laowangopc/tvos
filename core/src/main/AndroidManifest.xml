@@ -4,16 +4,16 @@
     <!-- 桌面 / 答题 / 管家之间共享家长密码、孩子模式、主题等数据。
          signature 级别：只有同一个签名的应用才能读写。 -->
     <permission
-        android:name="com.tvos.permission.FAMILY"
+        android:name="com.jianzhuomian.permission.FAMILY"
         android:label="家庭桌面数据共享"
         android:protectionLevel="signature" />
-    <uses-permission android:name="com.tvos.permission.FAMILY" />
+    <uses-permission android:name="com.jianzhuomian.permission.FAMILY" />
 
     <application>
         <provider
-            android:name="com.tvos.core.FamilyProvider"
+            android:name="com.jianzhuomian.core.FamilyProvider"
             android:authorities="${applicationId}.family"
             android:exported="true"
-            android:permission="com.tvos.permission.FAMILY" />
+            android:permission="com.jianzhuomian.permission.FAMILY" />
     </application>
 </manifest>

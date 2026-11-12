@@ -3,9 +3,9 @@ chcp 65001 >nul
 REM 简桌面 · 一键配置（Windows）
 REM 用法：把三个 APK 和本文件放同一目录，双击运行；或在命令行执行  setup_tv.bat 电视IP
 setlocal enabledelayedexpansion
-set L=com.tvos.launcher
-set Q=com.tvos.quiz
-set M=com.tvos.manager
+set L=com.jianzhuomian.launcher
+set Q=com.jianzhuomian.quiz
+set M=com.jianzhuomian.manager
 set GUARD=%L%/%L%.GuardAccessibilityService
 
 where adb >nul 2>nul || (echo 没有找到 adb，请先安装 Android Platform Tools 并加入 PATH。& pause & exit /b 1)

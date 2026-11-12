@@ -4,9 +4,9 @@
 
 | 应用 | 包名 | 作用 |
 |---|---|---|
-| **简桌面** | `com.tvos.launcher` | 替换电视原来的桌面：主题、壁纸、分组、小组件、孩子/家长双模式 |
-| **每日一练** | `com.tvos.quiz` | 内置应用：定时弹出 K12 题目，答对才能继续看电视 |
-| **电视管家** | `com.tvos.manager` | 管理所有应用：卸载（包括桌面和内置应用）、隐藏预装应用、通过当贝市场等安装新应用 |
+| **简桌面** | `com.jianzhuomian.launcher` | 替换电视原来的桌面：主题、壁纸、分组、小组件、孩子/家长双模式 |
+| **每日一练** | `com.jianzhuomian.quiz` | 内置应用：定时弹出 K12 题目，答对才能继续看电视 |
+| **电视管家** | `com.jianzhuomian.manager` | 管理所有应用：卸载（包括桌面和内置应用）、隐藏预装应用、通过当贝市场等安装新应用 |
 
 三个应用共用一个**家长密码**、同一套**主题配色**、同一个**孩子/家长模式**。任何一个被卸载，其它两个照样能用。
 
@@ -77,7 +77,7 @@
 2. 电脑执行：
    ```bash
    adb connect 电视IP
-   adb shell dpm set-device-owner com.tvos.manager/.AdminReceiver
+   adb shell dpm set-device-owner com.jianzhuomian.manager/.AdminReceiver
    ```
 3. 看到 `Success` 后打开电视管家，会显示「已开启」
 
@@ -103,16 +103,16 @@ adb install -r quiz-release.apk
 adb install -r manager-release.apk
 
 # 设为默认桌面（也可以按遥控器主页键，选「简桌面」→「始终」）
-adb shell cmd package set-home-activity com.tvos.launcher/.HomeActivity
+adb shell cmd package set-home-activity com.jianzhuomian.launcher/.HomeActivity
 # 允许每日一练在其它应用上层弹题
-adb shell appops set com.tvos.quiz SYSTEM_ALERT_WINDOW allow
+adb shell appops set com.jianzhuomian.quiz SYSTEM_ALERT_WINDOW allow
 # 开启守护：原厂桌面顶替时自动切回，并减少后台清理
-adb shell settings put secure enabled_accessibility_services com.tvos.launcher/com.tvos.launcher.GuardAccessibilityService
+adb shell settings put secure enabled_accessibility_services com.jianzhuomian.launcher/com.jianzhuomian.launcher.GuardAccessibilityService
 adb shell settings put secure accessibility_enabled 1
 ```
 
 - 三个 APK 可以只装需要的几个，例如只装桌面和管家。
-- 如果装过旧版「答题桌面」（`com.tvos.quizlauncher`），请先卸载它：`adb uninstall com.tvos.quizlauncher`
+- 如果装过旧版「答题桌面」（`com.jianzhuomian.quizlauncher`），请先卸载它：`adb uninstall com.jianzhuomian.quizlauncher`
 - APK 的获取方式：GitHub 的 **Actions → Build APKs** 里下载，或者自己编译（见下文）
 
 第一次使用：
@@ -249,7 +249,7 @@ keystore/   三个应用共用的签名（必须相同，见下文）
 - 截图：`./gradlew testDebugUnitTest -Pscreenshots`，在没有电视的情况下把界面渲染到 `<模块>/build/screenshots/`
 - Kotlin，不依赖 AndroidX；唯一的第三方库是电视管家里生成二维码用的 ZXing core。minSdk 21（Android 5.0），targetSdk 28（侧载）
 
-**跨应用数据同步**：三个应用各存一份家庭数据（家长密码、孩子/家长模式、孩子可用的应用、主题），每次修改通过 `FamilyProvider` 推送给其它已安装的应用，按修改时间合并。只有签名相同的应用能读写（`signature` 级别权限 `com.tvos.permission.FAMILY`）。
+**跨应用数据同步**：三个应用各存一份家庭数据（家长密码、孩子/家长模式、孩子可用的应用、主题），每次修改通过 `FamilyProvider` 推送给其它已安装的应用，按修改时间合并。只有签名相同的应用能读写（`signature` 级别权限 `com.jianzhuomian.permission.FAMILY`）。
 
 **关于签名**（三个应用必须同一个签名，否则互相读不到家长密码等数据）：
 
