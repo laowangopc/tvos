@@ -34,6 +34,7 @@
   .card { background: var(--card); border-radius: 18px; box-shadow: var(--shadow); padding: 18px; margin-bottom: 14px; }
   .banner { background: var(--ok-soft); color: var(--ok); border-radius: 14px; padding: 12px 14px; font-size: 14px; margin-bottom: 14px; }
   .banner b { display: block; font-size: 15px; margin-bottom: 2px; }
+  .banner.warn { background: var(--bad-soft); color: var(--bad); }
   .state { display: flex; gap: 14px; align-items: center; }
   .dot { width: 44px; height: 44px; border-radius: 14px; flex: none; display: grid; place-items: center; background: var(--accent-soft); }
   .dot i { width: 14px; height: 14px; border-radius: 50%; background: var(--accent); display: block; }
@@ -98,6 +99,11 @@
       <div class="stat"><small>今日答错</small><strong id="wrong">0</strong></div>
     </div>
   </section>
+
+  <div class="banner warn" id="guardNote" hidden>
+    <b>守护被关闭了</b>
+    <span id="guardText"></span>
+  </div>
 
   <div class="section">遥控</div>
   <section class="card">
@@ -187,6 +193,13 @@
     $("dot").className = "dot " + tone;
     $("correct").textContent = s.today_correct ?? 0;
     $("wrong").textContent = s.today_wrong ?? 0;
+
+    // 守护状态：孩子可能在系统设置里把它关了
+    const off = [];
+    if (s.guard_on === false) off.push("无障碍守护");
+    if (s.home_default === false) off.push("默认桌面");
+    $("guardNote").hidden = !(d.online && off.length);
+    $("guardText").textContent = `电视上的「${off.join("」和「")}」现在是关闭的，定时答题可能不会弹出。请在电视「电视管家 → 设备检测」里重新开启。`;
 
     $("memberNote").hidden = d.member;
     document.querySelectorAll("button[data-cmd]").forEach((b) => (b.disabled = !d.member || busy));

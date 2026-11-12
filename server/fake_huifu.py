@@ -136,12 +136,16 @@ DEMO_PLANS = [{"id": "month", "name": "月卡", "days": 31, "price": 100, "plan"
               {"id": "year", "name": "年卡", "days": 365, "price": 1000, "plan": "family"}]
 
 
+DEMO_ADMIN_TOKEN = "demo-admin-token-not-for-production"
+
+
 def start_demo(port: int = 0, db: str = ":memory:"):
     """启动 模拟汇付 + 我们的服务（通知地址指向本机）"""
     fake = FakeHuifu()
     issuer = pay.Issuer(ec.generate_private_key(ec.SECP256R1()).private_bytes(
         PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()))
-    srv = app.build_server(port, db, "http://placeholder", issuer.public_b64(), None, issuer, pay.load_plans(json.dumps(DEMO_PLANS)))
+    srv = app.build_server(port, db, "http://placeholder", issuer.public_b64(), None, issuer, pay.load_plans(json.dumps(DEMO_PLANS)),
+                           trial_days=7, admin_token=DEMO_ADMIN_TOKEN)
     url = f"http://127.0.0.1:{srv.server_address[1]}"
     srv.service.public_url = url
     srv.service.pay = fake.gateway(url)

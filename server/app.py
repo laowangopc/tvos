@@ -16,6 +16,7 @@
 """
 import base64
 import hashlib
+import hmac
 import json
 import os
 import re
@@ -56,6 +57,8 @@ REMOTE_FEATURE = "remote"
 PLAN_FEATURES = {"family": ["remote", "report", "textbook", "multi_child"], "basic": ["textbook"]}
 ORDER_TTL = 600          # 收款码 10 分钟有效
 ORDER_RE = re.compile(r"^TV[0-9A-Za-z]{10,30}$")
+CODE_RE = re.compile(r"^[A-HJ-NP-Z2-9]{12}$")
+REDEEM_TRIES = 10        # 每台电视每小时最多试 10 次激活码（防止猜码）
 
 
 def now() -> int:
@@ -151,6 +154,19 @@ CREATE TABLE IF NOT EXISTS orders (
   req_date TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS orders_device ON orders(device, created);
+CREATE TABLE IF NOT EXISTS trials (
+  device TEXT PRIMARY KEY,
+  at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS codes (
+  code TEXT PRIMARY KEY,
+  plan TEXT NOT NULL,
+  days INTEGER NOT NULL,
+  batch TEXT NOT NULL DEFAULT '',
+  created INTEGER NOT NULL,
+  used_by TEXT NOT NULL DEFAULT '',
+  used_at INTEGER NOT NULL DEFAULT 0
+);
 CREATE TABLE IF NOT EXISTS licenses (
   device TEXT PRIMARY KEY,
   token TEXT NOT NULL,
@@ -196,7 +212,7 @@ def clean_status(s) -> dict:
     if not isinstance(s, dict):
         return {}
     out = {}
-    for k in ("enabled", "locked", "paused", "parent_mode"):
+    for k in ("enabled", "locked", "paused", "parent_mode", "guard_on", "home_default", "overlay_on"):
         if isinstance(s.get(k), bool):
             out[k] = s[k]
     for k, lo, hi in (("free_left", -1, 7 * 86400), ("pause_left", 0, 7 * 86400), ("need", 0, 50),
@@ -208,13 +224,18 @@ def clean_status(s) -> dict:
 
 
 class Service:
-    def __init__(self, store: Store, licenses: Licenses, public_url: str, pay=None, issuer=None, plans=None):
+    def __init__(self, store: Store, licenses: Licenses, public_url: str, pay=None, issuer=None, plans=None,
+                 trial_days: int = 0, admin_token: str = ""):
         self.s = store
         self.lic = licenses
         self.public_url = public_url.rstrip("/")
         self.pay = pay          # pay.HuifuPay；没配置汇付商户时为 None
         self.issuer = issuer    # pay.Issuer；没配置签发私钥时为 None
         self.plans = plans or []
+        self.trial_days = trial_days if issuer else 0
+        self.admin_token = admin_token if len(admin_token) >= 16 else ""  # 太短的口令不安全，视为没配置
+        self._redeem_tries = {}
+        self._admin_fails = []
 
     @property
     def pay_enabled(self) -> bool:
@@ -273,10 +294,69 @@ class Service:
     # ---- 付款
 
     def tv_plans(self, body: dict) -> dict:
-        self._device(body, register=True)
+        dev = self._device(body, register=True)
+        extra = {"trial_days": self.trial_days if self._trial_ok(dev) else 0, "codes": bool(self.issuer)}
         if not self.pay_enabled:
-            return {"pay": False, "plans": []}
-        return {"pay": True, "plans": [{k: p[k] for k in ("id", "name", "days", "price")} for p in self.plans]}
+            return {"pay": False, "plans": [], **extra}
+        return {"pay": True, "plans": [{k: p[k] for k in ("id", "name", "days", "price")} for p in self.plans], **extra}
+
+    # ---- 试用和激活码
+
+    def _trial_ok(self, dev) -> bool:
+        """每台电视只能试用一次，而且只给从没开通过的"""
+        if not self.trial_days or dev["member_exp"] > 0:
+            return False
+        code = dev["code"]
+        return (self.s.one("SELECT 1 FROM trials WHERE device=?", code) is None
+                and self.s.one("SELECT 1 FROM licenses WHERE device=?", code) is None)
+
+    def tv_trial(self, body: dict) -> dict:
+        dev = self._device(body, register=True)
+        self._note_license(dev, body.get("license"))
+        dev = self.s.one("SELECT * FROM devices WHERE code=?", dev["code"])
+        if not self._trial_ok(dev):
+            raise ApiError(409, "trial_used", "这台电视已经试用过了")
+        with self.s.lock:
+            cur = self.s.db.execute("INSERT OR IGNORE INTO trials(device, at) VALUES(?,?)", (dev["code"], now()))
+            if cur.rowcount == 0:
+                raise ApiError(409, "trial_used", "这台电视已经试用过了")
+            token = self._grant(dev["code"], "family", self.trial_days)
+        return {"license": token, "days": self.trial_days}
+
+    def tv_redeem(self, body: dict) -> dict:
+        dev = self._device(body, register=True)
+        if not self.issuer:
+            raise ApiError(503, "codes_disabled", "暂时不能使用激活码，请联系客服")
+        t = now()
+        tries = [x for x in self._redeem_tries.get(dev["code"], []) if x > t - 3600]
+        if len(tries) >= REDEEM_TRIES:
+            raise ApiError(429, "too_fast", "尝试次数太多，请一小时后再试")
+        self._redeem_tries[dev["code"]] = tries + [t]
+        code = re.sub(r"[\s-]", "", str(body.get("code", ""))).upper()
+        if not CODE_RE.match(code):
+            raise ApiError(400, "bad_code", "激活码格式不对，应为 12 位字母和数字")
+        self._note_license(dev, body.get("license"))  # 在现有到期日上累加
+        with self.s.lock:
+            cur = self.s.db.execute("UPDATE codes SET used_by=?, used_at=? WHERE code=? AND used_by=''", (dev["code"], t, code))
+            if cur.rowcount == 0:
+                raise ApiError(404, "code_invalid", "激活码不对，或者已经被用过了")
+            c = self.s.db.execute("SELECT plan, days FROM codes WHERE code=?", (code,)).fetchone()
+            token = self._grant(dev["code"], c["plan"], c["days"])
+        self._redeem_tries.pop(dev["code"], None)
+        return {"license": token, "days": c["days"]}
+
+    def _grant(self, device: str, kind: str, days: int) -> str:
+        """给一台电视加 days 天会员，在现有到期日上累加。必须在持有 self.s.lock 时调用"""
+        db = self.s.db
+        features = PLAN_FEATURES.get(kind, PLAN_FEATURES["family"])
+        dev = db.execute("SELECT member_exp FROM devices WHERE code=?", (device,)).fetchone()
+        cur = db.execute("SELECT exp FROM licenses WHERE device=?", (device,)).fetchone()
+        start = max(cur["exp"] if cur else 0, (dev["member_exp"] if dev else 0) * 1000)
+        token, exp = self.issuer.issue(device, kind, features, start, days)
+        db.execute("INSERT INTO licenses(device, token, exp) VALUES(?,?,?) "
+                   "ON CONFLICT(device) DO UPDATE SET token=excluded.token, exp=excluded.exp", (device, token, exp))
+        db.execute("UPDATE devices SET features=?, member_exp=? WHERE code=?", (json.dumps(features), exp // 1000, device))
+        return token
 
     def tv_order(self, body: dict) -> dict:
         dev = self._device(body, register=True)
@@ -342,16 +422,8 @@ class Service:
                 db.execute("UPDATE orders SET state='mismatch', transaction_id=? WHERE id=?", (transaction_id, oid))
                 raise ApiError(400, "amount_mismatch", "金额不对")
             plan = next((p for p in self.plans if p["id"] == o["plan"]), None)
-            kind = plan["plan"] if plan else "family"
-            features = PLAN_FEATURES.get(kind, PLAN_FEATURES["family"])
-            dev = db.execute("SELECT member_exp FROM devices WHERE code=?", (o["device"],)).fetchone()
-            cur = db.execute("SELECT exp FROM licenses WHERE device=?", (o["device"],)).fetchone()
-            start = max(cur["exp"] if cur else 0, (dev["member_exp"] if dev else 0) * 1000)
-            token, exp = self.issuer.issue(o["device"], kind, features, start, o["days"])
-            db.execute("INSERT INTO licenses(device, token, exp) VALUES(?,?,?) "
-                       "ON CONFLICT(device) DO UPDATE SET token=excluded.token, exp=excluded.exp", (o["device"], token, exp))
+            self._grant(o["device"], plan["plan"] if plan else "family", o["days"])
             db.execute("UPDATE orders SET state='paid', paid_at=?, transaction_id=? WHERE id=?", (now(), transaction_id, oid))
-            db.execute("UPDATE devices SET features=?, member_exp=? WHERE code=?", (json.dumps(features), exp // 1000, o["device"]))
 
     def pay_notify(self, raw: bytes) -> str:
         """处理汇付的异步通知，返回要应答的字符串。同一条通知可能来多次"""
@@ -481,10 +553,101 @@ class Service:
         return {}
 
 
+    # ---- 管理后台（需要 ADMIN_TOKEN）
+
+    def admin_check(self, header: str):
+        t = now()
+        self._admin_fails = [x for x in self._admin_fails if x > t - 600]
+        if not self.admin_token:
+            raise ApiError(404, "not_found", "没有这个地址")
+        if len(self._admin_fails) >= 20:
+            raise ApiError(429, "too_fast", "口令错误次数太多，请 10 分钟后再试")
+        given = header[7:] if header.startswith("Bearer ") else ""
+        if not hmac.compare_digest(given.encode(), self.admin_token.encode()):
+            self._admin_fails.append(t)
+            raise ApiError(401, "unauthorized", "口令不对")
+
+    def admin_summary(self) -> dict:
+        t = now()
+        n = lambda sql, *a: self.s.one(sql, *a)[0] or 0
+        return {
+            "devices": n("SELECT COUNT(*) FROM devices"),
+            "active_1d": n("SELECT COUNT(*) FROM devices WHERE last_seen>=?", t - 86400),
+            "active_7d": n("SELECT COUNT(*) FROM devices WHERE last_seen>=?", t - 7 * 86400),
+            "new_7d": n("SELECT COUNT(*) FROM devices WHERE created>=?", t - 7 * 86400),
+            "members": n("SELECT COUNT(*) FROM devices WHERE member_exp>?", t),
+            "bound": n("SELECT COUNT(DISTINCT device) FROM parents"),
+            "guard_off": n("SELECT COUNT(*) FROM devices WHERE last_seen>=? AND status LIKE '%\"guard_on\": false%'", t - 86400),
+            "trials": n("SELECT COUNT(*) FROM trials"),
+            "orders_30d": n("SELECT COUNT(*) FROM orders WHERE created>=?", t - 30 * 86400),
+            "paid_30d": n("SELECT COUNT(*) FROM orders WHERE state='paid' AND paid_at>=?", t - 30 * 86400),
+            "revenue_30d": n("SELECT SUM(amount) FROM orders WHERE state='paid' AND paid_at>=?", t - 30 * 86400),
+            "revenue_total": n("SELECT SUM(amount) FROM orders WHERE state='paid'"),
+            "codes": n("SELECT COUNT(*) FROM codes"),
+            "codes_used": n("SELECT COUNT(*) FROM codes WHERE used_by<>''"),
+            "pay_enabled": self.pay_enabled,
+        }
+
+    def admin_orders(self) -> dict:
+        t = now()
+        rows = self.s.q("SELECT id, device, plan, amount, state, created, paid_at FROM orders ORDER BY created DESC LIMIT 50")
+        return {"orders": [{**dict(r), "ago": t - r["created"]} for r in rows]}
+
+    def admin_device(self, body: dict) -> dict:
+        code = re.sub(r"[\s-]", "", str(body.get("device", ""))).upper()
+        d = self.s.one("SELECT * FROM devices WHERE code=?", code) if DEVICE_RE.match(code) else None
+        if d is None:
+            raise ApiError(404, "unknown_device", "没有这台电视（它还没连过服务器）")
+        t = now()
+        return {
+            "device": code, "created_ago": t - d["created"], "last_seen_ago": (t - d["last_seen"]) if d["last_seen"] else None,
+            "member_exp": d["member_exp"], "member": d["member_exp"] > t, "features": json.loads(d["features"]),
+            "status": json.loads(d["status"]),
+            "parents": self.s.one("SELECT COUNT(*) n FROM parents WHERE device=?", code)["n"],
+            "trial_used": self.s.one("SELECT 1 FROM trials WHERE device=?", code) is not None,
+            "orders": [dict(r) for r in self.s.q("SELECT id, plan, amount, state, created FROM orders WHERE device=? "
+                                                 "ORDER BY created DESC LIMIT 10", code)],
+        }
+
+    def admin_grant(self, body: dict) -> dict:
+        """人工加会员天数：补偿、换电视、线下收款等"""
+        if not self.issuer:
+            raise ApiError(503, "no_issuer", "服务器没有配置签发私钥")
+        code = re.sub(r"[\s-]", "", str(body.get("device", ""))).upper()
+        days, kind = body.get("days"), str(body.get("plan", "family"))
+        if not DEVICE_RE.match(code) or not isinstance(days, int) or isinstance(days, bool) or not 1 <= days <= 3660 \
+                or kind not in PLAN_FEATURES:
+            raise ApiError(400, "bad_request", "本机编号、天数（1～3660）或套餐不对")
+        with self.s.lock:
+            if self.s.db.execute("SELECT 1 FROM devices WHERE code=?", (code,)).fetchone() is None:
+                raise ApiError(404, "unknown_device", "没有这台电视（它还没连过服务器）")
+            self._grant(code, kind, days)
+        return self.admin_device({"device": code})
+
+    def admin_codes(self, body: dict) -> dict:
+        """批量生成激活码（给淘宝、社群、送礼等渠道用）"""
+        if not self.issuer:
+            raise ApiError(503, "no_issuer", "服务器没有配置签发私钥")
+        count, days, kind = body.get("count"), body.get("days"), str(body.get("plan", "family"))
+        batch = str(body.get("batch", ""))[:40]
+        ok = lambda v, lo, hi: isinstance(v, int) and not isinstance(v, bool) and lo <= v <= hi
+        if not ok(count, 1, 500) or not ok(days, 1, 3660) or kind not in PLAN_FEATURES:
+            raise ApiError(400, "bad_request", "数量（1～500）、天数（1～3660）或套餐不对")
+        t, out = now(), []
+        with self.s.lock:
+            while len(out) < count:
+                c = "".join(secrets.choice(ALPHABET) for _ in range(12))
+                if self.s.db.execute("INSERT OR IGNORE INTO codes(code, plan, days, batch, created) VALUES(?,?,?,?,?)",
+                                     (c, kind, days, batch, t)).rowcount:
+                    out.append("-".join(c[i:i + 4] for i in range(0, 12, 4)))
+        return {"codes": out, "days": days, "plan": kind, "batch": batch}
+
+
 # ---------------------------------------------------------------- HTTP
 
 def make_handler(svc: Service):
     parent_html = (STATIC / "parent.html").read_bytes()
+    admin_html = (STATIC / "admin.html").read_bytes()
     error_html = (STATIC / "expired.html").read_bytes()
 
     class Handler(BaseHTTPRequestHandler):
@@ -543,8 +706,21 @@ def make_handler(svc: Service):
                 if len(parts) >= 3 and parts[:2] == ["api", "tv"] and method == "POST":
                     fn = {"sync": svc.tv_sync, "pair": svc.tv_pair, "pair_status": svc.tv_pair_status,
                           "unbind_all": svc.tv_unbind_all, "plans": svc.tv_plans, "order": svc.tv_order,
-                          "order_status": svc.tv_order_status}.get(parts[2])
+                          "order_status": svc.tv_order_status, "trial": svc.tv_trial, "redeem": svc.tv_redeem}.get(parts[2])
                     if fn and len(parts) == 3:
+                        return self._json(200, fn(self._body()))
+                if method == "GET" and path == "/admin" and svc.admin_token:
+                    return self._send(200, admin_html, "text/html; charset=utf-8",
+                                      {"Content-Security-Policy": "default-src 'self'; style-src 'self' 'unsafe-inline'; "
+                                                                  "script-src 'self' 'unsafe-inline'"})
+                if len(parts) == 3 and parts[:2] == ["api", "admin"]:
+                    svc.admin_check(self.headers.get("Authorization", ""))
+                    if method == "GET" and parts[2] == "summary":
+                        return self._json(200, svc.admin_summary())
+                    if method == "GET" and parts[2] == "orders":
+                        return self._json(200, svc.admin_orders())
+                    fn = {"device": svc.admin_device, "grant": svc.admin_grant, "codes": svc.admin_codes}.get(parts[2])
+                    if method == "POST" and fn:
                         return self._json(200, fn(self._body()))
                 if method == "POST" and path == "/api/pay/huifu/notify":
                     n = int(self.headers.get("Content-Length") or 0)
@@ -585,10 +761,11 @@ def make_handler(svc: Service):
     return Handler
 
 
-def build_server(port: int, db: str, public_url: str, license_key: str, pay=None, issuer=None, plans=None) -> ThreadingHTTPServer:
+def build_server(port: int, db: str, public_url: str, license_key: str, pay=None, issuer=None, plans=None,
+                 trial_days: int = 0, admin_token: str = "") -> ThreadingHTTPServer:
     store = Store(db)
     store.cleanup()
-    svc = Service(store, Licenses(license_key), public_url, pay, issuer, plans)
+    svc = Service(store, Licenses(license_key), public_url, pay, issuer, plans, trial_days, admin_token)
     srv = ThreadingHTTPServer(("0.0.0.0", port), make_handler(svc))
     srv.daemon_threads = True
     srv.service = svc
@@ -617,10 +794,15 @@ def main():
         plans = paylib.load_plans(os.environ.get("PLANS", ""))
         if pay and not (issuer and plans):
             sys.exit("配置了汇付支付，还需要 LICENSE_PRIVATE_KEY（签发证书用）和 PLANS（套餐和价格）")
-    srv = build_server(port, db, public_url, key, pay, issuer, plans)
+    admin_token = os.environ.get("ADMIN_TOKEN", "").strip()
+    if admin_token and len(admin_token) < 16:
+        sys.exit("ADMIN_TOKEN 太短了，至少 16 个字符（建议用 python3 -c 'import secrets;print(secrets.token_urlsafe(24))' 生成）")
+    srv = build_server(port, db, public_url, key, pay, issuer, plans,
+                       int(os.environ.get("TRIAL_DAYS", "7") or 0), admin_token)
     print(f"tvos server on :{srv.server_address[1]}  public={public_url}  "
           f"会员校验={'开启' if key else '关闭（所有人可远程操作）'}  "
-          f"在线付款={'开启' if srv.service.pay_enabled else '关闭'}", flush=True)
+          f"在线付款={'开启' if srv.service.pay_enabled else '关闭'}  "
+          f"试用={srv.service.trial_days}天  管理后台={'开启 /admin' if srv.service.admin_token else '关闭'}", flush=True)
 
     def janitor():
         while True:

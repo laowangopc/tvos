@@ -167,9 +167,90 @@ class PayTest(unittest.TestCase):
         self.assertEqual(200, codes[0])
         self.assertEqual(429, codes[-1])
 
+    # ---- 试用、激活码、管理后台
+
+    def admin(self, path, body=None, token=None):
+        h = {"Authorization": "Bearer " + (fake_huifu.DEMO_ADMIN_TOKEN if token is None else token), "Content-Type": "application/json"}
+        return self.req("POST" if body is not None else "GET", f"/api/admin/{path}", body, headers=h,
+                        raw=json.dumps(body).encode() if body is not None else None)
+
+    def test_trial_once_per_device(self):
+        self.assertEqual(7, self.tv("plans")[1]["trial_days"])
+        s, r = self.tv("trial")
+        self.assertEqual(200, s)
+        self.assertAlmostEqual(time.time() * 1000 + 7 * 86400_000, self.exp_of(r["license"]), delta=60_000)
+        self.assertEqual(409, self.tv("trial")[0])          # 只能试一次
+        self.assertEqual(0, self.tv("plans")[1]["trial_days"])
+        # 试用期内付款：在试用到期日后面累加，不浪费剩下的试用天数
+        o = self.order("month"); self.fake.pay(o["order"])
+        t = self.tv("order_status", order=o["order"])[1]["license"]
+        self.assertAlmostEqual(self.exp_of(r["license"]) + 31 * 86400_000, self.exp_of(t), delta=60_000)
+
+    def test_no_trial_for_existing_members(self):
+        manual, _ = self.issuer.issue(DEVICE, "family", ["remote"], 0, 100)
+        self.tv("sync", license=manual)
+        self.assertEqual(0, self.tv("plans")[1]["trial_days"])
+        self.assertEqual(409, self.tv("trial")[0])
+
+    def test_activation_codes(self):
+        s, r = self.admin("codes", {"count": 3, "days": 365, "batch": "测试"})
+        self.assertEqual(200, s)
+        codes = r["codes"]
+        self.assertEqual(3, len(set(codes)))
+        self.assertRegex(codes[0], r"^[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$")
+
+        s, r = self.tv("redeem", code=codes[0].lower().replace("-", " "))  # 大小写、空格、横线都容错
+        self.assertEqual(200, s, r)
+        self.assertAlmostEqual(time.time() * 1000 + 365 * 86400_000, self.exp_of(r["license"]), delta=60_000)
+        self.assertEqual(404, self.tv("redeem", code=codes[0])[0])     # 用过的不能再用
+        # 别的电视也用不了已用过的码；没用过的可以
+        other = hashlib.sha256(b"tv-2").hexdigest()
+        self.assertEqual(404, self.tv("redeem", device="ZZZZZZZZZZ", secret=other, code=codes[0])[0])
+        self.assertEqual(200, self.tv("redeem", device="ZZZZZZZZZZ", secret=other, code=codes[1])[0])
+        self.assertEqual(400, self.tv("redeem", code="123")[0])
+        # 猜码：每小时最多 10 次
+        statuses = [self.tv("redeem", code="AAAAAAAAAAAA")[0] for _ in range(12)]
+        self.assertIn(404, statuses)
+        self.assertEqual(429, statuses[-1])
+        self.assertEqual(429, self.tv("redeem", code=codes[2])[0])     # 被限制期间，对的码也要等
+
+    def test_admin_requires_token(self):
+        self.assertEqual(401, self.admin("summary", token="wrong-token-wrong-token")[0])
+        self.assertEqual(401, self.admin("summary", token="")[0])
+        self.assertEqual(401, self.admin("codes", {"count": 1, "days": 1}, token="x")[0])
+        self.assertEqual(200, self.admin("summary")[0])
+        for _ in range(20):
+            self.admin("summary", token="guess")
+        self.assertEqual(429, self.admin("summary")[0])   # 连续猜错：连正确口令也暂时锁定
+        # 没配置口令的服务器：后台不存在
+        srv = app.build_server(0, ":memory:", "http://x", "")
+        with self.assertRaises(app.ApiError) as cm:
+            srv.service.admin_check("Bearer anything")
+        self.assertEqual(404, cm.exception.status)
+        srv.server_close(); srv.service.s.db.close()
+
+    def test_admin_summary_grant_and_lookup(self):
+        self.tv("sync", status={"guard_on": False, "home_default": True, "today_correct": 5})
+        o = self.order("year"); self.fake.pay(o["order"])
+        self.order("month")
+        s, sm = self.admin("summary")
+        self.assertEqual((1, 1, 1, 2, 1, 1000, 1), (sm["devices"], sm["active_1d"], sm["members"], sm["orders_30d"],
+                                                     sm["paid_30d"], sm["revenue_30d"], sm["guard_off"]))
+        self.assertEqual(2, len(self.admin("orders")[1]["orders"]))
+        s, d = self.admin("device", {"device": "abcd-efgh-jk"})
+        self.assertTrue(d["member"]); self.assertFalse(d["status"]["guard_on"])
+        before = d["member_exp"]
+        s, d = self.admin("grant", {"device": DEVICE, "days": 30})
+        self.assertEqual(200, s)
+        self.assertAlmostEqual(before + 30 * 86400, d["member_exp"], delta=5)
+        self.assertEqual(404, self.admin("grant", {"device": "ZZZZZZZZZZ", "days": 30})[0])
+        self.assertEqual(400, self.admin("grant", {"device": DEVICE, "days": 99999})[0])
+        self.assertEqual(400, self.admin("codes", {"count": 100000, "days": 1})[0])
+
     def test_pay_disabled_without_merchant(self):
         srv = app.build_server(0, ":memory:", "http://x", "")
-        self.assertEqual({"pay": False, "plans": []}, srv.service.tv_plans({"device": DEVICE, "secret": SECRET}))
+        self.assertEqual({"pay": False, "plans": [], "trial_days": 0, "codes": False},
+                         srv.service.tv_plans({"device": DEVICE, "secret": SECRET}))
         with self.assertRaises(app.ApiError):
             srv.service.tv_order({"device": DEVICE, "secret": SECRET, "plan": "year"})
         srv.server_close(); srv.service.s.db.close()
