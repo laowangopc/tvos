@@ -195,9 +195,12 @@ class Issuer:
         return base64.b64encode(der).decode()
 
     def issue(self, device: str, plan: str, features: list, start_ms: int, days: int) -> tuple[str, int]:
+        return self.issue_until(device, plan, features, max(start_ms, int(time.time() * 1000)) + days * DAY_MS)
+
+    def issue_until(self, device: str, plan: str, features: list, exp: int) -> tuple[str, int]:
+        """签发到指定时间为止的证书（扣减天数、撤销会员时用：签发时间更新，电视会用它替换旧证书）"""
         b = lambda x: base64.urlsafe_b64encode(x).rstrip(b"=").decode()
         now = int(time.time() * 1000)
-        exp = max(start_ms, now) + days * DAY_MS
         payload = {"v": 1, "device": device, "plan": plan, "features": features, "iat": now, "exp": exp}
         head = "TVOS1." + b(json.dumps(payload, separators=(",", ":"), ensure_ascii=False).encode())
         return f"{head}.{b(self.key.sign(head.encode(), ec.ECDSA(hashes.SHA256())))}", exp

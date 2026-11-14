@@ -47,8 +47,8 @@ class LicenseTest {
 
     private fun b64(b: ByteArray) = Base64.encodeToString(b, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
 
-    private fun issue(device: String, iat: Long, exp: Long, features: List<String> = listOf("remote")): String {
-        val payload = JSONObject().put("v", 1).put("device", device).put("plan", "family")
+    private fun issue(device: String, iat: Long, exp: Long, features: List<String> = listOf("remote"), plan: String = "family"): String {
+        val payload = JSONObject().put("v", 1).put("device", device).put("plan", plan)
             .put("features", JSONArray(features)).put("iat", iat).put("exp", exp)
         val head = "TVOS1." + b64(payload.toString().toByteArray())
         val sig = Signature.getInstance("SHA256withECDSA").run { initSign(keys.private); update(head.toByteArray()); sign() }
@@ -123,5 +123,29 @@ class LicenseTest {
         Family.put(License.KEY_TOKEN, issue(dev, now, now + 30 * 86400_000L))
         Family.put("license_seen", "0")
         assertTrue(License.check(app) is License.Check.Valid)
+    }
+
+    @Test
+    fun refundAndRevokeReplaceLongerCertificate() {
+        val code = License.deviceCode(app)
+        val now = System.currentTimeMillis()
+        Family.put(License.KEY_TOKEN, "")
+        assertTrue(License.accept(app, issue(code, now - 60_000, now + 365 * 86400_000L)))
+        assertTrue(License.isMember(app))
+        // 退款扣减：签发时间更新、到期更早的证书也要替换旧证书
+        assertTrue(License.accept(app, issue(code, now, now + 30 * 86400_000L)))
+        assertEquals(now + 30 * 86400_000L, (License.check(app) as License.Check.Valid).info.expiresAt)
+        // 全部撤销：没有权益的证书，马上不是会员
+        assertTrue(License.accept(app, issue(code, now + 1000, now + 3600_000L, emptyList(), plan = "revoked")))
+        assertFalse(License.isMember(app))
+        assertFalse(License.has(app, "remote"))
+        // 已经过期的撤销证书也接受（电视离线很久才取到）
+        Family.put(License.KEY_TOKEN, "")
+        assertTrue(License.accept(app, issue(code, now - 60_000, now + 365 * 86400_000L)))
+        assertTrue(License.accept(app, issue(code, now, now - 1000, emptyList(), plan = "revoked")))
+        assertFalse(License.isMember(app))
+        // 更早签发的旧证书不能把会员"带回来"
+        assertFalse(License.accept(app, issue(code, now - 120_000, now + 365 * 86400_000L)))
+        assertFalse(License.isMember(app))
     }
 }

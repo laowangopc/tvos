@@ -53,7 +53,12 @@ object License {
         val expiresAt: Long,
     ) {
         fun active(now: Long) = now < expiresAt
+        /** 退款等原因被撤销（服务器签发的"没有权益"的证书） */
+        val revoked get() = plan == "revoked"
     }
+
+    /** 现在是不是有效会员（被撤销的不算） */
+    fun isMember(ctx: Context): Boolean = (check(ctx) as? Check.Valid)?.info?.revoked == false
 
     sealed class Check {
         data class Valid(val info: Info) : Check()
@@ -182,18 +187,25 @@ object License {
     }
 
     /**
-     * 接受一张新证书：必须有效、属于本机，并且比现有的更新（防止旧证书覆盖续费后的新证书）。
+     * 接受一张新证书：必须属于本机、签名有效，并且签发时间比现有的新（续费、扣减、撤销都会重新签发）。
      * 返回是否已保存。
      */
     fun accept(ctx: Context, token: String): Boolean {
         val c = verify(token, publicKey(), deviceCode(ctx), System.currentTimeMillis())
-        val info = (c as? Check.Valid)?.info ?: return false
+        // 已过期的证书也接受：退款撤销时服务器会签一张更新、但很快到期的证书，用它替换掉原来的长期证书
+        val info = when (c) {
+            is Check.Valid -> c.info
+            is Check.Expired -> c.info
+            else -> return false
+        }
         val cur = when (val old = check(ctx)) {
             is Check.Valid -> old.info
             is Check.Expired -> old.info
             else -> null
         }
-        if (cur != null && cur.expiresAt >= info.expiresAt && cur.issuedAt >= info.issuedAt) return false
+        // 只认签发时间更新的证书：服务器每次续费、扣减、撤销都会重新签发，最新签发的就是准的。
+        // 不能按"到期更晚"来判断，否则退款撤销后，电视里留着的旧长期证书会把会员"带回来"
+        if (cur != null && cur.issuedAt >= info.issuedAt) return false
         Family.put(KEY_TOKEN, token.trim())
         return true
     }

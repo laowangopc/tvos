@@ -21,6 +21,7 @@
   th { color:var(--dim); font-weight:500; border-top:0; } td.num { font-variant-numeric:tabular-nums; }
   input,select,button { font:inherit; padding:8px 10px; border-radius:8px; border:1px solid var(--line); background:var(--bg); color:var(--text); }
   button { background:var(--accent); color:#fff; border:0; cursor:pointer; } button:disabled { opacity:.5; }
+  button.warn { background:#d9822b; } button.danger { background:#d64545; } button.small { padding:4px 10px; font-size:13px; }
   .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:10px; }
   .ok { color:var(--ok); } .bad { color:var(--bad); } .dim { color:var(--dim); }
   pre { background:var(--bg); padding:10px; border-radius:8px; white-space:pre-wrap; word-break:break-all; margin:8px 0 0; font-size:13px; }
@@ -48,7 +49,10 @@
         <input id="days" type="number" min="1" max="3660" value="30" style="width:90px">
         <span class="dim">天</span>
         <button id="grant">加会员天数</button>
+        <button id="reduce" class="warn">扣减天数</button>
+        <button id="revoke" class="danger">撤销全部会员</button>
       </div>
+      <p class="dim">退款请在下面「最近订单」里点「退款」（会扣掉那笔订单的天数）；钱要另外在汇付后台退给用户。</p>
       <pre id="devOut" hidden></pre>
     </section>
 
@@ -63,7 +67,7 @@
       <pre id="codesOut" hidden></pre>
     </section>
 
-    <section class="card"><h2>最近订单</h2><table><thead><tr><th>订单号</th><th>电视</th><th>套餐</th><th>金额</th><th>状态</th><th>时间</th></tr></thead><tbody id="orders"></tbody></table></section>
+    <section class="card"><h2>最近订单</h2><table><thead><tr><th>订单号</th><th>电视</th><th>套餐</th><th>金额</th><th>状态</th><th>时间</th><th></th></tr></thead><tbody id="orders"></tbody></table></section>
   </div>
 </main>
 <script>
@@ -107,8 +111,20 @@
     for (const x of o.orders) {
       const tr = document.createElement("tr");
       cell(tr, x.id); cell(tr, pretty(x.device)); cell(tr, x.plan); cell(tr, yuan(x.amount), "num");
-      cell(tr, { paid: "已付款", pending: "未付款", mismatch: "金额不符" }[x.state] || x.state, x.state === "paid" ? "ok" : x.state === "mismatch" ? "bad" : "dim");
+      cell(tr, { paid: "已付款", pending: "未付款", mismatch: "金额不符", refunded: "已退款" }[x.state] || x.state, x.state === "paid" ? "ok" : x.state === "mismatch" ? "bad" : "dim");
       cell(tr, ago(x.ago), "dim");
+      const td = document.createElement("td");
+      if (x.state === "paid") {
+        const b = document.createElement("button");
+        b.textContent = "退款"; b.className = "small warn";
+        act(b, async () => {
+          if (!confirm(`订单 ${x.id}（${yuan(x.amount)}）退款：\n会扣掉这笔订单买的会员天数，电视联网后自动生效。\n\n钱不会自动退，请另外在汇付后台给用户退款。确定吗？`)) return;
+          showDevice(await api("refund", { order: x.id }));
+          load();
+        });
+        td.appendChild(b);
+      }
+      tr.appendChild(td);
       $("orders").appendChild(tr);
     }
   }
@@ -142,6 +158,17 @@
     const days = parseInt($("days").value, 10);
     if (!confirm(`给 ${$("dev").value} 加 ${days} 天会员？`)) return;
     showDevice(await api("grant", { device: $("dev").value, days }));
+    load();
+  });
+  act($("reduce"), async () => {
+    const days = parseInt($("days").value, 10);
+    if (!confirm(`给 ${$("dev").value} 扣减 ${days} 天会员？\n扣完不足 1 小时的，等于撤销全部会员。`)) return;
+    showDevice(await api("reduce", { device: $("dev").value, days }));
+    load();
+  });
+  act($("revoke"), async () => {
+    if (!confirm(`撤销 ${$("dev").value} 的全部会员？\n手机远程管理、学习报告立即停止；电视联网后会员失效。`)) return;
+    showDevice(await api("reduce", { device: $("dev").value, days: "all" }));
     load();
   });
   act($("gen"), async () => {

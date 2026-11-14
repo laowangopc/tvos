@@ -171,8 +171,8 @@ class ManagerActivity : TvActivity() {
                 Legal.ensure(act) { startActivity(Intent(act, RemoteActivity::class.java)) }
             }
             if (License.enabled) {
-                val state = when (License.check(act)) {
-                    is License.Check.Valid -> "已开通 ▶"
+                val state = when (val c = License.check(act)) {
+                    is License.Check.Valid -> if (c.info.revoked) "已撤销 ▶" else "已开通 ▶"
                     is License.Check.Expired -> "已过期 ▶"
                     else -> "未开通 ▶"
                 }

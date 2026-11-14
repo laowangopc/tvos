@@ -247,6 +247,49 @@ class PayTest(unittest.TestCase):
         self.assertEqual(400, self.admin("grant", {"device": DEVICE, "days": 99999})[0])
         self.assertEqual(400, self.admin("codes", {"count": 100000, "days": 1})[0])
 
+    def test_refund_and_revoke(self):
+        def member():
+            return self.admin("device", {"device": DEVICE})[1]
+        o1 = self.order("year"); self.fake.pay(o1["order"])
+        o2 = self.order("month"); self.fake.pay(o2["order"])
+        old = self.tv("order_status", order=o2["order"])[1]["license"]
+        exp_before = member()["member_exp"]
+        # 退掉月卡：扣掉 31 天，订单标为已退款，电视下次同步收到更短的新证书
+        s, d = self.admin("refund", {"order": o2["order"]})
+        self.assertEqual(200, s, d)
+        self.assertAlmostEqual(exp_before - 31 * 86400, d["member_exp"], delta=5)
+        self.assertTrue(d["member"])
+        self.assertEqual("refunded", self.svc.s.one("SELECT state FROM orders WHERE id=?", o2["order"])["state"])
+        newer = self.tv("sync", license=old)[1]["license"]
+        self.assertAlmostEqual(d["member_exp"] * 1000, self.exp_of(newer), delta=5000)
+        # 电视还拿着旧的长证书同步：不能把扣掉的天数"带回来"
+        self.tv("sync", license=old)
+        self.assertAlmostEqual(d["member_exp"], member()["member_exp"], delta=5)
+        # 同一笔不能退两次，没付款的不能退
+        self.assertEqual(409, self.admin("refund", {"order": o2["order"]})[0])
+        self.assertEqual(409, self.admin("refund", {"order": self.order("month")["order"]})[0])
+
+        # 全部撤销：服务器立即失效（手机远程管理停止），电视收到没有任何权益的证书
+        s, d = self.admin("reduce", {"device": DEVICE, "days": "all"})
+        self.assertEqual(200, s)
+        self.assertFalse(d["member"])
+        self.assertEqual([], d["features"])
+        rev = self.tv("sync", license=newer)[1]["license"]
+        feats, _ = self.svc.lic.verify(rev, DEVICE)
+        self.assertEqual([], feats)
+        self.tv("sync", license=newer)   # 拿旧证书来也不恢复
+        self.assertFalse(member()["member"])
+        # 之后重新购买：从现在开始算，正常生效
+        o3 = self.order("month"); self.fake.pay(o3["order"])
+        t3 = self.tv("order_status", order=o3["order"])[1]["license"]
+        self.assertAlmostEqual(time.time() * 1000 + 31 * 86400_000, self.exp_of(t3), delta=60_000)
+        self.tv("sync", license=t3)
+        self.assertTrue(member()["member"])
+        # 扣减超过剩余天数 = 全部撤销
+        self.assertFalse(self.admin("reduce", {"device": DEVICE, "days": 365})[1]["member"])
+        self.assertEqual(400, self.admin("reduce", {"device": DEVICE, "days": 0})[0])
+        self.assertEqual(404, self.admin("reduce", {"device": "ZZZZZZZZZZ", "days": "all"})[0])
+
     def test_pay_disabled_without_merchant(self):
         srv = app.build_server(0, ":memory:", "http://x", "")
         self.assertEqual({"pay": False, "plans": [], "trial_days": 0, "codes": False},

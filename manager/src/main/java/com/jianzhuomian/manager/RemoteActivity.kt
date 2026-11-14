@@ -134,7 +134,7 @@ class RemoteActivity : TvActivity() {
 
         header("说明")
         info("手机上可以：加时、让孩子现在答题、暂停答题、查看今日答对答错。")
-        if (License.enabled && License.check(act) !is License.Check.Valid)
+        if (License.enabled && !License.isMember(act))
             info("查看状态免费；远程操作、改答题设置、学习报告和错题本需要开通家长会员（电视管家 → 家长会员）。")
         info("只上传答题相关的状态，不会上传孩子在看什么。")
     }
