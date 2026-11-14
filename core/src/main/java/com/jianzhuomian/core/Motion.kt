@@ -30,13 +30,13 @@ object Motion {
     private val focusScale = WeakHashMap<View, Float>()
 
     fun focus(v: View, has: Boolean, scale: Float) {
-        if (has) Light.glow(v)
         if (has && scale > 1f) unclip(v)
         focusScale[v] = scale
         // 注意：不要 cancel()，否则会打断同一个 View 上的淡入等其他动画
         v.animate()
             .scaleX(if (has) scale else 1f).scaleY(if (has) scale else 1f)
-            .translationZ(if (has) v.context.dpf(10f) else 0f)
+            // 只有放大的元素才"抬起来"投下阴影；不放大的整行是半透明的，系统阴影会从底下透出一块灰
+            .translationZ(if (has && scale > 1f) v.context.dpf(10f) else 0f)
             .setInterpolator(if (has) settle else ease)
             .setStartDelay(0)
             .setDuration(if (has) 240 else 160)

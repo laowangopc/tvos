@@ -210,8 +210,11 @@ class FrostDrawable(
 }
 
 /**
- * 柔和投影：用模糊遮罩画出的阴影位图，比系统阴影在深色背景上明显得多。
- * 这个 View 要比被投影的内容四周各大 blur，底部再多 dy。
+ * 柔和投影：圆角矩形的模糊阴影，四周各比内容大 blur，底部再多 dy。
+ *
+ * 画法是"九宫格"：只生成一小块带四个圆角的阴影图，四个角原样贴、四条边和中间拉伸。
+ * 这样阴影的圆角和内容的圆角永远一致，也不依赖显卡对单通道（ALPHA_8）贴图的支持——
+ * 一些电视的显卡会把单通道贴图画成一整块黑色矩形。
  */
 class ShadowView(
     ctx: android.content.Context,
@@ -220,7 +223,9 @@ class ShadowView(
     private val dyDp: Float,
     private val color: Int = Art.withAlpha(Color.BLACK, if (P.light) 0x40 else 0xB0),
 ) : View(ctx) {
-    private var bmp: Bitmap? = null
+    private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
+    private val src = android.graphics.Rect()
+    private val dst = RectF()
 
     /** 阴影不参与决定父布局大小：只在父布局给出确定尺寸时才占位 */
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
@@ -228,31 +233,57 @@ class ShadowView(
         setMeasuredDimension(size(widthMeasureSpec), size(heightMeasureSpec))
     }
 
-    override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) {
-        super.onSizeChanged(w, h, ow, oh)
-        if (w <= 0 || h <= 0) return
-        val blur = context.dpf(blurDp)
+    override fun onDraw(c: Canvas) {
+        val blur = Math.round(context.dpf(blurDp))
         val dy = context.dpf(dyDp)
-        val r = context.dpf(radiusDp)
-        bmp = try {
-            Bitmap.createBitmap(w, h, Bitmap.Config.ALPHA_8).also {
-                val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    this.color = Color.BLACK
-                    maskFilter = BlurMaskFilter(blur * 0.8f, BlurMaskFilter.Blur.NORMAL)
-                }
-                Canvas(it).drawRoundRect(RectF(blur, blur + dy, w - blur, h - blur), r, r, p)
-            }
-        } catch (_: Throwable) {
-            null
+        val r = Math.round(context.dpf(radiusDp))
+        // 被投影的形状（和原来的内容一样大，向下偏 dy）
+        val l = blur.toFloat()
+        val t = blur + dy
+        val rr = width - blur.toFloat()
+        val bb = height - blur.toFloat()
+        if (rr - l <= 0 || bb - t <= 0) return
+        val tile = tile(r, blur, color) ?: return
+        // 角块的边长：模糊 + 圆角 + 模糊向内渗的部分；形状太小时按比例缩小
+        val cs = (2 * blur + r).toFloat()
+        val k = minOf(1f, (rr - l + 2 * blur) / (2 * cs), (bb - t + 2 * blur) / (2 * cs))
+        val cd = cs * k
+        val ci = cs.toInt()
+        val n = tile.width
+        val xs = floatArrayOf(l - blur, l - blur + cd, rr + blur - cd, rr + blur)
+        val ys = floatArrayOf(t - blur, t - blur + cd, bb + blur - cd, bb + blur)
+        val sx = intArrayOf(0, ci, n - ci, n)
+        for (i in 0..2) for (j in 0..2) {
+            if (xs[i + 1] <= xs[i] || ys[j + 1] <= ys[j]) continue
+            src.set(sx[i], sx[j], sx[i + 1], sx[j + 1])
+            dst.set(xs[i], ys[j], xs[i + 1], ys[j + 1])
+            c.drawBitmap(tile, src, dst, paint)
         }
     }
 
-    private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
+    private companion object {
+        val cache = HashMap<String, Bitmap>()
 
-    override fun onDraw(c: Canvas) {
-        val b = bmp ?: return
-        paint.color = color
-        c.drawBitmap(b, 0f, 0f, paint)
+        /** 一小块阴影：中间只留 2 像素可拉伸，四个角完整 */
+        fun tile(r: Int, blur: Int, color: Int): Bitmap? {
+            val key = "$r/$blur/$color"
+            cache[key]?.let { return it }
+            return try {
+                val n = 2 * (2 * blur + r) + 2
+                val bmp = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888)
+                val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    this.color = color
+                    if (blur > 0) maskFilter = BlurMaskFilter(blur * 0.8f, BlurMaskFilter.Blur.NORMAL)
+                }
+                Canvas(bmp).drawRoundRect(RectF(blur.toFloat(), blur.toFloat(), (n - blur).toFloat(), (n - blur).toFloat()),
+                    r.toFloat(), r.toFloat(), p)
+                if (cache.size > 24) cache.clear()
+                cache[key] = bmp
+                bmp
+            } catch (_: Throwable) {
+                null
+            }
+        }
     }
 }
 

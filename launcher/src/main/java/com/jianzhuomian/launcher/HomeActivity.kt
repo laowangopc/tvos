@@ -403,7 +403,7 @@ class HomeActivity : TvActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(14), dp(8), dp(16), dp(8))
-            val tint = if (onClick != null) focusText(P.text, P.onAccent) else ColorStateList.valueOf(P.text)
+            val tint = if (onClick != null) focusText(P.text, P.onFocus) else ColorStateList.valueOf(P.text)
             if (iconRes != null) addView(icon(iconRes, 18, tint).apply { isDuplicateParentStateEnabled = true },
                 lp(dp(18), dp(18)).apply { rightMargin = dp(8) })
             addView(text(label, 15f).apply {
@@ -453,7 +453,7 @@ class HomeActivity : TvActivity() {
             }
             studyRing = RingView(this, 2.5f).apply { color = P.accent; trackColor = Art.withAlpha(P.text, 0x30) }
             p.addView(studyRing, lp(dp(18), dp(18)).apply { rightMargin = dp(8) })
-            studyText = text("", 15f).apply { isDuplicateParentStateEnabled = true; tabularDigits(); setTextColor(focusText(P.text, P.onAccent)) }
+            studyText = text("", 15f).apply { isDuplicateParentStateEnabled = true; tabularDigits(); setTextColor(focusText(P.text, P.onFocus)) }
             p.addView(studyText)
             topBar.addView(p, gap())
         }

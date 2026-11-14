@@ -168,10 +168,18 @@ fun View.scaleOnFocus(scale: Float = 1.06f, extra: ((Boolean) -> Unit)? = null) 
     }
 }
 
-/** 强调色到邻近色的斜向渐变（代替纯色块） */
-fun Context.accentFill(radiusDp: Int, base: Int = P.accent) = GradientDrawable(
-    GradientDrawable.Orientation.TL_BR, intArrayOf(Flow.neighbor(base, 4f, 0.08f, -0.12f), base, Flow.neighbor(base, -8f, -0.10f, 0.05f))
+/** 焦点亮面：同一个颜色，只有从上到下极轻微的明暗（像一块被顶灯照着的实体），不换色相 */
+fun Context.accentFill(radiusDp: Int, base: Int = P.focus) = GradientDrawable(
+    GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Flow.neighbor(base, 0f, 0.03f), base, Flow.neighbor(base, 0f, -0.07f))
 ).apply { cornerRadius = dpf(radiusDp.toFloat()) }
+
+/** 列表行的焦点底：更亮的一层玻璃 + 细描边 */
+fun Context.rowFocusBg(radiusDp: Int) = StateListDrawable().apply {
+    val f = round(P.rowFocus, radiusDp, P.rowFocusEdge, 1)
+    addState(intArrayOf(android.R.attr.state_focused), f)
+    addState(intArrayOf(android.R.attr.state_pressed), f)
+    addState(intArrayOf(), android.graphics.drawable.ColorDrawable(0))
+}
 
 /** 流光背景 + 毛玻璃联动：返回背景 View，同时作为本界面毛玻璃的取样源 */
 fun TvActivity.flowBackdrop(seed: Int? = null): FlowView = FlowView(this, Flow.palette(P, seed)).also { fv ->
@@ -183,7 +191,7 @@ fun TvActivity.flowBackdrop(seed: Int? = null): FlowView = FlowView(this, Flow.p
 fun Context.glass(radiusDp: Int, alpha: Int = if (P.light) 0xE6 else 0xB8) =
     round(P.glass(alpha), radiusDp, Art.withAlpha(if (P.light) 0xFF000000.toInt() else 0xFFFFFFFF.toInt(), if (P.light) 0x10 else 0x1C), 1)
 
-fun Context.glassFocusBg(radiusDp: Int, focused: Int = P.accent) = StateListDrawable().apply {
+fun Context.glassFocusBg(radiusDp: Int, focused: Int = P.focus) = StateListDrawable().apply {
     val f = accentFill(radiusDp, focused)
     addState(intArrayOf(android.R.attr.state_focused), f)
     addState(intArrayOf(android.R.attr.state_pressed), f)
@@ -211,7 +219,7 @@ fun Context.tvButton(label: CharSequence, sp: Float = 22f, onClick: () -> Unit) 
         isClickable = true
         gravity = Gravity.CENTER
         background = glassFocusBg(30)
-        setTextColor(focusText(P.text, P.onAccent))
+        setTextColor(focusText(P.text, P.onFocus))
         setPadding(dp(28), dp(12), dp(28), dp(12))
         setOnClickListener { onClick() }
         scaleOnFocus(1.07f)
@@ -230,7 +238,7 @@ fun View.frostBg(radiusDp: Int, tint: Int? = null): Drawable =
     else FrostDrawable(this, context.dpf(radiusDp.toFloat()), tint)
 
 /** 可聚焦的毛玻璃：平时是玻璃，获得焦点时填充强调色 */
-fun View.frostFocusBg(radiusDp: Int, focused: Int = P.accent): Drawable = StateListDrawable().apply {
+fun View.frostFocusBg(radiusDp: Int, focused: Int = P.focus): Drawable = StateListDrawable().apply {
     val f = context.accentFill(radiusDp, focused)
     addState(intArrayOf(android.R.attr.state_focused), f)
     addState(intArrayOf(android.R.attr.state_pressed), f)

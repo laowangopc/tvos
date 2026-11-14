@@ -100,7 +100,7 @@ open class TvDialog(protected val act: Activity) : Dialog(act, android.R.style.T
             addState(intArrayOf(android.R.attr.state_focused), act.accentFill(14))
             addState(intArrayOf(), android.graphics.drawable.ColorDrawable(0))
         }
-        setTextColor(focusText(P.text, P.onAccent))
+        setTextColor(focusText(P.text, P.onFocus))
         setOnClickListener { dismiss(); onClick() }
         scaleOnFocus(1f)
     }

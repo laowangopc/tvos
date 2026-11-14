@@ -75,11 +75,11 @@ class QuizActivity : TvActivity() {
             root.background = root.frostFocusBg(18)
             root.isFocusable = true
             badge.background = android.graphics.drawable.StateListDrawable().apply {
-                addState(intArrayOf(android.R.attr.state_focused), round(Art.withAlpha(P.onAccent, 0x22), 20))
+                addState(intArrayOf(android.R.attr.state_focused), round(Art.withAlpha(P.onFocus, 0x1C), 20))
                 addState(intArrayOf(), round(Art.withAlpha(P.text, 0x1C), 20))
             }
-            badge.setTextColor(focusText(P.text, P.onAccent))
-            label.setTextColor(focusText(P.text, P.onAccent))
+            badge.setTextColor(focusText(P.text, P.onFocus))
+            label.setTextColor(focusText(P.text, P.onFocus))
             mark.visibility = View.GONE
         }
 
