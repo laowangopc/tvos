@@ -63,7 +63,6 @@ class HomeActivity : TvActivity() {
     private lateinit var shelfShadow: ShadowView
     private lateinit var spot: SpotlightView
     private var frostAnim: android.animation.ValueAnimator? = null
-    private var floatAnim: android.animation.ValueAnimator? = null
     private var kenBurns: android.animation.ValueAnimator? = null
     private lateinit var wallView: ImageView
     private lateinit var flowView: FlowView
@@ -201,7 +200,6 @@ class HomeActivity : TvActivity() {
 
     override fun onPause() {
         resumed = false
-        floatAnim?.cancel()
         kenBurns?.pause()
         handler.removeCallbacks(tick)
         super.onPause()
@@ -266,8 +264,8 @@ class HomeActivity : TvActivity() {
             background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
                 intArrayOf(0, 0, Art.withAlpha(P.bg2, 0x20), Art.withAlpha(P.bg2, 0x60)))
         }, FrameLayout.LayoutParams(MATCH, MATCH))
-        // 大图极慢地推近、拉远（约 22 秒往返），像在呼吸
-        kenBurns = android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
+        // 大图极慢地推近、拉远（约 22 秒往返）。只动图片，不动任何文字；低配电视上不做，省下每一帧的重绘
+        if (!com.jianzhuomian.core.Device.isLowEnd(this)) kenBurns = android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
             duration = 11_000
             repeatCount = android.animation.ValueAnimator.INFINITE
             repeatMode = android.animation.ValueAnimator.REVERSE
@@ -455,7 +453,7 @@ class HomeActivity : TvActivity() {
             }
             studyRing = RingView(this, 2.5f).apply { color = P.accent; trackColor = Art.withAlpha(P.text, 0x30) }
             p.addView(studyRing, lp(dp(18), dp(18)).apply { rightMargin = dp(8) })
-            studyText = text("", 15f).apply { isDuplicateParentStateEnabled = true; setTextColor(focusText(P.text, P.onAccent)) }
+            studyText = text("", 15f).apply { isDuplicateParentStateEnabled = true; tabularDigits(); setTextColor(focusText(P.text, P.onAccent)) }
             p.addView(studyText)
             topBar.addView(p, gap())
         }
@@ -464,7 +462,7 @@ class HomeActivity : TvActivity() {
             topBar.addView(pill(weatherIcon(w?.code), if (w == null) Layout.city else "${w.temp}°  ${w.text}"), gap())
         }
         if (Layout.clockStyle != "big") {
-            timePill = text("", 22f).apply { typeface = Typeface.create("sans-serif-light", Typeface.NORMAL) }
+            timePill = text("", 22f).apply { typeface = Typeface.create("sans-serif-light", Typeface.NORMAL); tabularDigits() }
             if (Layout.clockStyle == "small") topBar.addView(timePill, gap().apply { leftMargin = dp(18) })
         }
         if (parent) topBar.addView(pill(com.jianzhuomian.core.R.drawable.tv_ic_gear, "设置", "chip:settings") { openSettings() }, gap())
@@ -492,6 +490,7 @@ class HomeActivity : TvActivity() {
                 typeface = Typeface.create("sans-serif-thin", Typeface.NORMAL)
                 includeFontPadding = false
                 letterSpacing = -0.02f
+                tabularDigits()
                 luminous(22f)
             }
             val box = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
@@ -683,12 +682,10 @@ class HomeActivity : TvActivity() {
         }
         outer.addView(label, lp(w, WRAP))
 
-        holder.cameraDistance = 7000 * resources.displayMetrics.density
         outer.setOnFocusChangeListener { _, has ->
             Motion.focus(holder, has, 1.1f)
             shadow.animate().alpha(if (has) 1f else 0.55f).translationY(if (has) dpf(12f) else 0f)
                 .scaleX(if (has) 1.05f else 1f).scaleY(if (has) 1.05f else 1f).setDuration(280).start()
-            if (has) startFloat(holder, shadow, sheen, border) else stopFloat(holder, shadow)
             Breath.detach(glow)
             glow.animate().alpha(if (has) 1f else 0f).setDuration(if (has) 320 else 160).withEndAction {
                 // 停稳后光晕跟着呼吸一明一暗
@@ -696,7 +693,8 @@ class HomeActivity : TvActivity() {
             }.start()
             border.animate().alpha(if (has) 1f else 0f).setDuration(160).start()
             label.setTextColor(if (has) P.text else P.dim)
-            label.animate().translationY(if (has) dpf(6f) else 0f).setDuration(200).start()
+            // 卡片放大后会压到名字：名字整像素下移让开（不做缩放，文字保持清晰）
+            label.animate().translationY(if (has) dp(6).toFloat() else 0f).setDuration(200).setInterpolator(Motion.ease).start()
             if (has) {
                 sheen.play()
                 onTileFocused(e, row)
@@ -704,28 +702,6 @@ class HomeActivity : TvActivity() {
             }
         }
         return outer
-    }
-
-    /** 伪 3D：焦点卡片缓慢地倾斜摆动，阴影向相反方向移动，像被一盏顶灯照着 */
-    private fun startFloat(card: View, shadow: View, sheen: View, rim: RimView) {
-        floatAnim?.cancel()
-        floatAnim = android.animation.ValueAnimator.ofFloat(0f, (Math.PI * 2).toFloat()).apply {
-            duration = 5200
-            repeatCount = android.animation.ValueAnimator.INFINITE
-            interpolator = android.view.animation.LinearInterpolator()
-            startDelay = 300
-            addUpdateListener {
-                val t = it.animatedValue as Float
-                val sx = kotlin.math.sin(t)
-                val cy = kotlin.math.cos(t)
-                card.rotationX = sx * 2.6f
-                card.rotationY = cy * 3.4f
-                shadow.translationX = -cy * dpf(6f)
-                sheen.translationX = cy * dpf(10f)
-                rim.tilt = cy * 3.4f
-            }
-            start()
-        }
     }
 
     /** 把聚光移到焦点卡片背后（行会滚动到锚点，所以按滚动后的位置估算，稍后再校正一次） */
@@ -747,12 +723,6 @@ class HomeActivity : TvActivity() {
         handler.postDelayed({ if (tile.isFocused) place(false) }, 360)
     }
 
-    private fun stopFloat(card: View, shadow: View) {
-        floatAnim?.cancel()
-        card.animate().rotationX(0f).rotationY(0f).setDuration(200).start()
-        shadow.animate().translationX(0f).setDuration(200).start()
-    }
-
     private fun onTileFocused(e: AppEntry, row: View) {
         // 焦点行固定在锚点位置，其他行变暗
         rowsScroll.smoothScrollTo(0, row.top - rowsBox.paddingTop)
@@ -766,9 +736,9 @@ class HomeActivity : TvActivity() {
     private fun updateClock() {
         val now = Date()
         val t = timeFmt.format(now)
-        heroClock?.text = t.substring(0, 2)
-        heroClockMin?.text = t.substring(3)
-        timePill?.text = t
+        heroClock?.setTextIfChanged(t.substring(0, 2))
+        heroClockMin?.setTextIfChanged(t.substring(3))
+        timePill?.setTextIfChanged(t)
         val h = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
         val greet = when {
             h < 5 -> "夜深了"
@@ -777,7 +747,7 @@ class HomeActivity : TvActivity() {
             h < 18 -> "下午好"
             else -> "晚上好"
         }
-        heroGreet.text = "$greet  ·  ${dateFmt.format(now)}"
+        heroGreet.setTextIfChanged("$greet  ·  ${dateFmt.format(now)}")
     }
 
     // ------------------------------------------------------------ 答题联动
@@ -806,14 +776,14 @@ class HomeActivity : TvActivity() {
         val s = quiz
         val now = System.currentTimeMillis()
         val left = if (s != null) s.freeUntil - now else 0L
-        t.text = when {
+        t.setTextIfChanged(when {
             s == null -> "每日一练"
             !s.enabled -> "答题已关闭"
             Family.isParentMode() -> "家长模式"
             s.paused -> "已暂停"
             s.locked || left <= 0 -> "该答题啦"
             else -> "还剩 ${(left + 59_999) / 60_000} 分钟"
-        }
+        })
         // 快到点（不到 5 分钟）或需要答题时，圆环轻轻闪动提醒
         studyRing?.let { ring ->
             val urgent = s != null && s.enabled && !s.paused && !Family.isParentMode() && (s.locked || left <= 5 * 60_000L)

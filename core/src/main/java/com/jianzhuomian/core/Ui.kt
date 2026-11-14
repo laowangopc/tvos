@@ -112,6 +112,25 @@ open class TvActivity : Activity() {
         super.onPause()
     }
 
+    /** 所有界面统一的按键反馈：确认键按下去有"按压"感，方向键到头了有"顶一下"的提示 */
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        Motion.beforeKey(window, event)
+        val handled = super.dispatchKeyEvent(event)
+        Motion.afterKey(window, event, handled)
+        return handled
+    }
+
+    override fun startActivity(intent: android.content.Intent?) {
+        super.startActivity(intent)
+        // 自家界面之间切换：统一的淡入淡出（打开别的应用时用系统默认动画）
+        if (intent?.component?.packageName == packageName) overridePendingTransition(R.anim.tv_open_enter, R.anim.tv_open_exit)
+    }
+
+    override fun finish() {
+        super.finish()
+        overridePendingTransition(R.anim.tv_close_enter, R.anim.tv_close_exit)
+    }
+
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
         super.onConfigurationChanged(newConfig)
         Screen.normalize(this)

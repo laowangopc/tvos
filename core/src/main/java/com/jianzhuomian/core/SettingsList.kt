@@ -136,7 +136,8 @@ class SettingsList(
                 addState(intArrayOf(), android.graphics.drawable.ColorDrawable(0))
             }
             setPadding(act.dp(18), act.dp(10), act.dp(18), act.dp(10))
-            scaleOnFocus(1.025f)
+            // 整行不放大：行在卡片里，放大会顶出卡片边缘，文字也会发虚。靠底色和抬起的阴影表示焦点
+            scaleOnFocus(1f)
         }
         if (icon != null) {
             r.addView(ImageView(act).apply { setImageDrawable(icon) }, lp(act.dp(36), act.dp(36)).apply { rightMargin = act.dp(16) })
@@ -180,6 +181,9 @@ class SettingsList(
         r.root.setOnClickListener { set(!get()); show() }
     }
 
+    /** 选项到头了：数值左右晃一下 */
+    private fun atEnd(v: View) = Motion.shake(v, 5f, 260)
+
     fun <T> choice(
         key: String, label: String, values: List<T>, fmt: (T) -> String,
         get: () -> T, sub: String? = null, set: (T) -> Unit
@@ -193,11 +197,16 @@ class SettingsList(
         fun step(d: Int) {
             val idx = values.indexOf(get()).let { if (it < 0) 0 else it }
             val ni = (idx + d).coerceIn(0, values.size - 1)
+            if (ni == idx) atEnd(v)
             if (ni != idx) {
                 set(values[ni])
-                v.alpha = 0f
-                v.translationX = act.dpf(8f * d)
-                v.animate().alpha(1f).translationX(0f).setDuration(160).start()
+                Motion.swap(v)
+                // 箭头朝调整的方向点一下，告诉用户"收到了"
+                val arrow = if (d < 0) left else right
+                arrow.animate().cancel()
+                arrow.translationX = act.dpf(4f * d)
+                arrow.alpha = 1f
+                arrow.animate().translationX(0f).alpha(0.6f).setDuration(220).setInterpolator(Motion.ease).start()
             }
             show()
         }
@@ -210,6 +219,7 @@ class SettingsList(
         r.root.setOnClickListener {
             val idx = values.indexOf(get())
             set(values[if (idx < 0 || idx + 1 >= values.size) 0 else idx + 1]); show()
+            Motion.swap(v)
         }
     }
 

@@ -51,7 +51,7 @@ class QuizActivity : TvActivity() {
             minimumHeight = dp(76)
             setPadding(dp(18), dp(12), dp(24), dp(12))
             setOnClickListener { if (!answered) choose(i) }
-            setOnFocusChangeListener { v, has -> Motion.focus(v, has, 1.035f) }
+            setOnFocusChangeListener { v, has -> Motion.focus(v, has, 1.03f) }
         }
         val badge = text(LETTERS[i], 18f, bold = true).apply {
             gravity = Gravity.CENTER
@@ -197,7 +197,7 @@ class QuizActivity : TvActivity() {
 
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(64), dp(34), dp(64), dp(26))
+            setPadding(dp(62), dp(34), dp(62), dp(26))
             clipChildren = false
             clipToPadding = false
         }
@@ -246,7 +246,7 @@ class QuizActivity : TvActivity() {
             for (c in 0 until 2) {
                 val o = Option(r * 2 + c)
                 opts += o
-                row.addView(o.root, lp(0, WRAP, 1f).apply { setMargins(dp(7), dp(7), dp(7), dp(7)) })
+                row.addView(o.root, lp(0, WRAP, 1f).apply { setMargins(dp(9), dp(7), dp(9), dp(7)) })
             }
             panel.addView(row, lp(MATCH, WRAP))
             optRows += row
