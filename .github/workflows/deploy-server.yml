@@ -106,9 +106,15 @@ jobs:
           tar czf "$RUNNER_TEMP/jzm-server.tgz" -C server app.py pay.py static deploy
           scp -q "$RUNNER_TEMP/jzm-server.tgz" target:/tmp/jzm-server.tgz
 
-      # 服务器上有 Caddy 网关容器时用 Docker 部署：运行环境镜像在这里构建好再传上去，服务器不用访问 Docker Hub
+      # 服务器上有 Caddy 网关容器时用 Docker 部署，需要运行环境镜像：
+      #   1) 先在服务器上用国内镜像源构建（只传一个几百字节的 Dockerfile，几十秒）
+      #   2) 不行再在这里构建好传过去（约 70MB 跨境传输，可能要十几分钟）
       - name: Ship runtime image
         if: startsWith(inputs.action, '部署')
+        timeout-minutes: 40
+        env:
+          BASE_MIRROR: ${{ vars.DOCKER_BASE_IMAGE || 'docker.m.daocloud.io/library/python:3.12-slim' }}
+          PIP_MIRROR: ${{ vars.PIP_INDEX_URL || 'https://mirrors.cloud.tencent.com/pypi/simple' }}
         run: |
           if ! ssh target "${SUDO:-} docker ps --format '{{.Image}} {{.Ports}}'" 2>/dev/null | grep -qE 'caddy.*:443->443'; then
             echo "服务器上没有 Caddy 网关容器，不需要镜像"; exit 0
@@ -117,6 +123,13 @@ jobs:
           if ssh target "${SUDO:-} docker image inspect $IMG" >/dev/null 2>&1; then
             echo "服务器上已有 $IMG"; exit 0
           fi
+          echo "== 在服务器上构建（基础镜像 $BASE_MIRROR，pip 源 $PIP_MIRROR）"
+          if timeout 600 ssh target "${SUDO:-} docker build -q -t $IMG --build-arg BASE=$BASE_MIRROR --build-arg PIP_INDEX=$PIP_MIRROR -" \
+              < server/deploy/runtime.Dockerfile; then
+            ssh target "${SUDO:-} docker run --rm $IMG python3 -c 'import cryptography;print(\"cryptography\", cryptography.__version__)'"
+            echo "✓ 已在服务器上构建 $IMG"; exit 0
+          fi
+          echo "::warning::服务器上构建失败，改为在 GitHub 上构建后传过去（较慢）"
           docker build -q -f server/deploy/runtime.Dockerfile -t "$IMG" server/deploy
           docker save "$IMG" | gzip | ssh target "${SUDO:-} docker load"
 

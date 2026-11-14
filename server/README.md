@@ -13,7 +13,7 @@
 - 在网关的 Caddyfile **末尾追加一段带标记的配置**（`# >>> jianzhuomian` 到 `# <<< jianzhuomian`），只增改这一段，前面的内容原样不动；网关自动为新域名申请 HTTPS 证书
 - 改之前备份（`Caddyfile.bak-jianzhuomian-时间`，保留最近 5 份），先在网关里校验新配置，通过才写入并**平滑重载**；校验或重载失败就恢复原文件，其他站点不受影响
 - 域名和网关里已有站点重名、已经有一个同名但不是我们创建的容器时，直接停止，什么都不改
-- 运行环境镜像（Python + 加密库）在 GitHub 上构建好再传到服务器，**服务器不需要访问 Docker Hub**。只有依赖变化时才重新传（约 70MB），平时升级只传代码
+- 运行环境镜像（Python + 加密库）只在依赖变化时构建一次，平时升级只传代码。**优先在服务器上用国内镜像源构建**（基础镜像默认 `docker.m.daocloud.io`，pip 默认腾讯云镜像，可以在仓库 Variables 里用 `DOCKER_BASE_IMAGE`、`PIP_INDEX_URL` 改），几十秒就好；失败才在 GitHub 上构建后传过去（约 70MB，跨境很慢，实测超过 20 分钟）
 - 第一次部署在工作流里填上域名即可，会自动生成基本配置（管理后台口令在服务器的 `/opt/jianzhuomian/.env` 里，`sudo grep ADMIN_TOKEN /opt/jianzhuomian/.env` 查看）。会员签发私钥、汇付等以后放好文件再运行 `sudo bash /opt/jianzhuomian/app/deploy/configure.sh`
 
 **卸载**：删掉 Caddyfile 里两个标记之间的内容，运行 `docker exec <网关容器> caddy reload --config /etc/caddy/Caddyfile`，再 `docker rm -f jianzhuomian-tvos`。
