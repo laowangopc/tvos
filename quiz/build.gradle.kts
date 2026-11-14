@@ -3,9 +3,10 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-// 在线题库默认地址：由 gradle.properties 里的 questionsGiteeRepo 决定
-val giteeRepo = (findProperty("questionsGiteeRepo") as String?)?.trim().orEmpty()
-val questionsUrl = if (giteeRepo.isEmpty()) "" else "https://gitee.com/$giteeRepo/raw/master/index.json"
+// 在线题库默认地址：自己服务器上的 /dist/questions/index.json（gradle.properties 的 remoteServer），可以用 questionsUrl 单独指定
+val server = (findProperty("remoteServer") as String?)?.trim().orEmpty().trimEnd('/')
+val questionsUrl = (findProperty("questionsUrl") as String?)?.trim().orEmpty()
+    .ifEmpty { if (server.isEmpty()) "" else "$server/dist/questions/index.json" }
 
 android {
     namespace = "com.jianzhuomian.quiz"

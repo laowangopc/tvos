@@ -25,7 +25,7 @@ import java.util.UUID
  * 证书格式：TVOS1.<payload base64url>.<ECDSA P-256 / SHA-256 签名 base64url>
  *   payload = {"v":1,"device":"ABCDEFGHJK","plan":"family","features":[...],"iat":毫秒,"exp":毫秒}
  *
- * 证书的下发：电视按 [BuildConfig.LICENSE_URL] + 本机编号 去取（Gitee 静态文件或以后的正式服务器，接口一致），
+ * 证书的下发：电视按 [BuildConfig.LICENSE_URL] + 本机编号 去取（自己服务器上的 /l/<本机编号>），
  * 取到后存进 Family，桌面 / 答题 / 管家三个应用共享。
  */
 object License {

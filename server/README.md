@@ -13,7 +13,7 @@
 - 在网关的 Caddyfile **末尾追加一段带标记的配置**（`# >>> jianzhuomian` 到 `# <<< jianzhuomian`），只增改这一段，前面的内容原样不动；网关自动为新域名申请 HTTPS 证书
 - 改之前备份（`Caddyfile.bak-jianzhuomian-时间`，保留最近 5 份），先在网关里校验新配置，通过才写入并**平滑重载**；校验或重载失败就恢复原文件，其他站点不受影响
 - 域名和网关里已有站点重名、已经有一个同名但不是我们创建的容器时，直接停止，什么都不改
-- 运行环境镜像（Python + 加密库）在 GitHub 上构建好再传到服务器，**服务器不需要访问 Docker Hub**。只有依赖变化时才重新传（约 70MB），平时升级只传代码
+- 运行环境镜像（Python + 加密库）只在依赖变化时构建一次，平时升级只传代码。**优先在服务器上用国内镜像源构建**（基础镜像默认 `docker.m.daocloud.io`，pip 默认腾讯云镜像，可以在仓库 Variables 里用 `DOCKER_BASE_IMAGE`、`PIP_INDEX_URL` 改），几十秒就好；失败才在 GitHub 上构建后传过去（约 70MB，跨境很慢，实测超过 20 分钟）
 - 第一次部署在工作流里填上域名即可，会自动生成基本配置（管理后台口令在服务器的 `/opt/jianzhuomian/.env` 里，`sudo grep ADMIN_TOKEN /opt/jianzhuomian/.env` 查看）。会员签发私钥、汇付等以后放好文件再运行 `sudo bash /opt/jianzhuomian/app/deploy/configure.sh`
 
 **卸载**：删掉 Caddyfile 里两个标记之间的内容，运行 `docker exec <网关容器> caddy reload --config /etc/caddy/Caddyfile`，再 `docker rm -f jianzhuomian-tvos`。
@@ -94,6 +94,19 @@ bash /opt/jianzhuomian/app/deploy/configure.sh
 **常用命令**：`systemctl status jianzhuomian` 看状态，`journalctl -u jianzhuomian -f` 看日志，`systemctl restart jianzhuomian` 重启。
 
 **关于备份**：自动备份和数据库在同一块硬盘上，只防误删和损坏，防不了硬盘故障，**请在云服务器控制台开启每天自动快照**。数据库丢了的后果：已经发到电视上的会员证书照常有效（证书在电视里），但订单记录、未使用的激活码、手机绑定会丢失，家长需要重新扫码绑定。
+
+## 题库、适配档案、升级包的下载
+
+服务器同时负责给电视提供这些文件（只读、公开内容）：
+
+| 地址 | 内容 | 由谁发布 |
+|---|---|---|
+| `/dist/questions/index.json` 及同目录的题库文件 | 在线题库 | 「发布题库到服务器」工作流（题目变化合并到 main 时自动运行） |
+| `/dist/device-profiles.json` | 各品牌电视的适配档案 | 同上 |
+| `/dist/apk/update.json` 和三个 APK | 应用自动升级 | 「发布新版本」工作流 |
+| `/l/<本机编号>` | 这台电视的会员证书 | 服务器自动签发 |
+
+文件放在服务器的 `/opt/jianzhuomian/dist/`，每一部分整体替换，电视不会下载到一半新一半旧的内容。只提供 `.json` 和 `.apk`，不能访问目录以外的文件。
 
 ## 用 Docker 部署（境外服务器）
 

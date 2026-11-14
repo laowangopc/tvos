@@ -3,8 +3,8 @@ name: 发布新版本
 # 发版步骤：
 #   1) 把 gradle.properties 里的 appVersionCode 加 1、改好 appVersionName，合并到 main
 #   2) GitHub → Actions →「发布新版本」→ Run workflow，填更新说明
-# 会用正式签名编译三个应用，生成升级清单并发布到 Gitee；已安装的电视一天内会提示家长更新。
-# 需要 Secrets：TVOS_KEYSTORE_BASE64、TVOS_KEYSTORE_PASSWORD、GITEE_TOKEN
+# 会用正式签名编译三个应用，生成升级清单并发布到自己的服务器（https://域名/dist/apk/）；已安装的电视一天内会提示家长更新。
+# 需要 Secrets：TVOS_KEYSTORE_BASE64、TVOS_KEYSTORE_PASSWORD，以及和「部署服务器」相同的 SERVER_HOST、SERVER_SSH_KEY 等
 on:
   workflow_dispatch:
     inputs:
@@ -29,14 +29,14 @@ jobs:
         env:
           KEYSTORE_B64: ${{ secrets.TVOS_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.TVOS_KEYSTORE_PASSWORD }}
-          GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
+          SERVER_HOST: ${{ secrets.SERVER_HOST }}
         run: |
           # 开发签名的包绝不能推给用户：签名不同，电视上装不上，还会暴露公开的密钥
           if [ -z "$KEYSTORE_B64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
             echo "::error::没有配置正式签名（TVOS_KEYSTORE_BASE64 / TVOS_KEYSTORE_PASSWORD），不能发版"; exit 1
           fi
-          if [ -z "$GITEE_TOKEN" ]; then
-            echo "::error::没有配置 GITEE_TOKEN，不能发版"; exit 1
+          if [ -z "$SERVER_HOST" ]; then
+            echo "::error::没有配置 SERVER_HOST，不能发版（升级包要发布到服务器）"; exit 1
           fi
           echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
           echo "TVOS_KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
@@ -61,10 +61,20 @@ jobs:
           python3 tools/make_update.py --notes "$NOTES"
           python3 tools/make_usb.py
 
-      - name: Publish to Gitee
-        env:
-          GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
-        run: bash tools/publish_questions.sh
+      - name: Connect to server
+        uses: ./.github/actions/server-ssh
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          key: ${{ secrets.SERVER_SSH_KEY }}
+          host-key: ${{ secrets.SERVER_HOST_KEY }}
+          port: ${{ secrets.SERVER_PORT }}
+          user: ${{ secrets.SERVER_USER }}
+
+      - name: Publish to server
+        run: |
+          # 题库和适配档案也一起发一次，保证和这个版本一致
+          bash tools/publish_server.sh apk questions profiles
+          rm -f ~/.ssh/deploy_key
 
       - uses: actions/upload-artifact@v4
         with:

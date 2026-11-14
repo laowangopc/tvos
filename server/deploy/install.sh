@@ -105,7 +105,7 @@ say "用户和目录"
 if [ "$DRY" != 1 ] && ! id "$USER_NAME" >/dev/null 2>&1; then
   useradd --system --home-dir "$BASE" --shell /usr/sbin/nologin "$USER_NAME"
 fi
-mkdir -p "$BASE/data" "$BASE/secrets" "$BASE/acme"
+mkdir -p "$BASE/data" "$BASE/secrets" "$BASE/acme" "$BASE/dist"
 if [ "$DRY" != 1 ]; then
   chmod 755 "$BASE" "$BASE/acme"                 # acme：证书验证文件，Nginx 要能读
   chown -R "$USER_NAME:$USER_NAME" "$BASE/data" "$BASE/secrets"
@@ -131,6 +131,7 @@ Environment=TVOS_ENV_FILE=$ENV_FILE
 Environment=HOST=127.0.0.1
 Environment=PORT=$PORT
 Environment=TVOS_DB=$BASE/data/tvos.db
+Environment=TVOS_DIST=$BASE/dist
 ExecStart=/usr/bin/python3 $APP/app.py
 Restart=always
 RestartSec=3

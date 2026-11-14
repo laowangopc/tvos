@@ -5,7 +5,8 @@
   python3 tools/license.py issue ABCD-EFGH-JK --days 365   # 给一台电视签发 / 续费 365 天
   python3 tools/license.py show ABCD-EFGH-JK           # 查看这台电视现在的证书
 
-签发的证书写到 licenses/<本机编号>，随题库一起发布到 Gitee，电视会自动取走（12 小时内，或家长打开会员页时立即）。
+平时不用这个工具签发：付款后服务器自动签发，人工补天数用管理后台（https://域名/admin）。
+这个工具用于生成密钥（也可以用 tools/make_keys.py 一次生成全部密钥）和离线调试。证书写到 licenses/<本机编号>。
 证书绑定本机编号、带签名，公开放着也没关系：拷到别的电视上无效，也改不了到期时间。
 
 私钥来源（按顺序）：环境变量 LICENSE_PRIVATE_KEY（PEM 全文，CI 用）→ --key 指定的文件 → ~/tvos-license-private.pem
@@ -115,9 +116,8 @@ def cmd_genkey(a):
 1) 把下面这行填进仓库的 gradle.properties（这是公钥，可以公开）：
 licensePublicKey={public_b64(priv.public_key())}
 
-2) 在 GitHub 仓库 → Settings → Secrets and variables → Actions 新建 secret：
-   名称 LICENSE_PRIVATE_KEY，值为 {out} 的全部内容（包括 BEGIN/END 两行）
-   这样以后在手机上打开 GitHub → Actions →「签发会员证书」就能开通，不用电脑。
+2) 把私钥文件放到服务器 /opt/jianzhuomian/secrets/license-private.pem，再运行 configure.sh：
+   付款后自动开通、试用、激活码都靠它。
 
 ⚠ 私钥丢了：已售出的会员不受影响，但再也签发不了新证书（只能换钥匙并让所有用户升级应用）。
 ⚠ 私钥泄露：任何人都能伪造会员。请备份到两个安全的地方，绝不提交到仓库、绝不发到聊天里。

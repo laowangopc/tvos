@@ -1,15 +1,19 @@
-name: Publish questions to Gitee
+name: 发布题库到服务器
 
-# 题库有变化并合并到 main 时，自动发布到 Gitee 公开仓库；也可以在 Actions 页面手动运行。
-# 需要：gradle.properties 里的 questionsGiteeRepo，以及仓库 Secret：GITEE_TOKEN（Gitee 私人令牌）。
+# 题库或适配档案有变化并合并到 main 时，自动发布到自己的服务器（https://域名/dist/）；也可以在 Actions 页面手动运行。
+# 电视每 12 小时检查一次，有新题库就自动下载，不用重新安装应用。
+# 需要和「部署服务器」相同的 Secrets：SERVER_HOST、SERVER_SSH_KEY（以及可选的 SERVER_USER 等）。
 on:
   push:
     branches: [main]
     paths:
       - "quiz/src/main/assets/questions/**"
       - "core/src/main/assets/device/profiles.json"
-      - "licenses/**"
   workflow_dispatch:
+
+concurrency:
+  group: publish-dist
+  cancel-in-progress: false
 
 jobs:
   publish:
@@ -17,12 +21,30 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Publish
+      - name: Check settings
+        id: check
         env:
-          GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
+          HOST: ${{ secrets.SERVER_HOST }}
         run: |
-          if [ -z "$GITEE_TOKEN" ]; then
-            echo "::warning::还没有配置 GITEE_TOKEN，跳过发布"
-            exit 0
+          if [ -z "$HOST" ]; then
+            echo "::warning::还没有配置 SERVER_HOST，跳过发布"
+            echo "skip=1" >> "$GITHUB_OUTPUT"
           fi
-          bash tools/publish_questions.sh
+
+      - name: Connect to server
+        if: steps.check.outputs.skip != '1'
+        uses: ./.github/actions/server-ssh
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          key: ${{ secrets.SERVER_SSH_KEY }}
+          host-key: ${{ secrets.SERVER_HOST_KEY }}
+          port: ${{ secrets.SERVER_PORT }}
+          user: ${{ secrets.SERVER_USER }}
+
+      - name: Publish
+        if: steps.check.outputs.skip != '1'
+        run: bash tools/publish_server.sh questions profiles
+
+      - name: Clean up
+        if: always()
+        run: rm -f ~/.ssh/deploy_key

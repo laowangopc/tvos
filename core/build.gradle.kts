@@ -5,8 +5,10 @@ plugins {
 
 // 会员授权配置（gradle.properties）。公钥留空 = 开发版，不启用会员，所有功能可用
 fun prop(name: String) = (findProperty(name) as String?)?.trim().orEmpty()
-val giteeRepo = prop("questionsGiteeRepo")
-val licenseUrl = prop("licenseUrl").ifEmpty { if (giteeRepo.isEmpty()) "" else "https://gitee.com/$giteeRepo/raw/master/licenses/" }
+// 证书和升级包都从自己的服务器下载（gradle.properties 的 remoteServer），也可以用 licenseUrl / updateUrl 单独指定
+val server = prop("remoteServer").trimEnd('/')
+val licenseUrl = prop("licenseUrl").ifEmpty { if (server.isEmpty()) "" else "$server/l/" }
+val updateUrl = prop("updateUrl").ifEmpty { if (server.isEmpty()) "" else "$server/dist/apk/update.json" }
 
 android {
     namespace = "com.jianzhuomian.core"
@@ -16,8 +18,8 @@ android {
         consumerProguardFiles("consumer-rules.pro")
         buildConfigField("String", "LICENSE_PUBLIC_KEY", "\"${prop("licensePublicKey")}\"")
         buildConfigField("String", "LICENSE_URL", "\"$licenseUrl\"")
-        buildConfigField("String", "REMOTE_SERVER", "\"${prop("remoteServer").trimEnd('/')}\"")
-        buildConfigField("String", "UPDATE_URL", "\"${prop("updateUrl").ifEmpty { if (giteeRepo.isEmpty()) "" else "https://gitee.com/$giteeRepo/raw/master/apk/update.json" }}\"")
+        buildConfigField("String", "REMOTE_SERVER", "\"$server\"")
+        buildConfigField("String", "UPDATE_URL", "\"$updateUrl\"")
         buildConfigField("String", "OPERATOR_NAME", "\"${prop("operatorName")}\"")
         buildConfigField("String", "SUPPORT_CONTACT", "\"${prop("supportContact")}\"")
         buildConfigField("int", "VERSION_CODE", prop("appVersionCode"))

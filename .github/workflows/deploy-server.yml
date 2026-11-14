@@ -39,58 +39,13 @@ jobs:
           python3 -m unittest server/test_app.py server/test_pay.py
 
       - name: Prepare SSH
-        env:
-          HOST: ${{ secrets.SERVER_HOST }}
-          KEY: ${{ secrets.SERVER_SSH_KEY }}
-          HOST_KEY: ${{ secrets.SERVER_HOST_KEY }}
-          PORT: ${{ secrets.SERVER_PORT }}
-          USER_NAME: ${{ secrets.SERVER_USER }}
-        run: |
-          if [ -z "$HOST" ] || [ -z "$KEY" ]; then
-            echo "::error::请先在仓库 Secrets 里填 SERVER_HOST 和 SERVER_SSH_KEY（见 server/README.md）"; exit 1
-          fi
-          mkdir -p ~/.ssh && chmod 700 ~/.ssh
-          printf '%s\n' "$KEY" | tr -d '\r' > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
-          # 检查填进来的是不是私钥（常见错误：填成了 .pub 公钥，或者复制时丢了换行）
-          if ! FP="$(ssh-keygen -y -f ~/.ssh/deploy_key 2>&1 | ssh-keygen -lf - 2>/dev/null)"; then
-            echo "::error::SERVER_SSH_KEY 不是有效的私钥：请填私钥文件（没有 .pub 后缀的那个）的全部内容，包括 BEGIN 和 END 两行，换行要保留"; exit 1
-          fi
-          echo "使用的钥匙指纹：$FP"
-          echo "（可以在服务器上运行 ssh-keygen -lf ~/.ssh/authorized_keys 对比，看有没有同一个指纹）"
-          PORT="${PORT:-22}"
-          if [ -n "$HOST_KEY" ]; then
-            printf '%s\n' "$HOST_KEY" | sed "s/^/[$HOST]:$PORT /" > ~/.ssh/known_hosts
-          else
-            echo "::warning::没有配置 SERVER_HOST_KEY，本次信任服务器当前的主机公钥（首次部署可以这样，之后建议配上）"
-            ssh-keyscan -p "$PORT" -T 15 "$HOST" > ~/.ssh/known_hosts 2>/dev/null
-          fi
-          cat > ~/.ssh/config <<CFG
-          Host target
-            HostName $HOST
-            Port $PORT
-            User ${USER_NAME:-root}
-            IdentityFile ~/.ssh/deploy_key
-            IdentitiesOnly yes
-            BatchMode yes
-            StrictHostKeyChecking yes
-            ServerAliveInterval 15
-            ConnectTimeout 20
-          CFG
-          if ! ssh target true 2> "$RUNNER_TEMP/ssh.err"; then
-            cat "$RUNNER_TEMP/ssh.err"
-            if grep -q "Permission denied" "$RUNNER_TEMP/ssh.err"; then
-              echo "::error::服务器拒绝了这把钥匙（用户：${USER_NAME:-root}）。如果平时用 ubuntu 等用户登录，请添加 Secret SERVER_USER；否则请确认这把钥匙的公钥在该用户的 ~/.ssh/authorized_keys 里（对比上面的指纹）"
-            else
-              echo "::error::SSH 连不上服务器：检查 IP、端口、云服务器安全组是否放行 SSH"
-            fi
-            exit 1
-          fi
-          # 非 root 用户：后面的命令通过 sudo 执行，需要免密 sudo
-          if [ "$(ssh target id -u)" != 0 ]; then
-            ssh target 'sudo -n true' 2>/dev/null || { echo "::error::用户 ${USER_NAME} 没有免密 sudo 权限，部署需要 root 权限"; exit 1; }
-            echo "SUDO=sudo -n" >> "$GITHUB_ENV"
-            echo "以 ${USER_NAME} 身份登录，通过 sudo 执行"
-          fi
+        uses: ./.github/actions/server-ssh
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          key: ${{ secrets.SERVER_SSH_KEY }}
+          host-key: ${{ secrets.SERVER_HOST_KEY }}
+          port: ${{ secrets.SERVER_PORT }}
+          user: ${{ secrets.SERVER_USER }}
 
       - name: Survey (read-only)
         if: startsWith(inputs.action, '检查')
@@ -106,9 +61,15 @@ jobs:
           tar czf "$RUNNER_TEMP/jzm-server.tgz" -C server app.py pay.py static deploy
           scp -q "$RUNNER_TEMP/jzm-server.tgz" target:/tmp/jzm-server.tgz
 
-      # 服务器上有 Caddy 网关容器时用 Docker 部署：运行环境镜像在这里构建好再传上去，服务器不用访问 Docker Hub
+      # 服务器上有 Caddy 网关容器时用 Docker 部署，需要运行环境镜像：
+      #   1) 先在服务器上用国内镜像源构建（只传一个几百字节的 Dockerfile，几十秒）
+      #   2) 不行再在这里构建好传过去（约 70MB 跨境传输，可能要十几分钟）
       - name: Ship runtime image
         if: startsWith(inputs.action, '部署')
+        timeout-minutes: 40
+        env:
+          BASE_MIRROR: ${{ vars.DOCKER_BASE_IMAGE || 'docker.m.daocloud.io/library/python:3.12-slim' }}
+          PIP_MIRROR: ${{ vars.PIP_INDEX_URL || 'https://mirrors.cloud.tencent.com/pypi/simple' }}
         run: |
           if ! ssh target "${SUDO:-} docker ps --format '{{.Image}} {{.Ports}}'" 2>/dev/null | grep -qE 'caddy.*:443->443'; then
             echo "服务器上没有 Caddy 网关容器，不需要镜像"; exit 0
@@ -117,6 +78,13 @@ jobs:
           if ssh target "${SUDO:-} docker image inspect $IMG" >/dev/null 2>&1; then
             echo "服务器上已有 $IMG"; exit 0
           fi
+          echo "== 在服务器上构建（基础镜像 $BASE_MIRROR，pip 源 $PIP_MIRROR）"
+          if timeout 600 ssh target "${SUDO:-} docker build -q -t $IMG --build-arg BASE=$BASE_MIRROR --build-arg PIP_INDEX=$PIP_MIRROR -" \
+              < server/deploy/runtime.Dockerfile; then
+            ssh target "${SUDO:-} docker run --rm $IMG python3 -c 'import cryptography;print(\"cryptography\", cryptography.__version__)'"
+            echo "✓ 已在服务器上构建 $IMG"; exit 0
+          fi
+          echo "::warning::服务器上构建失败，改为在 GitHub 上构建后传过去（较慢）"
           docker build -q -f server/deploy/runtime.Dockerfile -t "$IMG" server/deploy
           docker save "$IMG" | gzip | ssh target "${SUDO:-} docker load"
 
