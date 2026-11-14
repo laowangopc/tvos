@@ -107,9 +107,31 @@
   .lock { text-align: center; padding: 6px 4px; }
   .lock b { display: block; font-size: 16px; margin-bottom: 6px; }
   .lock p { margin: 0; color: var(--dim); font-size: 14px; }
-  .set { display: flex; align-items: center; justify-content: space-between; padding: 8px 0; border-top: 1px solid var(--line); font-size: 15px; }
-  .set:first-of-type { border-top: 0; }
+  .set { display: flex; align-items: center; justify-content: space-between; padding: 8px 0; font-size: 15px; }
+  .set + .set { border-top: 1px solid var(--line); }
   select { font: inherit; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--text); min-width: 120px; }
+  /* 分页：底部标签栏 */
+  body { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+  .tabbar {
+    position: fixed; left: 0; right: 0; bottom: 0; display: flex; justify-content: center;
+    padding: 6px 0 calc(6px + env(safe-area-inset-bottom));
+    background: color-mix(in srgb, var(--card) 88%, transparent); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    border-top: 1px solid var(--line);
+  }
+  .tabbar a {
+    flex: 1; max-width: 160px; display: flex; flex-direction: column; align-items: center; gap: 2px;
+    font-size: 12px; color: var(--dim); text-decoration: none; padding: 4px 0;
+  }
+  .tabbar svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .tabbar a.on { color: var(--accent); font-weight: 600; }
+  .tab { animation: fade .2s ease; }
+  @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  .row-link { display: flex; align-items: center; justify-content: space-between; text-decoration: none; color: var(--text); }
+  .row-link b { display: block; font-size: 16px; font-weight: 600; }
+  .row-link small { color: var(--dim); font-size: 13px; }
+  .row-link .chev { color: var(--dim); font-size: 24px; line-height: 1; }
+  .note { margin: 0 0 6px; color: var(--dim); font-size: 14px; }
+  button.danger { color: var(--bad); }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -122,87 +144,109 @@
 </div>
 
 <main id="app" hidden>
-  <section class="card">
-    <div class="state">
-      <div class="dot" id="dot"><i></i></div>
-      <div><h2 id="title">…</h2><p id="sub"></p></div>
-    </div>
-    <div class="stats">
-      <div class="stat"><small>今日答对</small><strong id="correct">0</strong></div>
-      <div class="stat"><small>今日答错</small><strong id="wrong">0</strong></div>
-    </div>
-  </section>
+  <!-- 首页：现在怎么样、马上能做什么 -->
+  <div class="tab" data-tab="home">
+    <section class="card">
+      <div class="state">
+        <div class="dot" id="dot"><i></i></div>
+        <div><h2 id="title">…</h2><p id="sub"></p></div>
+      </div>
+      <div class="stats">
+        <div class="stat"><small>今日答对</small><strong id="correct">0</strong></div>
+        <div class="stat"><small>今日答错</small><strong id="wrong">0</strong></div>
+      </div>
+    </section>
 
-  <div class="banner warn" id="guardNote" hidden>
-    <b>守护被关闭了</b>
-    <span id="guardText"></span>
+    <div class="banner warn" id="guardNote" hidden>
+      <b>守护被关闭了</b>
+      <span id="guardText"></span>
+    </div>
+
+    <section class="card">
+      <div class="locked-note" id="memberNote" hidden>
+        远程操作需要开通家长会员：在电视上打开「电视管家 → 家长会员」，用微信扫码开通。
+      </div>
+      <div class="grid">
+        <button data-cmd="add_time" data-min="15">加时 15 分</button>
+        <button data-cmd="add_time" data-min="30">加时 30 分</button>
+        <button data-cmd="add_time" data-min="60">加时 1 小时</button>
+      </div>
+      <div class="grid two">
+        <button class="primary" data-cmd="lock_now">现在答题</button>
+        <button class="plain" data-cmd="pause" data-min="120">暂停答题 2 小时</button>
+        <button class="plain" data-cmd="pause_today">今天不用答题</button>
+        <button class="plain" data-cmd="resume">恢复答题</button>
+      </div>
+    </section>
+
+    <!-- 学习概况：一行摘要，点进去看详情 -->
+    <a class="card row-link" href="#study" id="studyLink">
+      <div><b id="studyHead">学习报告</b><small id="studySub">最近 7 天的答题情况和错题</small></div>
+      <span class="chev">›</span>
+    </a>
+
+    <div class="section">最近操作</div>
+    <section class="card">
+      <ul class="list" id="recent"></ul>
+      <div class="empty" id="recentEmpty">还没有操作</div>
+    </section>
   </div>
 
-  <div class="section">遥控</div>
-  <section class="card">
-    <div class="locked-note" id="memberNote" hidden>
-      远程操作需要开通家长会员：在电视上打开「电视管家 → 家长会员」，用微信扫码开通。
-    </div>
-    <div class="grid">
-      <button data-cmd="add_time" data-min="15">加时 15 分</button>
-      <button data-cmd="add_time" data-min="30">加时 30 分</button>
-      <button data-cmd="add_time" data-min="60">加时 1 小时</button>
-    </div>
-    <div class="grid two">
-      <button class="primary" data-cmd="lock_now">现在答题</button>
-      <button class="plain" data-cmd="pause" data-min="120">暂停答题 2 小时</button>
-      <button class="plain" data-cmd="pause_today">今天不用答题</button>
-      <button class="plain" data-cmd="resume">恢复答题</button>
-    </div>
-  </section>
-
-  <div class="section">学习报告 · 最近 7 天</div>
-  <section class="card" id="reportCard">
-    <div class="lock" id="reportLock" hidden>
-      <b>开通家长会员，查看学习报告和错题本</b>
-      <p>每天各科答了多少、正确率多少、哪一科最薄弱，孩子答错的题和他选的答案，一目了然。错题还会在之后的答题里再出现，直到孩子掌握。</p>
-      <p style="margin-top:8px">开通：电视上打开「电视管家 → 家长会员」</p>
-    </div>
-    <div id="report" hidden>
-      <div class="kpis">
-        <div class="kpi"><small>7 天答题</small><strong id="k7">0</strong></div>
-        <div class="kpi"><small>正确率</small><strong id="kRate">–</strong></div>
-        <div class="kpi"><small>答题天数</small><strong id="kDays">0</strong></div>
+  <!-- 学习：报告和错题本 -->
+  <div class="tab" data-tab="study" hidden>
+    <div class="section">最近 7 天</div>
+    <section class="card" id="reportCard">
+      <div class="lock" id="reportLock" hidden>
+        <b>开通家长会员，查看学习报告和错题本</b>
+        <p>每天各科答了多少、正确率多少、哪一科最薄弱，孩子答错的题和他选的答案，一目了然。错题还会在之后的答题里再出现，直到孩子掌握。</p>
+        <p style="margin-top:8px">开通：电视上打开「电视管家 → 家长会员」</p>
       </div>
-      <div class="bars" id="bars"></div>
-      <div class="days" id="dayNames"></div>
-      <div class="legend"><span><i style="background:var(--ok)"></i>答对</span><span><i style="background:var(--bad);opacity:.75"></i>答错</span></div>
-      <ul class="subj" id="subj"></ul>
-      <div class="tip" id="tip" hidden></div>
-      <div class="empty" id="reportEmpty" hidden>最近 7 天还没有答题记录。孩子答题后，这里会自动更新。</div>
-    </div>
-  </section>
+      <div id="report" hidden>
+        <div class="kpis">
+          <div class="kpi"><small>7 天答题</small><strong id="k7">0</strong></div>
+          <div class="kpi"><small>正确率</small><strong id="kRate">–</strong></div>
+          <div class="kpi"><small>答题天数</small><strong id="kDays">0</strong></div>
+        </div>
+        <div class="bars" id="bars"></div>
+        <div class="days" id="dayNames"></div>
+        <div class="legend"><span><i style="background:var(--ok)"></i>答对</span><span><i style="background:var(--bad);opacity:.75"></i>答错</span></div>
+        <ul class="subj" id="subj"></ul>
+        <div class="tip" id="tip" hidden></div>
+        <div class="empty" id="reportEmpty" hidden>最近 7 天还没有答题记录。孩子答题后，这里会自动更新。</div>
+      </div>
+    </section>
 
-  <div class="section" id="mistakeTitle" hidden>错题本</div>
-  <section class="card" id="mistakeCard" hidden>
-    <div id="mistakes"></div>
-    <div class="empty" id="mistakeEmpty" hidden>现在没有错题。</div>
-    <button class="plain more" id="moreMistakes" hidden>查看全部</button>
-  </section>
+    <div class="section" id="mistakeTitle" hidden>错题本</div>
+    <section class="card" id="mistakeCard" hidden>
+      <div id="mistakes"></div>
+      <div class="empty" id="mistakeEmpty" hidden>现在没有错题。</div>
+      <button class="plain more" id="moreMistakes" hidden>查看全部</button>
+    </section>
+  </div>
 
-  <div class="section">答题设置</div>
-  <section class="card">
-    <div class="set"><span>孩子的年级</span><select id="setGrade" data-cmd="set_grade"></select></div>
-    <div class="set"><span>看多久答一次题</span><select id="setInterval" data-cmd="set_interval"></select></div>
-    <div class="set"><span>每次答对几题</span><select id="setCount" data-cmd="set_count"></select></div>
-  </section>
+  <!-- 设置：不常改的东西 -->
+  <div class="tab" data-tab="settings" hidden>
+    <div class="section">答题设置</div>
+    <section class="card">
+      <div class="locked-note" id="setNote" hidden>修改设置需要开通家长会员。</div>
+      <div class="set"><span>孩子的年级</span><select id="setGrade" data-cmd="set_grade"></select></div>
+      <div class="set"><span>看多久答一次题</span><select id="setInterval" data-cmd="set_interval"></select></div>
+      <div class="set"><span>每次答对几题</span><select id="setCount" data-cmd="set_count"></select></div>
+    </section>
 
-  <div class="section">最近操作</div>
-  <section class="card">
-    <ul class="list" id="recent"></ul>
-    <div class="empty" id="recentEmpty">还没有操作</div>
-  </section>
-
-  <footer>
-    转发这个页面给家人，他们也能一起管理<br>
-    <a href="#" id="leave">在这部手机上解除绑定</a>
-  </footer>
+    <div class="section">家人</div>
+    <section class="card">
+      <p class="note">把这个页面转发给家人，他们也能一起管理。也可以收藏起来（微信右上角 ··· → 收藏）。</p>
+      <button class="plain more danger" id="leave">在这部手机上解除绑定</button>
+    </section>
+  </div>
 </main>
+
+<nav class="tabbar" id="tabbar" hidden>
+  <a href="#home" data-tab="home"><svg viewBox="0 0 24 24"><path d="M4 11.5 12 5l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/></svg>遥控</a>
+  <a href="#study" data-tab="study"><svg viewBox="0 0 24 24"><path d="M5 20V10m7 10V4m7 16v-7"/></svg>学习</a>
+  <a href="#settings" data-tab="settings"><svg viewBox="0 0 24 24"><path d="M4 7h10m4 0h2M4 17h4m4 0h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>设置</a>
+</nav>
 
 <div class="err" id="error" hidden><h2>链接已失效</h2><p id="errorMsg"></p></div>
 <div class="toast" id="toast"></div>
@@ -242,6 +286,7 @@
   function render(d) {
     last = d;
     $("app").hidden = false;
+    $("tabbar").hidden = false;
     $("device").textContent = d.device;
     const s = d.status || {};
     let title, sub, tone;
@@ -279,7 +324,7 @@
 
     const ul = $("recent");
     ul.textContent = "";
-    for (const c of d.commands || []) {
+    for (const c of (d.commands || []).slice(0, 3)) {
       const li = document.createElement("li");
       const name = NAMES[c.type] + (c.type === "add_time" || c.type === "pause" ? ` ${mins(c.minutes * 60)}`
         : c.type.startsWith("set_") ? ` ${setLabel(c.type, c.minutes)}` : "");
@@ -293,6 +338,7 @@
 
     renderReport(d.report || { locked: true });
     renderSettings(s, d.member);
+    $("setNote").hidden = d.member;
   }
 
   function dayKey(t) {
@@ -300,7 +346,20 @@
     return `${t.getFullYear()}-${z(t.getMonth() + 1)}-${z(t.getDate())}`;
   }
 
+  function renderSummary(r) {
+    const head = $("studyHead"), sub = $("studySub");
+    if (r.locked) { head.textContent = "学习报告和错题本"; sub.textContent = "开通家长会员后可以查看"; return; }
+    const data = r.data || { days: [], mistakes: [] };
+    let c = 0, x = 0;
+    const since = dayKey(new Date(Date.now() - 6 * 86400000));
+    for (const day of data.days || []) if (day.d >= since) for (const v of Object.values(day.s)) { c += v[0]; x += v[1]; }
+    head.textContent = c + x ? `最近 7 天答了 ${c + x} 题，正确率 ${Math.round((c / (c + x)) * 100)}%` : "最近 7 天还没有答题";
+    const n = data.mistake_total || (data.mistakes || []).length;
+    sub.textContent = n ? `错题本里有 ${n} 道题，点开查看` : "各科正确率、错题，点开查看";
+  }
+
   function renderReport(r) {
+    renderSummary(r);
     $("reportLock").hidden = !r.locked;
     $("report").hidden = r.locked;
     $("mistakeTitle").hidden = $("mistakeCard").hidden = r.locked;
@@ -395,6 +454,7 @@
 
   function fail(msg) {
     $("app").hidden = true;
+    $("tabbar").hidden = true;
     $("welcome").hidden = true;
     $("error").hidden = false;
     $("errorMsg").textContent = msg;
@@ -437,12 +497,22 @@
   });
   $("moreMistakes").addEventListener("click", () => { showAllMistakes = true; if (last) render(last); });
 
-  $("leave").addEventListener("click", async (e) => {
-    e.preventDefault();
+  $("leave").addEventListener("click", async () => {
     if (!confirm("解除后这部手机就不能再遥控电视了，需要重新在电视上扫码绑定。确定吗？")) return;
     await fetch(api("leave"), { method: "POST" }).catch(() => {});
+    $("tabbar").hidden = true;
     fail("已在这部手机上解除绑定。需要时请在电视「电视管家 → 手机远程管理」里重新扫码。");
   });
+
+  // 分页：用网址里的 #study / #settings 记住当前页，刷新、返回键都正常
+  function showTab() {
+    const t = ["home", "study", "settings"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "home";
+    document.querySelectorAll(".tab").forEach((el) => (el.hidden = el.dataset.tab !== t));
+    document.querySelectorAll(".tabbar a").forEach((a) => a.classList.toggle("on", a.dataset.tab === t));
+    window.scrollTo(0, 0);
+  }
+  window.addEventListener("hashchange", showTab);
+  showTab();
 
   refresh();
   setInterval(() => { if (!document.hidden) refresh(); }, 4000);
