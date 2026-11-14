@@ -7,6 +7,8 @@
 
 ## 部署到国内服务器（推荐）
 
+**不影响服务器上已有的服务**：部署只动属于简桌面的东西（`/opt/jianzhuomian` 目录、专用用户、一个 systemd 服务、一个 Nginx 站点文件、一个定时备份）。不删除、不修改已有的网站和配置，不重启别的服务（Nginx 只做平滑重载）。端口被占、域名和已有网站重名、现有 Nginx 配置本身有问题时，会停下来说明原因，什么都不改；加上我们的站点后 Nginx 自检不通过，会立刻撤回。服务限制最多用 300MB 内存、半个 CPU。
+
 不用 Docker：国内服务器拉不到 Docker Hub 的镜像。这里只用 Ubuntu 自带软件源里的 Python、Nginx 和 certbot（国内云厂商都有本地镜像源），HTTPS 证书用 Let's Encrypt 免费申请、自动续期。
 
 **你需要准备**
@@ -27,11 +29,22 @@ ssh-copy-id -i jzm_deploy.pub root@服务器IP                        # 把公�
 
 可选但建议：在服务器上运行 `cat /etc/ssh/ssh_host_ed25519_key.pub`，把输出填到 Secret `SERVER_HOST_KEY`。这样 GitHub 只会连真正的你的服务器。
 
-**第 2 步：运行部署**
+**第 2 步：先检查服务器环境（只读）**
 
-GitHub → Actions →「部署服务器」→ Run workflow。第一次会上传代码、安装依赖，然后提示还没配置。
+GitHub → Actions →「部署服务器」→ Run workflow，选「**检查服务器环境（只读，不做任何改动）**」。它会列出系统、内存、已占用的端口、已有的 Web 服务器和网站域名、证书工具、Python、Docker、其他正在运行的服务。不输出任何密码、密钥或配置内容，也不在服务器上留文件。
 
-**第 3 步：登录服务器做一次配置**
+结果在这次运行的 Summary 页面。**把结果发给开发者确认**，再进行下一步。
+
+**第 3 步：部署**
+
+再运行一次「部署服务器」，选「**部署或升级**」。第一次会上传代码、只补装缺少的依赖（不升级已有软件），然后提示还没配置。
+
+脚本会自动判断怎么接入网站：
+- 系统自带的 Nginx 正在运行：在它上面加一个只对你的域名生效的站点
+- 服务器用宝塔、1Panel、Apache、Docker 等管理网站：**不碰它们**，只把服务启动在本机 `127.0.0.1:18640`，最后告诉你在面板里给域名加反向代理（证书也在面板里申请）
+- 干净的服务器：装一个 Nginx
+
+**第 4 步：登录服务器做一次配置**
 ```bash
 # 先在你的电脑上把密钥文件传到服务器（没有的可以先不传，之后补上再运行一次 configure.sh）
 scp license-private.pem root@服务器IP:/opt/jianzhuomian/secrets/          # 会员签发私钥（tools/license.py genkey 生成）
@@ -43,13 +56,13 @@ bash /opt/jianzhuomian/app/deploy/configure.sh
 ```
 它会问：域名、邮箱（证书到期提醒，可空）、试用天数；找到汇付密钥时再问系统号、产品号、项目号和月卡/年卡价格。然后申请 HTTPS 证书、启动服务，最后显示**管理后台口令**（只显示一次，请马上存好）。
 
-**第 4 步：让电视连上来**
+**第 5 步：让电视连上来**
 
 把仓库 `gradle.properties` 的 `remoteServer` 改成 `https://你的域名`，重新编译应用。
 
 **以后升级**：服务端代码有改动时，再运行一次「部署服务器」。它会上传新代码、重启、检查服务是否正常，**新版本起不来会自动回滚**到上一个版本。配置和数据都不会被覆盖。
 
-**改配置**：再运行一次 `configure.sh`（回车保留原值），或直接编辑 `/opt/jianzhuomian/.env` 后运行 `bash /opt/jianzhuomian/app/deploy/install.sh`。
+**改配置**：再运行一次 `configure.sh`（回车保留原值），或直接编辑 `/opt/jianzhuomian/.env` 后运行 `bash /opt/jianzhuomian/app/deploy/install.sh`。端口冲突时在 `.env` 里改 `APP_PORT`；想强制不碰 Web 服务器，设 `WEB_SERVER=none`。
 
 **服务器上的文件**
 | 路径 | 内容 |

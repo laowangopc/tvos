@@ -6,9 +6,18 @@ name: 部署服务器
 #   SERVER_SSH_KEY   专门给部署用的 SSH 私钥全文（公钥加到服务器 root 的 ~/.ssh/authorized_keys）
 # 可选：SERVER_USER（默认 root）、SERVER_PORT（默认 22）、
 #       SERVER_HOST_KEY（服务器的主机公钥，填了就严格校验，防止连到冒充的服务器；见 server/README.md）
-# 第一次运行只会装好依赖，然后提示你登录服务器运行 configure.sh；之后每次运行就是升级。
+# 建议先选「检查服务器环境」：只读，不做任何改动，把结果发给开发者确认不会影响服务器上已有的服务。
+# 第一次部署只会装好依赖，然后提示你登录服务器运行 configure.sh；之后每次运行就是升级。
 on:
   workflow_dispatch:
+    inputs:
+      action:
+        description: "要做什么"
+        type: choice
+        options:
+          - 检查服务器环境（只读，不做任何改动）
+          - 部署或升级
+        default: 检查服务器环境（只读，不做任何改动）
 
 concurrency:
   group: deploy-server
@@ -21,6 +30,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Test
+        if: startsWith(inputs.action, '部署')
         run: |
           pip install --quiet cryptography
           python3 -m unittest server/test_app.py server/test_pay.py
@@ -58,14 +68,22 @@ jobs:
           CFG
           ssh target true || { echo "::error::SSH 连不上服务器：检查 IP、端口、安全组是否放行 SSH、公钥是否已加到服务器"; exit 1; }
 
+      - name: Survey (read-only)
+        if: startsWith(inputs.action, '检查')
+        run: |
+          # 直接把脚本内容通过 SSH 传过去执行，不在服务器上留任何文件
+          ssh target 'bash -s' < server/deploy/survey.sh | tee "$RUNNER_TEMP/survey.txt"
+          { echo '### 服务器环境检查结果（只读，未做任何改动）'; echo; echo '```'; cat "$RUNNER_TEMP/survey.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Upload
+        if: startsWith(inputs.action, '部署')
         run: |
           # 只部署运行需要的文件：测试、模拟支付（fake_huifu.py）都不上服务器
           tar czf "$RUNNER_TEMP/jzm-server.tgz" -C server app.py pay.py static deploy
           scp -q "$RUNNER_TEMP/jzm-server.tgz" target:/tmp/jzm-server.tgz
 
       - name: Install and restart
-        id: install
+        if: startsWith(inputs.action, '部署')
         run: |
           set +e
           ssh target 'bash -s' <<'REMOTE'

@@ -31,6 +31,8 @@ DOMAIN="${DOMAIN#https://}"; DOMAIN="${DOMAIN%%/*}"
 [[ "$DOMAIN" =~ ^[A-Za-z0-9.-]+\.[A-Za-z]{2,}$ ]] || { echo "域名格式不对：$DOMAIN" >&2; exit 1; }
 ask EMAIL "邮箱（HTTPS 证书快到期时通知你，可留空）" "$(old CERT_EMAIL)"
 ask TRIAL "新电视免费试用几天（0 = 不提供试用）" "$(old TRIAL_DAYS || true)"
+APP_PORT="$(old APP_PORT)"; APP_PORT="${APP_PORT:-18640}"
+WEB_SERVER="$(old WEB_SERVER)"; WEB_SERVER="${WEB_SERVER:-auto}"
 TRIAL="${TRIAL:-7}"
 [[ "$TRIAL" =~ ^[0-9]+$ ]] || { echo "试用天数要是数字" >&2; exit 1; }
 
@@ -88,6 +90,10 @@ DOMAIN=$DOMAIN
 PUBLIC_URL=https://$DOMAIN
 CERT_EMAIL=$EMAIL
 TRIAL_DAYS=$TRIAL
+# 服务只监听本机这个端口，由 Nginx 转发；被占用时改成别的
+APP_PORT=$APP_PORT
+# auto：有系统 Nginx 就用它，有宝塔/1Panel 等就不碰；nginx：用系统 Nginx；none：不碰 Web 服务器，自己在面板里配反向代理
+WEB_SERVER=$WEB_SERVER
 ADMIN_TOKEN=$ADMIN_TOKEN
 $LICENSE_LINE
 $(printf '%b' "$HUIFU_BLOCK" | sed 's/\\"/"/g')
@@ -97,25 +103,31 @@ echo "✓ 已写入 $ENV_FILE"
 
 if [ "$DRY" = 1 ]; then exit 0; fi
 
-# 先装好 Nginx（80 端口），再申请证书，再完整安装
-JZM_BASE="$BASE" bash "$APP/deploy/install.sh" >/dev/null 2>&1 || true
-if [ ! -f "/etc/letsencrypt/live/$DOMAIN/fullchain.pem" ]; then
+# 先跑一遍安装：建好服务，Nginx 开好 80 端口（只加我们自己的站点），出问题会说明原因并停下
+set +e
+JZM_BASE="$BASE" bash "$APP/deploy/install.sh"
+rc=$?
+set -e
+[ $rc -eq 0 ] || exit $rc
+
+# 只有简桌面自己的 Nginx 站点在时才申请证书；用宝塔等面板的服务器，证书在面板里申请
+OUR_SITE="$(ls /etc/nginx/sites-available/jianzhuomian.conf /etc/nginx/conf.d/jianzhuomian.conf 2>/dev/null | head -1 || true)"
+if [ -n "$OUR_SITE" ] && [ ! -f "/etc/letsencrypt/live/$DOMAIN/fullchain.pem" ]; then
   echo "== 申请 HTTPS 证书（Let's Encrypt）"
   mail=(--register-unsafely-without-email); [ -n "$EMAIL" ] && mail=(-m "$EMAIL")
-  if ! certbot certonly --webroot -w /var/www/html -d "$DOMAIN" --non-interactive --agree-tos "${mail[@]}"; then
+  # --webroot：只往我们自己的目录放验证文件，不改任何 Nginx 配置
+  # --deploy-hook：只挂在这张证书上，续期后平滑重载 Nginx
+  if ! certbot certonly --webroot -w "$BASE/acme" -d "$DOMAIN" --non-interactive --agree-tos "${mail[@]}" \
+      --deploy-hook "systemctl reload nginx"; then
     echo
     echo "✗ 证书申请失败。常见原因："
     echo "  1. 域名还没解析到这台服务器的 IP（ping $DOMAIN 看一下）"
     echo "  2. 云服务器的安全组 / 防火墙没放行 80 和 443 端口"
-    echo "  处理好后再运行一次本脚本。"
+    echo "  处理好后再运行一次本脚本。服务和其他网站都不受影响。"
     exit 1
   fi
-  # 证书续期后重新加载 Nginx
-  mkdir -p /etc/letsencrypt/renewal-hooks/deploy
-  printf '#!/bin/sh\nsystemctl reload nginx\n' > /etc/letsencrypt/renewal-hooks/deploy/reload-nginx.sh
-  chmod +x /etc/letsencrypt/renewal-hooks/deploy/reload-nginx.sh
+  JZM_BASE="$BASE" bash "$APP/deploy/install.sh"
 fi
-JZM_BASE="$BASE" bash "$APP/deploy/install.sh"
 
 echo
 echo "================ 配置完成 ================"
