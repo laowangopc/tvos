@@ -35,6 +35,18 @@ if [ "$DRY" != 1 ]; then
   esac
 fi
 
+# 运行方式：auto（默认）/ docker / systemd。
+# 服务器上已有占用 443 的 Caddy 网关容器时，和其他服务一样用 Docker 跑、接到网关上（见 install-docker.sh）
+RUNTIME="$(conf RUNTIME)"; RUNTIME="${RUNTIME:-auto}"
+if [ "$RUNTIME" = auto ] && [ "$DRY" != 1 ] && command -v docker >/dev/null \
+    && docker ps --format '{{.Image}}\t{{.Ports}}' 2>/dev/null | grep -qE 'caddy.*:443->443'; then
+  RUNTIME=docker
+fi
+if [ "$RUNTIME" = docker ]; then
+  echo "运行方式：Docker（接入已有的 Caddy 网关）"
+  exec bash "$APP/deploy/install-docker.sh"
+fi
+
 PORT="$(conf APP_PORT)"; PORT="${PORT:-18640}"   # 选一个不常见的端口，减少和其他服务撞车
 [[ "$PORT" =~ ^[0-9]+$ ]] || die "APP_PORT 应该是数字"
 

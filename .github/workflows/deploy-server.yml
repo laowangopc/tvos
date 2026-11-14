@@ -18,6 +18,9 @@ on:
           - 检查服务器环境（只读，不做任何改动）
           - 部署或升级
         default: 检查服务器环境（只读，不做任何改动）
+      domain:
+        description: "域名（第一次部署时填，例如 tvos.weizhihub.cn；配置过就不用填）"
+        required: false
 
 concurrency:
   group: deploy-server
@@ -103,11 +106,31 @@ jobs:
           tar czf "$RUNNER_TEMP/jzm-server.tgz" -C server app.py pay.py static deploy
           scp -q "$RUNNER_TEMP/jzm-server.tgz" target:/tmp/jzm-server.tgz
 
-      - name: Install and restart
+      # 服务器上有 Caddy 网关容器时用 Docker 部署：运行环境镜像在这里构建好再传上去，服务器不用访问 Docker Hub
+      - name: Ship runtime image
         if: startsWith(inputs.action, '部署')
         run: |
+          if ! ssh target "${SUDO:-} docker ps --format '{{.Image}} {{.Ports}}'" 2>/dev/null | grep -qE 'caddy.*:443->443'; then
+            echo "服务器上没有 Caddy 网关容器，不需要镜像"; exit 0
+          fi
+          IMG="jianzhuomian-tvos-runtime:$(sha256sum server/deploy/runtime.Dockerfile | cut -c1-12)"
+          if ssh target "${SUDO:-} docker image inspect $IMG" >/dev/null 2>&1; then
+            echo "服务器上已有 $IMG"; exit 0
+          fi
+          docker build -q -f server/deploy/runtime.Dockerfile -t "$IMG" server/deploy
+          docker save "$IMG" | gzip | ssh target "${SUDO:-} docker load"
+
+      - name: Install and restart
+        if: startsWith(inputs.action, '部署')
+        env:
+          DOMAIN: ${{ inputs.domain }}
+        run: |
+          DOMAIN="$(echo "$DOMAIN" | tr -d '[:space:]' | sed 's#^https\?://##; s#/.*##')"
+          if [ -n "$DOMAIN" ] && ! [[ "$DOMAIN" =~ ^[A-Za-z0-9.-]+\.[A-Za-z]{2,}$ ]]; then
+            echo "::error::域名格式不对：$DOMAIN"; exit 1
+          fi
           set +e
-          ssh target "${SUDO:-} bash -s" <<'REMOTE'
+          ssh target "${SUDO:-} env JZM_DOMAIN=$DOMAIN bash -s" <<'REMOTE'
           set -uo pipefail
           B=/opt/jianzhuomian
           mkdir -p "$B"
@@ -125,8 +148,8 @@ jobs:
           REMOTE
           rc=$?
           if [ $rc -eq 3 ]; then
-            echo "### 代码已上传，还差一步：登录服务器运行 \`bash /opt/jianzhuomian/app/deploy/configure.sh\`" >> "$GITHUB_STEP_SUMMARY"
-            echo "::notice::第一次部署：请登录服务器运行 bash /opt/jianzhuomian/app/deploy/configure.sh"
+            echo "### 代码已上传，还差配置：重新运行并在「域名」里填上域名，或登录服务器运行 \`sudo bash /opt/jianzhuomian/app/deploy/configure.sh\`" >> "$GITHUB_STEP_SUMMARY"
+            echo "::notice::还没有配置：重新运行部署并填上域名"
             exit 0
           fi
           [ $rc -eq 0 ] && echo "### ✓ 部署完成" >> "$GITHUB_STEP_SUMMARY"
