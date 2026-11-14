@@ -1,0 +1,22 @@
+# 一键部署：在云服务器上 cp .env.example .env，改好域名和公钥，然后 docker compose up -d
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - tvos_data:/data   # 数据库在这里：备份用 docker compose cp app:/data/tvos.db ./backup.db
+      - ./secrets:/secrets:ro   # 密钥文件（微信商户私钥、会员签发私钥等），不进仓库
+  caddy:
+    # 自动申请和续期 HTTPS 证书
+    image: caddy:2.8
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    env_file: .env
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on: [app]
+volumes:
+  tvos_data:
+  caddy_data:

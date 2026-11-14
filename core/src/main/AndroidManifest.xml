@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- 桌面 / 答题 / 管家之间共享家长密码、孩子模式、主题等数据。
+         signature 级别：只有同一个签名的应用才能读写。 -->
+    <permission
+        android:name="com.jianzhuomian.permission.FAMILY"
+        android:label="家庭桌面数据共享"
+        android:protectionLevel="signature" />
+    <uses-permission android:name="com.jianzhuomian.permission.FAMILY" />
+
+    <application>
+        <!-- 接收安装结果（自动升级、设置向导） -->
+        <receiver
+            android:name="com.jianzhuomian.core.InstallReceiver"
+            android:exported="false" />
+        <provider
+            android:name="com.jianzhuomian.core.FamilyProvider"
+            android:authorities="${applicationId}.family"
+            android:exported="true"
+            android:permission="com.jianzhuomian.permission.FAMILY" />
+    </application>
+</manifest>

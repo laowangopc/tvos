@@ -1,0 +1,73 @@
+name: Build APKs
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Validate question bank
+        run: python3 tools/validate_questions.py
+
+      - name: Validate device profiles
+        run: python3 tools/validate_profiles.py
+
+      - name: License tool self-test
+        run: |
+          pip install --quiet cryptography
+          T="$RUNNER_TEMP/lic" && mkdir -p "$T"
+          python3 tools/license.py genkey --out "$T/key.pem" >/dev/null
+          LICENSE_DIR="$T/out" python3 tools/license.py issue ABCD-EFGH-JK --days 30 --key "$T/key.pem"
+          LICENSE_DIR="$T/out" python3 tools/license.py issue ABCD-EFGH-JK --days 30 --key "$T/key.pem" | grep -q 续费
+          LICENSE_DIR="$T/out" python3 tools/license.py show ABCD-EFGH-JK --key "$T/key.pem" | grep -q 有效
+          rm -rf "$T"
+
+      - name: Server tests
+        run: python3 -m unittest server/test_app.py server/test_pay.py
+
+      - name: Unit tests
+        run: ./gradlew testDebugUnitTest
+
+      # 正式签名只存在于 Secrets 里；没配置时用公开的开发签名，产物名会标明"dev-signed"
+      - name: Prepare release signing
+        env:
+          KEYSTORE_B64: ${{ secrets.TVOS_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.TVOS_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASSWORD" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "TVOS_KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+            echo "TVOS_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "APK_NAME=tvos-apks" >> "$GITHUB_ENV"
+          else
+            echo "::warning::没有配置正式签名（TVOS_KEYSTORE_BASE64 / TVOS_KEYSTORE_PASSWORD），本次产物使用公开的开发签名，不要对外分发"
+            echo "APK_NAME=tvos-apks-dev-signed" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build release APKs
+        run: ./gradlew assembleRelease
+
+      - name: Remove signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.APK_NAME }}
+          path: |
+            launcher/build/outputs/apk/release/launcher-release.apk
+            quiz/build/outputs/apk/release/quiz-release.apk
+            manager/build/outputs/apk/release/manager-release.apk

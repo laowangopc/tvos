@@ -1,0 +1,157 @@
+package com.jianzhuomian.manager
+
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.provider.Settings
+import android.widget.Toast
+import com.jianzhuomian.core.*
+import com.jianzhuomian.manager.BuildConfig
+import java.io.File
+
+/**
+ * 设备检测：一屏看清这台电视的信息、哪些能力已就绪，并给出按型号匹配的分步指引。
+ * 适配方案来自 [DeviceProfile]（可在线更新），未收录的型号用通用指引，并可导出设备信息。
+ */
+class DeviceActivity : TvActivity() {
+
+    private lateinit var ui: SettingsList
+    private lateinit var info: Device.Info
+    private var caps: Device.Capabilities? = null
+    private var profile: DeviceProfile.Profile? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        info = Device.info(this)
+        ui = SettingsList(this, "设备检测", "这台电视的适配情况 · OK 查看指引") { build() }
+        setContentView(ui.view)
+        refresh()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::ui.isInitialized) refresh() // 从系统设置返回后刷新能力状态
+    }
+
+    private fun refresh() {
+        caps = Device.capabilities(this)
+        profile = DeviceProfile.match(this, info)
+        ui.render()
+    }
+
+    private fun steps(key: String): List<String> =
+        profile?.steps?.get(key) ?: DeviceProfile.match(this, info)?.steps?.get(key) ?: emptyList()
+
+    /** 一条能力：已就绪只展示；未就绪点开给指引（优先跳系统设置，否则显示步骤） */
+    private fun SettingsList.cap(key: String, label: String, ok: Boolean, stepKey: String, jump: (() -> Boolean)? = null) {
+        action("cap_$key", label, if (ok) "✓ 已就绪" else "待处理 ▶") {
+            if (ok) {
+                guide(label, stepKey); return@action
+            }
+            if (jump != null && jump()) return@action
+            guide(label, stepKey)
+        }
+    }
+
+    private fun guide(title: String, stepKey: String) {
+        val s = steps(stepKey)
+        val body = if (s.isEmpty()) "暂无针对本机型的指引。" else s.joinToString("\n\n")
+        Ui.info(this, title, body)
+    }
+
+    private fun SettingsList.build() {
+        val c = caps ?: return
+        val p = profile
+
+        header("这台电视")
+        info("${info.brand} ${info.model}".trim() + "\nAndroid ${info.androidRelease} · ${info.resolution} · ${info.totalRamMb}MB")
+        action("profile", "适配档案", p?.name ?: "未收录 · 通用指引") {
+            Ui.info(this@DeviceActivity, p?.name ?: "未收录型号",
+                (p?.notes?.ifBlank { null } ?: "还没有为这个型号收录专门的适配方案，正在使用通用指引。") +
+                    (p?.knownIssues?.takeIf { it.isNotEmpty() }?.joinToString("\n• ", "\n\n已知问题：\n• ") ?: ""))
+        }
+        if (!info.isTv) info("提示：本机未报告「电视模式」，若是手机/平板，部分电视特性可能不适用。")
+        if (info.lowEnd || p?.forceLowEnd == true)
+            info("检测到低配设备：已自动降低动效帧率，桌面默认使用静态壁纸。如果仍觉得卡，可在桌面设置里把壁纸换成「纯色」。")
+
+        header("关键能力")
+        cap("home", "简桌面为默认桌面", c.isDefaultHome, "home") {
+            try {
+                startActivity(Intent(Settings.ACTION_HOME_SETTINGS)); true
+            } catch (_: Exception) {
+                false
+            }
+        }
+        cap("overlay", "在其他应用上层显示（看视频也能弹题）", c.hasOverlay, "overlay") {
+            if (Build.VERSION.SDK_INT < 23) return@cap false
+            for (i in listOf(
+                Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${Peers.QUIZ}")),
+                Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)
+            )) {
+                try {
+                    startActivity(i); return@cap true
+                } catch (_: Exception) {
+                }
+            }
+            false
+        }
+        cap("accessibility", "无障碍守护（防锁桌面、防后台清理）", c.accessibilityOn, "accessibility") {
+            try {
+                startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); true
+            } catch (_: Exception) {
+                false
+            }
+        }
+        // 白名单没有统一的系统接口，查不到是否已加入：直接给本机型的操作步骤，让家长自己确认
+        action("cap_whitelist", "加入后台 / 自启动白名单", "请手动确认 ▶",
+            sub = "防止答题守护被系统清理") { guide("加入后台 / 自启动白名单", "whitelist") }
+        action("owner", "设备所有者模式（可选，最强）", if (c.isDeviceOwner) "✓ 已开启" else "未开启") {
+            Ui.info(this@DeviceActivity, "设备所有者模式",
+                "开启后可免确认卸载、隐藏预装应用、强制锁定默认桌面。在「电视管家」主页按说明开启。")
+        }
+
+        header("安装与应用")
+        info((if (c.launcherInstalled) "✓" else "—") + " 简桌面    " +
+            (if (c.quizInstalled) "✓" else "—") + " 每日一练    " +
+            (if (c.managerInstalled) "✓" else "—") + " 电视管家")
+        action("market", "应用市场", if (c.hasAppMarket) "✓ 已安装" else "未安装") {
+            guide("安装应用市场", "install")
+        }
+
+        header("维护")
+        action("report", "导出设备信息", "供排查 ▶") { exportReport() }
+        action("update", "更新适配档案", "▶") { updateProfiles() }
+    }
+
+    private fun exportReport() {
+        val text = Device.report(this)
+        val f = try {
+            File(getExternalFilesDir(null) ?: filesDir, "device-report.txt").apply { writeText(text, Charsets.UTF_8) }
+        } catch (_: Exception) {
+            null
+        }
+        val where = if (f != null)
+            "\n\n已保存到：${f.absolutePath}\n可用 adb pull 取出，或拍下本页发给维护者。" else ""
+        Ui.info(this, "设备信息", text + where)
+    }
+
+    private fun updateProfiles() {
+        val url = BuildConfig.PROFILES_URL
+        if (url.isBlank()) {
+            Ui.info(this, "更新适配档案", "还没有配置档案地址。\n\n它和题库共用一个来源，配置好题库地址后即可一起更新。")
+            return
+        }
+        Toast.makeText(this, "正在更新适配档案…", Toast.LENGTH_SHORT).show()
+        Thread {
+            val ok = DeviceProfile.sync(this, url)
+            runOnUiThread {
+                if (isFinishing) return@runOnUiThread
+                refresh()
+                Ui.info(this, if (ok) "已更新" else "更新失败",
+                    if (ok) "适配档案已更新，匹配结果：${profile?.name ?: "通用指引"}"
+                    else "没能获取到档案，继续使用内置档案。请检查网络和地址。")
+            }
+        }.start()
+    }
+}

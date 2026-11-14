@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">简桌面</string>
+    <string name="guard_desc">守护简桌面：防止被原厂桌面顶替、减少被系统清理，保证定时答题准时出现。只读取当前前台应用名，不会收集任何内容。</string>
+</resources>

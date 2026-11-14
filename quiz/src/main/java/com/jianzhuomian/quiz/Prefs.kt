@@ -1,0 +1,145 @@
+package com.jianzhuomian.quiz
+
+import android.content.Context
+import android.content.SharedPreferences
+
+/** 所有设置与解锁状态。只存本机，不联网。 */
+object Prefs {
+    private lateinit var sp: SharedPreferences
+
+    /** 防止有人把系统时间往回调来"续命"：解锁截止时间离现在超过这个值就视为无效。 */
+    private const val MAX_AHEAD_MS = 26L * 60 * 60 * 1000
+
+    fun init(ctx: Context) {
+        if (!::sp.isInitialized) {
+            sp = ctx.applicationContext.getSharedPreferences("quiz_launcher", Context.MODE_PRIVATE)
+        }
+    }
+
+    var enabled: Boolean
+        get() = sp.getBoolean("enabled", true)
+        set(v) = sp.edit().putBoolean("enabled", v).apply()
+
+    var lockOnBoot: Boolean
+        get() = sp.getBoolean("lock_on_boot", true)
+        set(v) = sp.edit().putBoolean("lock_on_boot", v).apply()
+
+    /** 每轮答对后可以使用多少分钟 */
+    var intervalMin: Int
+        get() = sp.getInt("interval", 30)
+        set(v) = sp.edit().putInt("interval", v).apply()
+
+    /** 每轮需要答对几道题 */
+    var questionsPerUnlock: Int
+        get() = sp.getInt("count", 3)
+        set(v) = sp.edit().putInt("count", v).apply()
+
+    /** 1..12：一年级..高三 */
+    var grade: Int
+        get() = sp.getInt("grade", 3)
+        set(v) = sp.edit().putInt("grade", v.coerceIn(1, 12)).apply()
+
+    /** 答题解锁到什么时候（毫秒时间戳） */
+    var unlockedUntil: Long
+        get() = sp.getLong("unlocked_until", 0L)
+        set(v) = sp.edit().putLong("unlocked_until", v).apply()
+
+    /** 家长暂停出题到什么时候；与 unlockedUntil 分开存，开机上锁不会覆盖家长的暂停 */
+    var pauseUntil: Long
+        get() = sp.getLong("pause_until", 0L)
+        set(v) = sp.edit().putLong("pause_until", v).apply()
+
+    var disabledSubjects: Set<String>
+        get() = HashSet(sp.getStringSet("disabled_subjects", emptySet()) ?: emptySet())
+        set(v) = sp.edit().putStringSet("disabled_subjects", HashSet(v)).apply()
+
+    var totalCorrect: Int
+        get() = sp.getInt("total_correct", 0)
+        set(v) = sp.edit().putInt("total_correct", v).apply()
+
+    var totalWrong: Int
+        get() = sp.getInt("total_wrong", 0)
+        set(v) = sp.edit().putInt("total_wrong", v).apply()
+
+    private fun today() = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
+
+    val todayCorrect: Int get() = if (sp.getString("today", "") == today()) sp.getInt("today_correct", 0) else 0
+    val todayWrong: Int get() = if (sp.getString("today", "") == today()) sp.getInt("today_wrong", 0) else 0
+
+    fun recordAnswer(correct: Boolean) {
+        val (c, w) = todayCorrect to todayWrong
+        sp.edit().putString("today", today())
+            .putInt("today_correct", if (correct) c + 1 else c)
+            .putInt("today_wrong", if (correct) w else w + 1)
+            .putInt(if (correct) "total_correct" else "total_wrong", (if (correct) totalCorrect else totalWrong) + 1)
+            .apply()
+    }
+
+    // ---- 在线题库
+    var syncEnabled: Boolean
+        get() = sp.getBoolean("sync_enabled", true)
+        set(v) = sp.edit().putBoolean("sync_enabled", v).apply()
+    var syncUrl: String
+        get() = sp.getString("sync_url", null)?.takeIf { it.isNotBlank() } ?: QuestionSync.DEFAULT_URL
+        set(v) = sp.edit().putString("sync_url", v).apply()
+    var syncVersion: String
+        get() = sp.getString("sync_version", "") ?: ""
+        set(v) = sp.edit().putString("sync_version", v).apply()
+    var syncVersionUrl: String
+        get() = sp.getString("sync_version_url", "") ?: ""
+        set(v) = sp.edit().putString("sync_version_url", v).apply()
+    var syncCount: Int
+        get() = sp.getInt("sync_count", 0)
+        set(v) = sp.edit().putInt("sync_count", v).apply()
+    var syncUpdatedAt: Long
+        get() = sp.getLong("sync_updated_at", 0L)
+        set(v) = sp.edit().putLong("sync_updated_at", v).apply()
+    var syncCheckedAt: Long
+        get() = sp.getLong("sync_checked_at", 0L)
+        set(v) = sp.edit().putLong("sync_checked_at", v).apply()
+    var syncStatus: String
+        get() = sp.getString("sync_status", "") ?: ""
+        set(v) = sp.edit().putString("sync_status", v).apply()
+    var syncOk: Boolean
+        get() = sp.getBoolean("sync_ok", true)
+        set(v) = sp.edit().putBoolean("sync_ok", v).apply()
+
+    fun recent(): List<String> =
+        (sp.getString("recent", "") ?: "").split('\n').filter { it.isNotEmpty() }
+
+    fun pushRecent(id: String) {
+        val l = (recent() + id).takeLast(200)
+        sp.edit().putString("recent", l.joinToString("\n")).apply()
+    }
+
+    private fun valid(until: Long, now: Long) = until > now && until - now < MAX_AHEAD_MS
+
+    fun isPaused(now: Long = System.currentTimeMillis()) = valid(pauseUntil, now)
+
+    fun isLocked(now: Long = System.currentTimeMillis()): Boolean =
+        enabled && !valid(unlockedUntil, now) && !isPaused(now)
+
+    /** 真正要不要弹题：家长模式下不出题 */
+    fun shouldLock(): Boolean = isLocked() && !com.jianzhuomian.core.Family.isParentMode()
+
+    /** 可以自由使用到什么时候（给桌面显示剩余时间用） */
+    fun freeUntil(now: Long = System.currentTimeMillis()): Long = when {
+        !enabled -> Long.MAX_VALUE
+        isPaused(now) -> pauseUntil
+        valid(unlockedUntil, now) -> unlockedUntil
+        else -> 0L
+    }
+
+    fun unlockFor(minutes: Int) {
+        unlockedUntil = System.currentTimeMillis() + minutes * 60_000L
+    }
+
+    fun pauseFor(minutes: Int) {
+        pauseUntil = System.currentTimeMillis() + minutes * 60_000L
+    }
+
+    fun lockNow() {
+        unlockedUntil = 0L
+        pauseUntil = 0L
+    }
+}

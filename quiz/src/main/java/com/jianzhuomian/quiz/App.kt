@@ -1,0 +1,40 @@
+package com.jianzhuomian.quiz
+
+import android.app.Application
+import android.os.Bundle
+import com.jianzhuomian.core.Family
+
+class App : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        com.jianzhuomian.core.Screen.normalize(this)
+        Prefs.init(this)
+        Family.init(this)
+        Family.watchScreenOff(this)
+        // 桌面通过这个接口询问"现在要不要答题、还能看多久"
+        Family.handlers["quiz_status"] = {
+            Bundle().apply {
+                putBoolean("locked", Prefs.shouldLock())
+                putBoolean("enabled", Prefs.enabled)
+                putBoolean("paused", Prefs.isPaused())
+                putLong("free_until", Prefs.freeUntil())
+                putInt("need", Prefs.questionsPerUnlock)
+                putInt("today_correct", Prefs.todayCorrect)
+                putInt("today_wrong", Prefs.todayWrong)
+                putInt("interval", Prefs.intervalMin)
+                putInt("grade", Prefs.grade)
+            }
+        }
+        // 桌面的设置向导用它来设置年级、间隔等（只有同签名的应用能调用）
+        Family.handlers["quiz_config"] = { b ->
+            if (b != null) {
+                if (b.containsKey("grade")) Prefs.grade = b.getInt("grade")
+                if (b.containsKey("interval")) Prefs.intervalMin = b.getInt("interval").coerceIn(5, 120)
+                if (b.containsKey("need")) Prefs.questionsPerUnlock = b.getInt("need").coerceIn(1, 10)
+                if (b.containsKey("enabled")) Prefs.enabled = b.getBoolean("enabled")
+            }
+            Bundle()
+        }
+        GuardService.start(this)
+    }
+}

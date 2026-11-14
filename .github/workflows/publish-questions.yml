@@ -1,0 +1,28 @@
+name: Publish questions to Gitee
+
+# 题库有变化并合并到 main 时，自动发布到 Gitee 公开仓库；也可以在 Actions 页面手动运行。
+# 需要：gradle.properties 里的 questionsGiteeRepo，以及仓库 Secret：GITEE_TOKEN（Gitee 私人令牌）。
+on:
+  push:
+    branches: [main]
+    paths:
+      - "quiz/src/main/assets/questions/**"
+      - "core/src/main/assets/device/profiles.json"
+      - "licenses/**"
+  workflow_dispatch:
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Publish
+        env:
+          GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
+        run: |
+          if [ -z "$GITEE_TOKEN" ]; then
+            echo "::warning::还没有配置 GITEE_TOKEN，跳过发布"
+            exit 0
+          fi
+          bash tools/publish_questions.sh
