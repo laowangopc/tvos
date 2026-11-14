@@ -93,6 +93,11 @@ class Licenses:
 
     def verify(self, token: str, device: str):
         """返回 (features, exp_ms)；无效返回 None"""
+        v = self.verify_full(token, device)
+        return (v[0], v[1]) if v else None
+
+    def verify_full(self, token: str, device: str):
+        """返回 (features, exp_ms, iat_ms)；无效返回 None"""
         if not self.key or not token:
             return None
         from cryptography.exceptions import InvalidSignature
@@ -107,7 +112,7 @@ class Licenses:
             p = json.loads(base64.urlsafe_b64decode(pad(body)))
             if p.get("v") != 1 or p.get("device") != device:
                 return None
-            return [str(f) for f in p.get("features", [])], int(p["exp"])
+            return [str(f) for f in p.get("features", [])], int(p["exp"]), int(p.get("iat", 0))
         except (ValueError, KeyError, TypeError, InvalidSignature):
             return None
 
@@ -195,6 +200,11 @@ class Store:
         self.db.row_factory = sqlite3.Row
         self.db.execute("PRAGMA journal_mode=WAL")
         self.db.executescript(SCHEMA)
+        # 老数据库升级：加上后来新增的列
+        cols = {r[1] for r in self.db.execute("PRAGMA table_info(devices)")}
+        if "revoked_at" not in cols:
+            # 撤销/扣减会员的时间（毫秒）：这之前签发的证书一律不认（电视还拿着旧证书时，不会把会员"带回来"）
+            self.db.execute("ALTER TABLE devices ADD COLUMN revoked_at INTEGER NOT NULL DEFAULT 0")
         self.lock = threading.Lock()
 
     def q(self, sql, *args):
@@ -339,7 +349,9 @@ class Service:
         """电视带来的证书验证通过，就记下它的权益和到期时间（只会往后延，不会被旧证书覆盖）"""
         if not isinstance(lic, str) or not lic:
             return
-        v = self.lic.verify(lic, dev["code"])
+        v = self.lic.verify_full(lic, dev["code"])
+        if v and v[2] < dev["revoked_at"]:
+            return  # 撤销之前签发的证书
         if v and v[1] // 1000 >= dev["member_exp"]:
             self.s.q("UPDATE devices SET features=?, member_exp=? WHERE code=?", json.dumps(v[0]), v[1] // 1000, dev["code"])
 
@@ -684,6 +696,58 @@ class Service:
             self._grant(code, kind, days)
         return self.admin_device({"device": code})
 
+    REVOKE_GRACE_MS = 3600_000  # 撤销证书的有效期：旧版电视只接受"还没过期"的证书，所以给它留一小时去取
+
+    def _reduce(self, device: str, days: int | None) -> None:
+        """扣减会员天数；days 为 None 或扣完不足一小时时，撤销全部会员。必须在持有 self.s.lock 时调用"""
+        db = self.s.db
+        dev = db.execute("SELECT member_exp, features FROM devices WHERE code=?", (device,)).fetchone()
+        cur = db.execute("SELECT exp FROM licenses WHERE device=?", (device,)).fetchone()
+        t_ms = int(time.time() * 1000)  # 精确到毫秒：同一秒里早一点签发的旧证书也要认出来
+        exp = max(cur["exp"] if cur else 0, dev["member_exp"] * 1000)
+        new_exp = None if days is None else exp - days * 86400_000
+        if new_exp is None or new_exp <= t_ms + self.REVOKE_GRACE_MS:
+            # 全部撤销：签一张"没有任何权益"的新证书，电视取到后马上失效；服务器这边立刻失效
+            token, _ = self.issuer.issue_until(device, "revoked", [], t_ms + self.REVOKE_GRACE_MS)
+            db.execute("INSERT INTO licenses(device, token, exp) VALUES(?,?,?) "
+                       "ON CONFLICT(device) DO UPDATE SET token=excluded.token, exp=excluded.exp", (device, token, t_ms))
+            db.execute("UPDATE devices SET features='[]', member_exp=?, revoked_at=? WHERE code=?", (now(), t_ms, device))
+            return
+        features = json.loads(dev["features"]) or PLAN_FEATURES["family"]
+        token, _ = self.issuer.issue_until(device, "family", features, new_exp)
+        db.execute("INSERT INTO licenses(device, token, exp) VALUES(?,?,?) "
+                   "ON CONFLICT(device) DO UPDATE SET token=excluded.token, exp=excluded.exp", (device, token, new_exp))
+        db.execute("UPDATE devices SET member_exp=?, revoked_at=? WHERE code=?", (new_exp // 1000, t_ms, device))
+
+    def admin_reduce(self, body: dict) -> dict:
+        """扣减会员天数或撤销全部会员（退款、误开通）"""
+        if not self.issuer:
+            raise ApiError(503, "no_issuer", "服务器没有配置签发私钥")
+        code = re.sub(r"[\s-]", "", str(body.get("device", ""))).upper()
+        days = body.get("days")
+        if not DEVICE_RE.match(code) or not (days == "all" or (isinstance(days, int) and not isinstance(days, bool) and 1 <= days <= 36600)):
+            raise ApiError(400, "bad_request", "本机编号或天数不对")
+        with self.s.lock:
+            if self.s.db.execute("SELECT 1 FROM devices WHERE code=?", (code,)).fetchone() is None:
+                raise ApiError(404, "unknown_device", "没有这台电视（它还没连过服务器）")
+            self._reduce(code, None if days == "all" else days)
+        return self.admin_device({"device": code})
+
+    def admin_refund(self, body: dict) -> dict:
+        """订单退款：把这笔订单买的天数扣掉，订单标为已退款。钱要在汇付后台退"""
+        if not self.issuer:
+            raise ApiError(503, "no_issuer", "服务器没有配置签发私钥")
+        oid = str(body.get("order", ""))
+        with self.s.lock:
+            o = self.s.db.execute("SELECT * FROM orders WHERE id=?", (oid,)).fetchone()
+            if o is None:
+                raise ApiError(404, "unknown_order", "没有这个订单")
+            if o["state"] != "paid":
+                raise ApiError(409, "not_paid", "只有已付款的订单才能退款")
+            self._reduce(o["device"], o["days"])
+            self.s.db.execute("UPDATE orders SET state='refunded' WHERE id=?", (oid,))
+        return self.admin_device({"device": o["device"]})
+
     def admin_codes(self, body: dict) -> dict:
         """批量生成激活码（给淘宝、社群、送礼等渠道用）"""
         if not self.issuer:
@@ -819,7 +883,8 @@ def make_handler(svc: Service):
                         return self._json(200, svc.admin_summary())
                     if method == "GET" and parts[2] == "orders":
                         return self._json(200, svc.admin_orders())
-                    fn = {"device": svc.admin_device, "grant": svc.admin_grant, "codes": svc.admin_codes}.get(parts[2])
+                    fn = {"device": svc.admin_device, "grant": svc.admin_grant, "codes": svc.admin_codes,
+                          "reduce": svc.admin_reduce, "refund": svc.admin_refund}.get(parts[2])
                     if method == "POST" and fn:
                         return self._json(200, fn(self._body()))
                 if method == "POST" and path == "/api/pay/huifu/notify":

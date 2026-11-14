@@ -153,7 +153,7 @@ class MemberActivity : TvActivity() {
         val j = r.json!!
         if (j.optBoolean("paid")) {
             order = null
-            val ok = License.accept(this, j.optString("license")) || License.check(this) is License.Check.Valid
+            val ok = License.accept(this, j.optString("license")) || License.isMember(this)
             Toast.makeText(this, if (ok) "付款成功，会员已生效，谢谢支持！" else "付款成功。证书稍后自动生效，如长时间未生效请联系客服",
                 Toast.LENGTH_LONG).show()
             ui.render("state")
@@ -214,6 +214,7 @@ class MemberActivity : TvActivity() {
     private fun planName(p: String) = when (p) {
         "family" -> "家庭版"
         "basic" -> "基础版"
+        "revoked" -> "会员已撤销"
         else -> p
     }
 
@@ -231,7 +232,9 @@ class MemberActivity : TvActivity() {
         header("会员状态")
         val c = License.check(act)
         when (c) {
-            is License.Check.Valid -> {
+            is License.Check.Valid -> if (c.info.revoked) {
+                action("state", "会员已撤销", "", sub = "如有疑问请联系客服：${Legal.contact}") {}
+            } else {
                 val left = ((c.info.expiresAt - System.currentTimeMillis()) / 86400_000L).coerceAtLeast(0)
                 action("state", "${planName(c.info.plan)} · 已开通", "到期 ${date(c.info.expiresAt)}",
                     sub = if (left <= 30) "还剩 $left 天，现在续费时间会累加" else null) {}
@@ -247,7 +250,8 @@ class MemberActivity : TvActivity() {
                 sub = "每台电视一次，不用付款，到期不会自动扣费") { claim("trial", "领取") { Remote.trial(act) } }
         }
 
-        val title = if (c is License.Check.Valid) "续费" else "开通会员"
+        val member = License.isMember(act)
+        val title = if (member) "续费" else "开通会员"
         val o = order
         val ps = plans
         when {
@@ -297,7 +301,6 @@ class MemberActivity : TvActivity() {
 
         header("会员权益")
         // 只列已经做好、现在就能用的权益；没做完的功能不在这里承诺
-        val member = c is License.Check.Valid
         val mark = if (member) "✓ " else "· "
         info(mark + "错题本：孩子答错的题自动记下，之后的答题里反复出现，连续答对 2 次才算掌握；也可以在每日一练里专门练错题")
         if (Remote.configured) {
