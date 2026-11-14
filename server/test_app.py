@@ -128,6 +128,29 @@ class FlowTest(ServerCase):
         self.assertEqual(200, self.c.req("POST", f"/api/p/{token}/cmd", {"type": "lock_now"})[0])
         self.assertEqual(404, self.c.req("GET", "/api/p/not-a-real-token-1234567/status")[0])
 
+    def test_report_and_settings(self):
+        rep = {"days": [{"d": "2026-11-14", "s": {"语文": [5, 2], "数学": [3, "x"]}}, {"d": "bad", "s": {}}],
+               "mistakes": [{"s": "语文", "g": 1, "q": "“上”的反义词？", "a": "下", "p": "左", "t": 2, "at": 1, "evil": 1},
+                            {"s": "语文", "q": ""}],
+               "mistake_total": 1, "mastered": 4, "grade": 3}
+        self.c.tv("sync", report=rep, status={"grade": 3})
+        _, token = self.bind()
+        st = self.c.req("GET", f"/api/p/{token}/status")[1]
+        self.assertEqual(3, st["status"]["grade"])
+        r = st["report"]
+        self.assertFalse(r["locked"])  # 没配公钥：不限制
+        self.assertEqual([{"d": "2026-11-14", "s": {"语文": [5, 2], "数学": [3, 0]}}], r["data"]["days"])
+        self.assertEqual(1, len(r["data"]["mistakes"]))
+        self.assertNotIn("evil", r["data"]["mistakes"][0])
+        self.assertEqual("左", r["data"]["mistakes"][0]["p"])
+        # 改答题设置
+        for body in ({"type": "set_grade", "minutes": 0}, {"type": "set_interval", "minutes": 45}, {"type": "set_count", "minutes": 5}):
+            self.assertEqual(200, self.c.req("POST", f"/api/p/{token}/cmd", body)[0], body)
+        for body in ({"type": "set_grade", "minutes": 13}, {"type": "set_count", "minutes": 0}, {"type": "set_interval", "minutes": 500}):
+            self.assertEqual(400, self.c.req("POST", f"/api/p/{token}/cmd", body)[0], body)
+        types = [c["type"] for c in self.c.tv("sync")[1]["commands"]]
+        self.assertEqual(["set_grade", "set_interval", "set_count"], types)
+
     def test_rate_limit(self):
         self.c.tv("sync")
         _, token = self.bind()
@@ -286,6 +309,16 @@ class MemberTest(ServerCase):
         # 之后的同步不带证书也保持会员状态（直到到期）
         self.c.tv("sync")
         self.assertEqual(200, self.cmd(token)[0])
+
+    def test_report_requires_membership(self):
+        self.c.tv("sync", report={"days": [], "mistakes": [{"s": "语文", "q": "题", "a": "对", "p": "错"}]})
+        _, token = self.bind()
+        r = self.c.req("GET", f"/api/p/{token}/status")[1]["report"]
+        self.assertEqual({"locked": True}, r)  # 没开通：看不到内容
+        self.c.tv("sync", license=self.token(features=("remote", "report")))
+        r = self.c.req("GET", f"/api/p/{token}/status")[1]["report"]
+        self.assertFalse(r["locked"])
+        self.assertEqual("题", r["data"]["mistakes"][0]["q"])
 
     def test_forged_license_rejected(self):
         self.c.tv("sync")

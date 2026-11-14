@@ -164,9 +164,9 @@ class SetupActivity : TvActivity() {
             else Pin.create(act) { render("pin") }
         }
         if (Remote.configured || License.enabled || Update.configured) {
-            action("legal", "隐私政策和用户协议", if (Legal.accepted()) "✓ 已同意" else "查看 ▶",
+            action("legal", "隐私政策和用户协议", if (Legal.upToDate()) "✓ 已同意" else "查看 ▶",
                 sub = "同意后才能使用会员、手机远程管理、自动升级；不同意也能用本机功能") {
-                if (!Legal.accepted()) Legal.ensure(act) { render("legal") }
+                if (!Legal.upToDate()) Legal.ensure(act) { render("legal") }
             }
         }
         val q = quiz

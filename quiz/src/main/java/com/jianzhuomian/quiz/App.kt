@@ -9,6 +9,7 @@ class App : Application() {
         super.onCreate()
         com.jianzhuomian.core.Screen.normalize(this)
         Prefs.init(this)
+        Study.init(this)
         Family.init(this)
         Family.watchScreenOff(this)
         // 桌面通过这个接口询问"现在要不要答题、还能看多久"

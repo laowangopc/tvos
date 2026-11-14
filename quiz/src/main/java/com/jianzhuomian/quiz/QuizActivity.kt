@@ -23,6 +23,7 @@ import kotlin.random.Random
  * 答题解锁界面。
  * - 普通模式：必须答对 N 道题才能关闭（返回键无效），答对后解锁设定的分钟数。
  * - 练一练模式：从桌面主动进入，随时可以按返回键退出。
+ * - 错题练习：练一练的一种，只出错题本里的题。
  * 遥控器：方向键选择 + OK 确认，也可以直接按数字键 1~4。
  */
 class QuizActivity : TvActivity() {
@@ -31,6 +32,8 @@ class QuizActivity : TvActivity() {
         @Volatile
         var visible = false
         const val EXTRA_PRACTICE = "practice"
+        /** 错题练习：只出错题本里的题（会员功能，从每日一练首页进入） */
+        const val EXTRA_REVIEW = "review"
         private var current: java.lang.ref.WeakReference<QuizActivity>? = null
 
         /** 家长在手机上加时/暂停了：正在显示的答题界面直接关掉（主线程调用） */
@@ -98,6 +101,9 @@ class QuizActivity : TvActivity() {
     private val handler = Handler(Looper.getMainLooper())
     private val rnd = Random(System.nanoTime())
     private var practice = false
+    private var reviewOnly = false
+    /** 这道题是不是错题本里的题（标题上会标出来） */
+    private var isReview = false
     private var need = 3
     private var got = 0
     private var answered = false
@@ -129,6 +135,8 @@ class QuizActivity : TvActivity() {
         Prefs.init(this)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         practice = intent.getBooleanExtra(EXTRA_PRACTICE, false)
+        reviewOnly = practice && intent.getBooleanExtra(EXTRA_REVIEW, false)
+        Study.init(this)
         need = Prefs.questionsPerUnlock
         setContentView(buildUi())
         updateHeader()
@@ -300,7 +308,8 @@ class QuizActivity : TvActivity() {
     }
 
     private fun updateHeader() {
-        hint.text = if (practice) "练一练：想做几道做几道，按返回键退出"
+        hint.text = if (reviewOnly) "错题练习：每道错题连续答对 2 次，就从错题本里移除"
+        else if (practice) "练一练：想做几道做几道，按返回键退出"
         else "答对 $need 道题，就可以继续看电视啦"
         segments.visibility = if (practice) View.GONE else View.VISIBLE
         practiceCount.visibility = if (practice) View.VISIBLE else View.GONE
@@ -315,12 +324,21 @@ class QuizActivity : TvActivity() {
 
     private fun nextQuestion() {
         handler.removeCallbacksAndMessages(null)
-        val bank = QuestionBank.get(this)
-        val qq = bank.next(Prefs.grade, Prefs.disabledSubjects, Prefs.recent().toHashSet(), rnd)
+        val recent = Prefs.recent()
+        val review = if (reviewOnly) {
+            val left = Study.mistakes().filter { it.q.id != q?.let(Study::keyOf) }
+            if (left.isEmpty()) {
+                Toast.makeText(this, if (Study.mistakes().isEmpty()) "错题都练完了，真棒！" else "错题练完一轮了", Toast.LENGTH_LONG).show()
+                finish(); return
+            }
+            left[rnd.nextInt(left.size)].q
+        } else Study.pickReview(License.has(this, Study.FEATURE), recent, rnd)
+        isReview = review != null
+        val qq = review ?: QuestionBank.get(this).next(Prefs.grade, Prefs.disabledSubjects, recent.toHashSet(), rnd)
         if (qq.id != "gen") Prefs.pushRecent(qq.id)
         q = qq
         options = (qq.wrongs.take(3) + qq.answer).shuffled(rnd)
-        chip.text = "${qq.subject} · ${gradeName(qq.grade)}"
+        chip.text = (if (isReview) "错题重练 · " else "") + "${qq.subject} · ${gradeName(qq.grade)}"
         question.text = qq.text
         opts.forEachIndexed { i, o ->
             o.reset()
@@ -351,6 +369,7 @@ class QuizActivity : TvActivity() {
         answered = true
         val correctIdx = options.indexOf(qq.answer)
         val ok = i == correctIdx
+        Study.record(qq, options[i])
 
         opts[correctIdx].result(true)
         if (!ok) opts[i].result(false)

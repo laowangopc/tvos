@@ -176,7 +176,7 @@ class ManagerActivity : TvActivity() {
                     is License.Check.Expired -> "已过期 ▶"
                     else -> "未开通 ▶"
                 }
-                action("member", "家长会员", state, sub = "手机远程管理，更多功能陆续上线") {
+                action("member", "家长会员", state, sub = "错题本、学习报告、手机远程管理") {
                     Legal.ensure(act) { startActivity(Intent(act, MemberActivity::class.java)) }
                 }
             }

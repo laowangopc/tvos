@@ -62,6 +62,23 @@ object RemoteSync {
             .put("interval", Prefs.intervalMin)
             .put("today_correct", Prefs.todayCorrect)
             .put("today_wrong", Prefs.todayWrong)
+            .put("grade", Prefs.grade)
+    }
+
+    private const val REPORT_EVERY_MS = 30 * 60_000L
+
+    /**
+     * 学习报告：只在开通了会员、并且绑定了家长手机时上传；内容没变就不重复传（最多半小时补传一次）。
+     * 返回要带上的报告和它的标记；不需要上传时返回 null
+     */
+    private fun reportToSend(ctx: Context, sp: android.content.SharedPreferences): Pair<JSONObject, String>? {
+        if (sp.getInt("parents", 0) <= 0 || !License.has(ctx, Study.FEATURE)) return null
+        if (!com.jianzhuomian.core.Legal.accepted(com.jianzhuomian.core.Legal.REPORT_VERSION)) return null // 家长还没同意新版隐私政策
+        Study.init(ctx)
+        val stamp = Study.reportStamp()
+        val fresh = System.currentTimeMillis() - sp.getLong("report_at", 0) < REPORT_EVERY_MS
+        if (stamp == sp.getString("report_stamp", null) && fresh) return null
+        return Study.report() to stamp
     }
 
     /** 同步一次（阻塞）。返回下次同步的间隔秒数 */
@@ -71,8 +88,13 @@ object RemoteSync {
         val pendingAcks = sp.getString("acks", "")!!.split(",").mapNotNull { it.toLongOrNull() }
         val body = Remote.identity(ctx).put("status", status(ctx)).put("acks", JSONArray(pendingAcks))
         Family.get(License.KEY_TOKEN)?.takeIf { it.isNotBlank() }?.let { body.put("license", it) }
+        val report = reportToSend(ctx, sp)
+        report?.let { body.put("report", it.first) }
         val r = Remote.post("/api/tv/sync", body)
         val json = r.json?.takeIf { r.ok } ?: return 60 // 服务器不通：一分钟后再试
+        val ed = sp.edit().putInt("parents", json.optInt("parents"))
+        if (report != null) ed.putString("report_stamp", report.second).putLong("report_at", System.currentTimeMillis())
+        ed.apply()
         // 刚付款或续费：服务器把新证书顺路带回来（会员页没开着也能生效）
         json.optString("license").takeIf { it.isNotEmpty() }?.let { License.accept(ctx, it) }
         // 上面带去的确认已送达，可以清掉了
@@ -87,6 +109,7 @@ object RemoteSync {
             newAcks += id
             if (id in applied) continue // 上次的确认没送到，服务器重发了：不重复执行
             if (apply(c.optString("type"), c.optInt("minutes"))) changed = true
+            if (c.optString("type").startsWith("set_")) sp.edit().remove("report_stamp").apply() // 年级变了：报告里也要更新
             applied += id
         }
         sp.edit()
@@ -120,6 +143,19 @@ object RemoteSync {
                 Prefs.pauseUntil = midnight
             }
             "resume" -> Prefs.pauseUntil = 0L
+            // 家长在手机上改答题设置（参数借用 minutes 字段）
+            "set_grade" -> {
+                if (minutes !in GRADE_MIN..GRADE_MAX) return false
+                Prefs.grade = minutes
+            }
+            "set_interval" -> {
+                if (minutes !in 5..120) return false
+                Prefs.intervalMin = minutes
+            }
+            "set_count" -> {
+                if (minutes !in 1..10) return false
+                Prefs.questionsPerUnlock = minutes
+            }
             "lock_now" -> Prefs.lockNow()
             else -> return false
         }

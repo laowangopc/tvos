@@ -7,14 +7,23 @@ import android.content.Context
  * 没同意之前，所有会上传信息的联网功能（会员、手机远程管理、自动升级检查）都不工作；本机功能照常可用。
  */
 object Legal {
-    /** 政策有重要变化时把这个数字加 1，会重新征求同意 */
-    const val VERSION = 1
+    /**
+     * 政策有重要变化时把这个数字加 1，会在家长下次打开联网功能时重新征求同意。
+     * 2：新增"学习报告"（各科对错统计和错题上传给绑定的家长）
+     */
+    const val VERSION = 2
+    /** 同意过第 2 版才上传学习报告；只同意过第 1 版的电视，原有联网功能照常使用 */
+    const val REPORT_VERSION = 2
     private const val KEY = "legal_accepted"
 
     val operator: String get() = BuildConfig.OPERATOR_NAME.ifBlank { "（运营者信息待补充）" }
     val contact: String get() = BuildConfig.SUPPORT_CONTACT.ifBlank { "（客服联系方式待补充）" }
 
-    fun accepted(): Boolean = Family.getLong(KEY).toInt() >= VERSION
+    /** 是否同意过（至少某一版）。默认只要求第 1 版：政策更新后，已经在用的功能不会突然停掉 */
+    fun accepted(min: Int = 1): Boolean = Family.getLong(KEY).toInt() >= min
+
+    /** 当前版本是否已同意（没有的话，打开联网功能时会再问一次） */
+    fun upToDate(): Boolean = accepted(VERSION)
 
     fun accept() = Family.put(KEY, VERSION.toString())
 
@@ -23,7 +32,7 @@ object Legal {
     /** 需要联网的功能入口用：已同意就直接继续，否则先征求同意 */
     fun ensure(act: android.app.Activity, onOk: () -> Unit) {
         Family.init(act)
-        if (accepted()) return onOk()
+        if (upToDate()) return onOk()
         Ui.confirm(act, "隐私政策和用户协议", SUMMARY, "同意并继续") { accept(); onOk() }
     }
 
