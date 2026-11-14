@@ -8,3 +8,4 @@ captures/
 .cxx/
 .kotlin/
 dist/
+__pycache__/
