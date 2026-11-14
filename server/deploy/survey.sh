@@ -117,6 +117,16 @@ if has docker; then
           /^[^ \t].*\{[ \t]*$/ { line=$0; sub(/[ \t]*\{[ \t]*$/,"",line); print "    站点: " line; next }
           $1=="reverse_proxy" { $1=""; print "      → 转发到:" $0; next }
           $1=="import" { print "      import " $2 }' | head -60
+        echo "  全局设置（只列设置名和 admin 那一行）:"
+        docker exec "$c" cat "$f" 2>/dev/null | sed 's/#.*//' | awk '
+          NR==1 && !/^[[:space:]]*\{[[:space:]]*$/ && !/^[[:space:]]*$/ { exit }
+          /^\{[[:space:]]*$/ { g=1; next }
+          g && /^\}/ { exit }
+          g && NF { if ($1=="admin") print "    " $0; else print "    " $1 }' | head -20
+        echo "  管理接口: $(docker exec "$c" sh -c 'wget -q -O /dev/null http://127.0.0.1:2019/config/ 2>&1 && echo 127.0.0.1:2019 可用 || echo 127.0.0.1:2019 不可用')"
+        echo "  容器启动命令: $(docker inspect -f '{{json .Config.Cmd}} {{json .Config.Entrypoint}}' "$c")"
+        echo "  环境变量名: $(docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$c" | cut -d= -f1 | tr '\n' ' ')"
+        echo "  重启策略: $(docker inspect -f '{{.HostConfig.RestartPolicy.Name}}' "$c")"
         break
       fi
     done
