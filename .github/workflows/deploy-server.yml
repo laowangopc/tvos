@@ -1,0 +1,98 @@
+name: 部署服务器
+
+# 把 server/ 部署（或升级）到你的服务器：上传代码 → 安装依赖、配置服务 → 重启 → 健康检查，失败自动回滚。
+# 需要仓库 Secrets（Settings → Secrets and variables → Actions）：
+#   SERVER_HOST      服务器 IP
+#   SERVER_SSH_KEY   专门给部署用的 SSH 私钥全文（公钥加到服务器 root 的 ~/.ssh/authorized_keys）
+# 可选：SERVER_USER（默认 root）、SERVER_PORT（默认 22）、
+#       SERVER_HOST_KEY（服务器的主机公钥，填了就严格校验，防止连到冒充的服务器；见 server/README.md）
+# 第一次运行只会装好依赖，然后提示你登录服务器运行 configure.sh；之后每次运行就是升级。
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-server
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Test
+        run: |
+          pip install --quiet cryptography
+          python3 -m unittest server/test_app.py server/test_pay.py
+
+      - name: Prepare SSH
+        env:
+          HOST: ${{ secrets.SERVER_HOST }}
+          KEY: ${{ secrets.SERVER_SSH_KEY }}
+          HOST_KEY: ${{ secrets.SERVER_HOST_KEY }}
+          PORT: ${{ secrets.SERVER_PORT }}
+          USER_NAME: ${{ secrets.SERVER_USER }}
+        run: |
+          if [ -z "$HOST" ] || [ -z "$KEY" ]; then
+            echo "::error::请先在仓库 Secrets 里填 SERVER_HOST 和 SERVER_SSH_KEY（见 server/README.md）"; exit 1
+          fi
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          PORT="${PORT:-22}"
+          if [ -n "$HOST_KEY" ]; then
+            printf '%s\n' "$HOST_KEY" | sed "s/^/[$HOST]:$PORT /" > ~/.ssh/known_hosts
+          else
+            echo "::warning::没有配置 SERVER_HOST_KEY，本次信任服务器当前的主机公钥（首次部署可以这样，之后建议配上）"
+            ssh-keyscan -p "$PORT" -T 15 "$HOST" > ~/.ssh/known_hosts 2>/dev/null
+          fi
+          cat > ~/.ssh/config <<CFG
+          Host target
+            HostName $HOST
+            Port $PORT
+            User ${USER_NAME:-root}
+            IdentityFile ~/.ssh/deploy_key
+            IdentitiesOnly yes
+            StrictHostKeyChecking yes
+            ServerAliveInterval 15
+            ConnectTimeout 20
+          CFG
+          ssh target true || { echo "::error::SSH 连不上服务器：检查 IP、端口、安全组是否放行 SSH、公钥是否已加到服务器"; exit 1; }
+
+      - name: Upload
+        run: |
+          # 只部署运行需要的文件：测试、模拟支付（fake_huifu.py）都不上服务器
+          tar czf "$RUNNER_TEMP/jzm-server.tgz" -C server app.py pay.py static deploy
+          scp -q "$RUNNER_TEMP/jzm-server.tgz" target:/tmp/jzm-server.tgz
+
+      - name: Install and restart
+        id: install
+        run: |
+          set +e
+          ssh target 'bash -s' <<'REMOTE'
+          set -uo pipefail
+          B=/opt/jianzhuomian
+          mkdir -p "$B"
+          rm -rf "$B/app.new" && mkdir "$B/app.new" && tar xzf /tmp/jzm-server.tgz -C "$B/app.new" && rm -f /tmp/jzm-server.tgz
+          if [ -d "$B/app" ]; then rm -rf "$B/app.prev"; mv "$B/app" "$B/app.prev"; fi
+          mv "$B/app.new" "$B/app"
+          bash "$B/app/deploy/install.sh"
+          rc=$?
+          if [ $rc -ne 0 ] && [ $rc -ne 3 ] && [ -d "$B/app.prev" ]; then
+            echo "!! 新版本没有启动成功，回滚到上一个版本"
+            rm -rf "$B/app" && mv "$B/app.prev" "$B/app"
+            bash "$B/app/deploy/install.sh" || true
+          fi
+          exit $rc
+          REMOTE
+          rc=$?
+          if [ $rc -eq 3 ]; then
+            echo "### 代码已上传，还差一步：登录服务器运行 \`bash /opt/jianzhuomian/app/deploy/configure.sh\`" >> "$GITHUB_STEP_SUMMARY"
+            echo "::notice::第一次部署：请登录服务器运行 bash /opt/jianzhuomian/app/deploy/configure.sh"
+            exit 0
+          fi
+          [ $rc -eq 0 ] && echo "### ✓ 部署完成" >> "$GITHUB_STEP_SUMMARY"
+          exit $rc
+
+      - name: Clean up
+        if: always()
+        run: rm -f ~/.ssh/deploy_key
