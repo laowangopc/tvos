@@ -4,7 +4,7 @@ name: 部署服务器
 # 需要仓库 Secrets（Settings → Secrets and variables → Actions）：
 #   SERVER_HOST      服务器 IP
 #   SERVER_SSH_KEY   专门给部署用的 SSH 私钥全文（公钥加到服务器 root 的 ~/.ssh/authorized_keys）
-# 可选：SERVER_USER（默认 root）、SERVER_PORT（默认 22）、
+# 可选：SERVER_USER（默认 root；腾讯云等 Ubuntu 默认是 ubuntu，非 root 用户会自动用 sudo，需要免密 sudo）、SERVER_PORT（默认 22）、
 #       SERVER_HOST_KEY（服务器的主机公钥，填了就严格校验，防止连到冒充的服务器；见 server/README.md）
 # 建议先选「检查服务器环境」：只读，不做任何改动，把结果发给开发者确认不会影响服务器上已有的服务。
 # 第一次部署只会装好依赖，然后提示你登录服务器运行 configure.sh；之后每次运行就是升级。
@@ -47,7 +47,13 @@ jobs:
             echo "::error::请先在仓库 Secrets 里填 SERVER_HOST 和 SERVER_SSH_KEY（见 server/README.md）"; exit 1
           fi
           mkdir -p ~/.ssh && chmod 700 ~/.ssh
-          printf '%s\n' "$KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$KEY" | tr -d '\r' > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          # 检查填进来的是不是私钥（常见错误：填成了 .pub 公钥，或者复制时丢了换行）
+          if ! FP="$(ssh-keygen -y -f ~/.ssh/deploy_key 2>&1 | ssh-keygen -lf - 2>/dev/null)"; then
+            echo "::error::SERVER_SSH_KEY 不是有效的私钥：请填私钥文件（没有 .pub 后缀的那个）的全部内容，包括 BEGIN 和 END 两行，换行要保留"; exit 1
+          fi
+          echo "使用的钥匙指纹：$FP"
+          echo "（可以在服务器上运行 ssh-keygen -lf ~/.ssh/authorized_keys 对比，看有没有同一个指纹）"
           PORT="${PORT:-22}"
           if [ -n "$HOST_KEY" ]; then
             printf '%s\n' "$HOST_KEY" | sed "s/^/[$HOST]:$PORT /" > ~/.ssh/known_hosts
@@ -62,17 +68,32 @@ jobs:
             User ${USER_NAME:-root}
             IdentityFile ~/.ssh/deploy_key
             IdentitiesOnly yes
+            BatchMode yes
             StrictHostKeyChecking yes
             ServerAliveInterval 15
             ConnectTimeout 20
           CFG
-          ssh target true || { echo "::error::SSH 连不上服务器：检查 IP、端口、安全组是否放行 SSH、公钥是否已加到服务器"; exit 1; }
+          if ! ssh target true 2> "$RUNNER_TEMP/ssh.err"; then
+            cat "$RUNNER_TEMP/ssh.err"
+            if grep -q "Permission denied" "$RUNNER_TEMP/ssh.err"; then
+              echo "::error::服务器拒绝了这把钥匙（用户：${USER_NAME:-root}）。如果平时用 ubuntu 等用户登录，请添加 Secret SERVER_USER；否则请确认这把钥匙的公钥在该用户的 ~/.ssh/authorized_keys 里（对比上面的指纹）"
+            else
+              echo "::error::SSH 连不上服务器：检查 IP、端口、云服务器安全组是否放行 SSH"
+            fi
+            exit 1
+          fi
+          # 非 root 用户：后面的命令通过 sudo 执行，需要免密 sudo
+          if [ "$(ssh target id -u)" != 0 ]; then
+            ssh target 'sudo -n true' 2>/dev/null || { echo "::error::用户 ${USER_NAME} 没有免密 sudo 权限，部署需要 root 权限"; exit 1; }
+            echo "SUDO=sudo -n" >> "$GITHUB_ENV"
+            echo "以 ${USER_NAME} 身份登录，通过 sudo 执行"
+          fi
 
       - name: Survey (read-only)
         if: startsWith(inputs.action, '检查')
         run: |
           # 直接把脚本内容通过 SSH 传过去执行，不在服务器上留任何文件
-          ssh target 'bash -s' < server/deploy/survey.sh | tee "$RUNNER_TEMP/survey.txt"
+          ssh target "${SUDO:-} bash -s" < server/deploy/survey.sh | tee "$RUNNER_TEMP/survey.txt"
           { echo '### 服务器环境检查结果（只读，未做任何改动）'; echo; echo '```'; cat "$RUNNER_TEMP/survey.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload
@@ -86,7 +107,7 @@ jobs:
         if: startsWith(inputs.action, '部署')
         run: |
           set +e
-          ssh target 'bash -s' <<'REMOTE'
+          ssh target "${SUDO:-} bash -s" <<'REMOTE'
           set -uo pipefail
           B=/opt/jianzhuomian
           mkdir -p "$B"

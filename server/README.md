@@ -27,6 +27,10 @@ ssh-copy-id -i jzm_deploy.pub root@服务器IP                        # 把公�
 
 添加完把电脑上的 `jzm_deploy` 删掉或妥善保管。**私钥只放在 GitHub Secrets 里，不要发给任何人，也不要发到聊天里。**
 
+**平时不是用 root 登录的**（腾讯云、阿里云的 Ubuntu 默认用户是 `ubuntu`，root 默认不能直接登录）：再加一个 Secret `SERVER_USER`，填你平时登录用的用户名，比如 `ubuntu`。部署时会自动通过 `sudo` 执行，这个用户需要免密 sudo（云厂商默认的 `ubuntu` 用户就是）。此时第 1 步的 `ssh-copy-id` 也要换成 `ubuntu@服务器IP`。
+
+连接失败时，Actions 日志会打印所用钥匙的指纹；在服务器上运行 `ssh-keygen -lf ~/.ssh/authorized_keys` 对比，看有没有同一个指纹。
+
 可选但建议：在服务器上运行 `cat /etc/ssh/ssh_host_ed25519_key.pub`，把输出填到 Secret `SERVER_HOST_KEY`。这样 GitHub 只会连真正的你的服务器。
 
 **第 2 步：先检查服务器环境（只读）**
