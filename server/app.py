@@ -766,13 +766,34 @@ def build_server(port: int, db: str, public_url: str, license_key: str, pay=None
     store = Store(db)
     store.cleanup()
     svc = Service(store, Licenses(license_key), public_url, pay, issuer, plans, trial_days, admin_token)
-    srv = ThreadingHTTPServer(("0.0.0.0", port), make_handler(svc))
+    srv = ThreadingHTTPServer((os.environ.get("HOST", "0.0.0.0"), port), make_handler(svc))
     srv.daemon_threads = True
     srv.service = svc
     return srv
 
 
+def load_env_file(path: str) -> dict:
+    """读取 KEY=VALUE 格式的配置文件（# 开头是注释）。值两边成对的单引号或双引号会去掉，里面的内容原样保留。
+    不覆盖已经存在的环境变量。返回读到的内容（测试用）"""
+    out = {}
+    for n, line in enumerate(Path(path).read_text(encoding="utf-8").splitlines(), 1):
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        k, sep, v = line.partition("=")
+        k, v = k.strip(), v.strip()
+        if not sep or not re.fullmatch(r"[A-Z_][A-Z0-9_]*", k):
+            sys.exit(f"配置文件 {path} 第 {n} 行看不懂：{line[:40]}")
+        if len(v) >= 2 and v[0] == v[-1] and v[0] in "'\"":
+            v = v[1:-1]
+        out[k] = v
+        os.environ.setdefault(k, v)
+    return out
+
+
 def main():
+    if os.environ.get("TVOS_ENV_FILE"):
+        load_env_file(os.environ["TVOS_ENV_FILE"])
     port = int(os.environ.get("PORT", "8080"))
     public_url = os.environ.get("PUBLIC_URL", f"http://localhost:{port}")
     key = os.environ.get("LICENSE_PUBLIC_KEY", "").strip()

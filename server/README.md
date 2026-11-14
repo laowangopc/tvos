@@ -5,9 +5,80 @@
 - 电视（每日一练）每 15 秒同步一次：上报答题状态，取回家长的指令
 - 家长扫电视上的二维码绑定，之后在手机网页上加时、让孩子现在答题、暂停、恢复
 
-## 部署
+## 部署到国内服务器（推荐）
 
-需要：一台云服务器（1 核 1G 足够）、一个域名。**国内服务器的域名必须先完成 ICP 备案**，否则打不开；用香港等境外服务器不需要备案，但微信里打开可能较慢或有风险提示。
+**不影响服务器上已有的服务**：部署只动属于简桌面的东西（`/opt/jianzhuomian` 目录、专用用户、一个 systemd 服务、一个 Nginx 站点文件、一个定时备份）。不删除、不修改已有的网站和配置，不重启别的服务（Nginx 只做平滑重载）。端口被占、域名和已有网站重名、现有 Nginx 配置本身有问题时，会停下来说明原因，什么都不改；加上我们的站点后 Nginx 自检不通过，会立刻撤回。服务限制最多用 300MB 内存、半个 CPU。
+
+不用 Docker：国内服务器拉不到 Docker Hub 的镜像。这里只用 Ubuntu 自带软件源里的 Python、Nginx 和 certbot（国内云厂商都有本地镜像源），HTTPS 证书用 Let's Encrypt 免费申请、自动续期。
+
+**你需要准备**
+- 云服务器：1 核 1G 就够，系统选 **Ubuntu 22.04 或 24.04**
+- 已备案的域名，加一条 A 记录解析到服务器 IP（比如 `tv.example.com`）
+- 云服务器的安全组 / 防火墙放行 **22、80、443** 端口
+
+**第 1 步：给 GitHub 一把专用的 SSH 钥匙**（在你自己的电脑上）
+```bash
+ssh-keygen -t ed25519 -f jzm_deploy -N "" -C "github-deploy"     # 生成 jzm_deploy 和 jzm_deploy.pub
+ssh-copy-id -i jzm_deploy.pub root@服务器IP                        # 把公钥加到服务器（会要你输一次服务器密码）
+```
+然后在 GitHub 仓库 → Settings → Secrets and variables → Actions → New repository secret 添加：
+- `SERVER_HOST`：服务器 IP
+- `SERVER_SSH_KEY`：`jzm_deploy` 文件的全部内容（私钥，包括 BEGIN/END 两行）
+
+添加完把电脑上的 `jzm_deploy` 删掉或妥善保管。**私钥只放在 GitHub Secrets 里，不要发给任何人，也不要发到聊天里。**
+
+可选但建议：在服务器上运行 `cat /etc/ssh/ssh_host_ed25519_key.pub`，把输出填到 Secret `SERVER_HOST_KEY`。这样 GitHub 只会连真正的你的服务器。
+
+**第 2 步：先检查服务器环境（只读）**
+
+GitHub → Actions →「部署服务器」→ Run workflow，选「**检查服务器环境（只读，不做任何改动）**」。它会列出系统、内存、已占用的端口、已有的 Web 服务器和网站域名、证书工具、Python、Docker、其他正在运行的服务。不输出任何密码、密钥或配置内容，也不在服务器上留文件。
+
+结果在这次运行的 Summary 页面。**把结果发给开发者确认**，再进行下一步。
+
+**第 3 步：部署**
+
+再运行一次「部署服务器」，选「**部署或升级**」。第一次会上传代码、只补装缺少的依赖（不升级已有软件），然后提示还没配置。
+
+脚本会自动判断怎么接入网站：
+- 系统自带的 Nginx 正在运行：在它上面加一个只对你的域名生效的站点
+- 服务器用宝塔、1Panel、Apache、Docker 等管理网站：**不碰它们**，只把服务启动在本机 `127.0.0.1:18640`，最后告诉你在面板里给域名加反向代理（证书也在面板里申请）
+- 干净的服务器：装一个 Nginx
+
+**第 4 步：登录服务器做一次配置**
+```bash
+# 先在你的电脑上把密钥文件传到服务器（没有的可以先不传，之后补上再运行一次 configure.sh）
+scp license-private.pem root@服务器IP:/opt/jianzhuomian/secrets/          # 会员签发私钥（tools/license.py genkey 生成）
+scp huifu_private_key.txt huifu_public_key.txt root@服务器IP:/opt/jianzhuomian/secrets/   # 汇付密钥（可直接粘贴控台里的 Base64 串）
+
+# 登录服务器
+ssh root@服务器IP
+bash /opt/jianzhuomian/app/deploy/configure.sh
+```
+它会问：域名、邮箱（证书到期提醒，可空）、试用天数；找到汇付密钥时再问系统号、产品号、项目号和月卡/年卡价格。然后申请 HTTPS 证书、启动服务，最后显示**管理后台口令**（只显示一次，请马上存好）。
+
+**第 5 步：让电视连上来**
+
+把仓库 `gradle.properties` 的 `remoteServer` 改成 `https://你的域名`，重新编译应用。
+
+**以后升级**：服务端代码有改动时，再运行一次「部署服务器」。它会上传新代码、重启、检查服务是否正常，**新版本起不来会自动回滚**到上一个版本。配置和数据都不会被覆盖。
+
+**改配置**：再运行一次 `configure.sh`（回车保留原值），或直接编辑 `/opt/jianzhuomian/.env` 后运行 `bash /opt/jianzhuomian/app/deploy/install.sh`。端口冲突时在 `.env` 里改 `APP_PORT`；想强制不碰 Web 服务器，设 `WEB_SERVER=none`。
+
+**服务器上的文件**
+| 路径 | 内容 |
+|---|---|
+| `/opt/jianzhuomian/.env` | 配置（域名、后台口令、汇付参数、价格） |
+| `/opt/jianzhuomian/secrets/` | 密钥文件 |
+| `/opt/jianzhuomian/data/tvos.db` | 数据库（电视、绑定、订单、证书、激活码） |
+| `/opt/jianzhuomian/data/backup/` | 每天 3:37 自动备份，保留 14 份 |
+
+**常用命令**：`systemctl status jianzhuomian` 看状态，`journalctl -u jianzhuomian -f` 看日志，`systemctl restart jianzhuomian` 重启。
+
+**关于备份**：自动备份和数据库在同一块硬盘上，只防误删和损坏，防不了硬盘故障，**请在云服务器控制台开启每天自动快照**。数据库丢了的后果：已经发到电视上的会员证书照常有效（证书在电视里），但订单记录、未使用的激活码、手机绑定会丢失，家长需要重新扫码绑定。
+
+## 用 Docker 部署（境外服务器）
+
+境外服务器能正常拉取 Docker 镜像时，也可以用 Docker：
 
 ```bash
 cd server
@@ -16,11 +87,7 @@ docker compose up -d      # Caddy 会自动申请 HTTPS 证书
 curl https://你的域名/healthz
 ```
 
-然后把地址填进仓库的 `gradle.properties`：`remoteServer=https://你的域名`，重新编译应用。
-
-备份：数据库只有一个文件，`docker compose cp app:/data/tvos.db ./backup.db`。丢了也不要紧——家长重新扫码绑定即可，会员资格在证书里，不在这个库里。
-
-不用 Docker 也可以：`PORT=8080 PUBLIC_URL=https://你的域名 python3 app.py`，前面放任意支持 HTTPS 的反向代理。
+注意：Docker 镜像没有实际构建测试过。
 
 ## 在线付款（汇付 · 统一收银台）
 
@@ -84,7 +151,7 @@ curl https://你的域名/healthz
 
 ## 测试
 
-`python3 -m unittest server/test_app.py server/test_pay.py`；电视端和服务端的联调在 `quiz/src/test/.../RemoteSyncTest.kt`（会启动真实的 `app.py`）。
+`python3 -m unittest server/test_app.py server/test_pay.py`（在 Python 3.10 + cryptography 3.4.8，即 Ubuntu 22.04 自带的版本上也测过）；电视端和服务端的联调在 `quiz/src/test/.../RemoteSyncTest.kt`（会启动真实的 `app.py`）。
 
 ## 已知限制
 

@@ -251,7 +251,7 @@ adb shell settings put secure accessibility_enabled 1
 - 电视关着时发的指令，30 分钟内开机会执行，超时作废
 - 只上传答题状态，不上传孩子在看什么
 
-需要部署一个小后端，见 [`server/README.md`](server/README.md)；部署后把地址填到 `gradle.properties` 的 `remoteServer`。留空则应用里不显示这个功能。
+需要部署一个小后端：国内服务器用 GitHub Actions「部署服务器」一键部署，步骤见 [`server/README.md`](server/README.md)；部署后把地址填到 `gradle.properties` 的 `remoteServer`。留空则应用里不显示这个功能。
 
 ## 自动升级
 

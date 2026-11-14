@@ -68,7 +68,10 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: tvos-release
-          path: |
-            dist/update/
-            dist/简桌面-U盘安装包.zip
+          name: 简桌面-U盘安装包
+          path: dist/usb/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: 自动升级文件
+          path: dist/update/

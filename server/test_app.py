@@ -167,6 +167,28 @@ class FlowTest(ServerCase):
         self.assertEqual(410, self.c.req("GET", f"/b/{p['code']}")[0])
 
 
+class EnvFileTest(unittest.TestCase):
+    def test_env_file_parsing(self):
+        import os
+        import tempfile
+        with tempfile.NamedTemporaryFile("w", suffix=".env", delete=False, encoding="utf-8") as f:
+            f.write("# 注释\n\nDOMAIN=tv.example.com\n"
+                    "PLANS='[{\"id\":\"month\",\"name\":\"月卡\",\"days\":31,\"price\":1990}]'\n"
+                    "QUOTED=\"a b\"\nEMPTY=\nKEEP_ME=from-file\n")
+        os.environ["KEEP_ME"] = "from-env"
+        try:
+            env = app.load_env_file(f.name)
+            self.assertEqual("tv.example.com", env["DOMAIN"])
+            self.assertEqual(31, json.loads(env["PLANS"])[0]["days"])  # 单引号去掉，里面的双引号原样保留
+            self.assertEqual("a b", env["QUOTED"])
+            self.assertEqual("", env["EMPTY"])
+            self.assertEqual("from-env", os.environ["KEEP_ME"])  # 已有的环境变量不覆盖
+        finally:
+            for k in ("DOMAIN", "PLANS", "QUOTED", "EMPTY", "KEEP_ME"):
+                os.environ.pop(k, None)
+            os.unlink(f.name)
+
+
 try:
     from cryptography.hazmat.primitives import hashes, serialization
     from cryptography.hazmat.primitives.asymmetric import ec
