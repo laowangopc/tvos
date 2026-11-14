@@ -5,6 +5,21 @@
 - 电视（每日一练）每 15 秒同步一次：上报答题状态，取回家长的指令
 - 家长扫电视上的二维码绑定，之后在手机网页上加时、让孩子现在答题、暂停、恢复
 
+## 服务器上已有 Caddy 网关容器时（自动选择）
+
+如果服务器的 80/443 端口由一个 Docker 里的 Caddy 网关占着、各个网站按容器名转发（比如 `store.example.com → weizhihub-store:3000`），部署会自动按同样的方式接入：
+
+- 服务跑在容器 **`jianzhuomian-tvos`** 里，接入网关所在的 Docker 网络，**不开放任何端口**，外面只能经过网关访问；非 root 用户、只读文件系统、最多 300MB 内存和半个 CPU
+- 在网关的 Caddyfile **末尾追加一段带标记的配置**（`# >>> jianzhuomian` 到 `# <<< jianzhuomian`），只增改这一段，前面的内容原样不动；网关自动为新域名申请 HTTPS 证书
+- 改之前备份（`Caddyfile.bak-jianzhuomian-时间`，保留最近 5 份），先在网关里校验新配置，通过才写入并**平滑重载**；校验或重载失败就恢复原文件，其他站点不受影响
+- 域名和网关里已有站点重名、已经有一个同名但不是我们创建的容器时，直接停止，什么都不改
+- 运行环境镜像（Python + 加密库）在 GitHub 上构建好再传到服务器，**服务器不需要访问 Docker Hub**。只有依赖变化时才重新传（约 70MB），平时升级只传代码
+- 第一次部署在工作流里填上域名即可，会自动生成基本配置（管理后台口令在服务器的 `/opt/jianzhuomian/.env` 里，`sudo grep ADMIN_TOKEN /opt/jianzhuomian/.env` 查看）。会员签发私钥、汇付等以后放好文件再运行 `sudo bash /opt/jianzhuomian/app/deploy/configure.sh`
+
+**卸载**：删掉 Caddyfile 里两个标记之间的内容，运行 `docker exec <网关容器> caddy reload --config /etc/caddy/Caddyfile`，再 `docker rm -f jianzhuomian-tvos`。
+
+想强制用下面的 systemd 方式，在 `/opt/jianzhuomian/.env` 里设 `RUNTIME=systemd`。
+
 ## 部署到国内服务器（推荐）
 
 **不影响服务器上已有的服务**：部署只动属于简桌面的东西（`/opt/jianzhuomian` 目录、专用用户、一个 systemd 服务、一个 Nginx 站点文件、一个定时备份）。不删除、不修改已有的网站和配置，不重启别的服务（Nginx 只做平滑重载）。端口被占、域名和已有网站重名、现有 Nginx 配置本身有问题时，会停下来说明原因，什么都不改；加上我们的站点后 Nginx 自检不通过，会立刻撤回。服务限制最多用 300MB 内存、半个 CPU。

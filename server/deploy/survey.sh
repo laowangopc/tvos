@@ -92,6 +92,40 @@ else
   echo "（没有 Docker）"
 fi
 
+sec "监听地址（只看谁对外开放、谁只在本机）"
+has ss && t ss -ltnH | awk '{print $4}' | sort -u | awk '
+  { a=$0; p=a; sub(/.*:/,"",p); h=a; sub(/:[0-9]+$/,"",h)
+    if (h ~ /^(127\.|\[::1\])/) l="仅本机"; else if (h ~ /^(0\.0\.0\.0|\*|\[::\])$/) l="所有网卡"; else l=h
+    printf "  %-6s %s\n", p, l }' | sort -n -u | head -60
+
+sec "Docker 里占用 80/443 的网关"
+if has docker; then
+  for c in $(docker ps --format '{{.Names}}' 2>/dev/null); do
+    ports="$(docker port "$c" 2>/dev/null | grep -E ':(80|443)$' | head -1)"
+    [ -z "$ports" ] && continue
+    echo "[$c] 镜像 $(docker inspect -f '{{.Config.Image}}' "$c" 2>/dev/null)"
+    echo "  网络: $(docker inspect -f '{{range $k,$v := .NetworkSettings.Networks}}{{$k}}(网关 {{$v.Gateway}}) {{end}}' "$c" 2>/dev/null)"
+    echo "  extra_hosts: $(docker inspect -f '{{.HostConfig.ExtraHosts}}' "$c" 2>/dev/null)"
+    echo "  compose 项目: $(docker inspect -f '{{index .Config.Labels "com.docker.compose.project"}}  目录: {{index .Config.Labels "com.docker.compose.project.working_dir"}}' "$c" 2>/dev/null)"
+    echo "  挂载:"
+    docker inspect -f '{{range .Mounts}}    {{.Source}} -> {{.Destination}}{{"\n"}}{{end}}' "$c" 2>/dev/null | grep -v '^\s*$' | head -12
+    # Caddy 配置：只列站点地址、反向代理目标和 import，不输出其他内容（避免泄露密码哈希、令牌等）
+    for f in /etc/caddy/Caddyfile /config/Caddyfile /srv/Caddyfile; do
+      if docker exec "$c" test -f "$f" 2>/dev/null; then
+        echo "  Caddy 配置 $f（只列站点和转发目标）:"
+        docker exec "$c" cat "$f" 2>/dev/null | sed 's/#.*//' | awk '
+          /^[^ \t].*\{[ \t]*$/ { line=$0; sub(/[ \t]*\{[ \t]*$/,"",line); print "    站点: " line; next }
+          $1=="reverse_proxy" { $1=""; print "      → 转发到:" $0; next }
+          $1=="import" { print "      import " $2 }' | head -60
+        break
+      fi
+    done
+  done
+fi
+for pid in $(pgrep -x caddy 2>/dev/null | head -3); do
+  echo "宿主机上的 caddy 进程 $pid: $(tr '\0' ' ' < /proc/$pid/cmdline 2>/dev/null | cut -c1-160)  所属容器: $(cat /proc/$pid/cgroup 2>/dev/null | grep -o 'docker-[0-9a-f]\{12\}' | head -1)"
+done
+
 sec "其他正在运行的服务"
 has systemctl && systemctl list-units --type=service --state=running --no-legend --plain 2>/dev/null \
   | awk '{print $1}' | grep -Ev '^(systemd-|dbus|cron|ssh|sshd|rsyslog|getty|serial-getty|polkit|udisks|unattended|snapd|networkd|multipathd|chrony|ntp|irqbalance|accounts-daemon|qemu-guest|cloud-|aliyun|AliYun|tat_agent|YDService|YDLive|barad|stargate|hostguard|uniagent)' | head -40
