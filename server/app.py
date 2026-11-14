@@ -31,6 +31,8 @@ from urllib.parse import urlparse
 
 HERE = Path(__file__).resolve().parent
 STATIC = HERE / "static"
+# 对外发布的文件（题库、适配档案、应用升级包），由部署工作流上传，这里只读地提供下载
+DIST_TYPES = {".json": "application/json; charset=utf-8", ".apk": "application/vnd.android.package-archive"}
 
 POLL_SEC = 15            # 电视同步间隔（由服务器下发，以后可按负载调整）
 OFFLINE_SEC = 75         # 超过这么久没同步，认为电视关了
@@ -673,6 +675,37 @@ def make_handler(svc: Service):
             if self.command != "HEAD":
                 self.wfile.write(body)
 
+        def _dist(self, rel: str):
+            """提供 /dist/ 下的文件：只认白名单后缀，不能跳出目录"""
+            root = getattr(svc, "dist_dir", None)
+            if root is None or not re.fullmatch(r"[A-Za-z0-9._/-]{1,200}", rel) or ".." in rel.split("/"):
+                raise ApiError(404, "not_found", "没有这个文件")
+            f = (root / rel).resolve()
+            ctype = DIST_TYPES.get(f.suffix.lower())
+            if ctype is None or not f.is_file() or root.resolve() not in f.parents:
+                raise ApiError(404, "not_found", "没有这个文件")
+            st = f.stat()
+            etag = f'"{st.st_size:x}-{int(st.st_mtime):x}"'
+            # 清单类文件每次都要回来问一下有没有更新；其余文件内容不变时直接用缓存
+            cache = "no-cache" if f.name in ("index.json", "update.json") else "public, max-age=300"
+            if self.headers.get("If-None-Match") == etag:
+                self.send_response(304)
+                self.send_header("ETag", etag)
+                self.send_header("Cache-Control", cache)
+                self.end_headers()
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(st.st_size))
+            self.send_header("ETag", etag)
+            self.send_header("Cache-Control", cache)
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.end_headers()
+            if self.command != "HEAD":
+                with f.open("rb") as fh:
+                    while chunk := fh.read(64 * 1024):
+                        self.wfile.write(chunk)
+
         def _json(self, status: int, obj: dict):
             self._send(status, json.dumps(obj, ensure_ascii=False).encode(), "application/json; charset=utf-8")
 
@@ -694,6 +727,15 @@ def make_handler(svc: Service):
             try:
                 if method == "GET" and path == "/healthz":
                     return self._json(200, {"ok": True})
+                if method == "GET" and path.startswith("/dist/"):
+                    return self._dist(path[len("/dist/"):])
+                if method == "GET" and len(parts) == 2 and parts[0] == "l":
+                    # 本机的会员证书（绑定本机编号、带签名，公开也没关系）；电视会员页和后台定期来取
+                    code = parts[1].upper()
+                    row = svc.s.one("SELECT token FROM licenses WHERE device=?", code) if DEVICE_RE.match(code) else None
+                    if row is None:
+                        raise ApiError(404, "no_license", "这台电视还没有证书")
+                    return self._send(200, row["token"].encode(), "text/plain; charset=utf-8")
                 if method == "GET" and len(parts) == 2 and parts[0] == "b":
                     token = svc.bind(parts[1])
                     if token is None:
@@ -762,10 +804,11 @@ def make_handler(svc: Service):
 
 
 def build_server(port: int, db: str, public_url: str, license_key: str, pay=None, issuer=None, plans=None,
-                 trial_days: int = 0, admin_token: str = "") -> ThreadingHTTPServer:
+                 trial_days: int = 0, admin_token: str = "", dist_dir: str | None = None) -> ThreadingHTTPServer:
     store = Store(db)
     store.cleanup()
     svc = Service(store, Licenses(license_key), public_url, pay, issuer, plans, trial_days, admin_token)
+    svc.dist_dir = Path(dist_dir) if dist_dir and Path(dist_dir).is_dir() else None
     srv = ThreadingHTTPServer((os.environ.get("HOST", "0.0.0.0"), port), make_handler(svc))
     srv.daemon_threads = True
     srv.service = svc
@@ -819,7 +862,8 @@ def main():
     if admin_token and len(admin_token) < 16:
         sys.exit("ADMIN_TOKEN 太短了，至少 16 个字符（建议用 python3 -c 'import secrets;print(secrets.token_urlsafe(24))' 生成）")
     srv = build_server(port, db, public_url, key, pay, issuer, plans,
-                       int(os.environ.get("TRIAL_DAYS", "7") or 0), admin_token)
+                       int(os.environ.get("TRIAL_DAYS", "7") or 0), admin_token,
+                       os.environ.get("TVOS_DIST", str(HERE.parent / "dist")))
     print(f"tvos server on :{srv.server_address[1]}  public={public_url}  "
           f"会员校验={'开启' if key else '关闭（所有人可远程操作）'}  "
           f"在线付款={'开启' if srv.service.pay_enabled else '关闭'}  "

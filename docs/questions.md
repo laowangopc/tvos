@@ -11,7 +11,7 @@ python3 tools/import_questions.py check 我的题目.csv   # 3. 检查：格式�
 python3 tools/import_questions.py add 我的题目.csv     # 4. 导入并更新清单
 ```
 
-提交、合并到 main 后自动发布到 Gitee，电视 12 小时内更新，不用重新安装应用。
+提交、合并到 main 后自动发布到自己的服务器（GitHub Actions「发布题库到服务器」），电视 12 小时内更新，不用重新安装应用。
 建议把每一批的表格留在 `content/batches/` 里存档，以后查来源方便。
 
 表格一行一道题：科目、年级、题目、正确答案、3 个错误选项、解析（可空）、来源（必填）。

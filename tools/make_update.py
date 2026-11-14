@@ -4,7 +4,7 @@
   ./gradlew assembleRelease            # 先编译（要配好正式签名）
   python3 tools/make_update.py --notes "修复了……"
 
-之后 tools/publish_questions.sh 会把 dist/update/ 发布到 Gitee 仓库的 apk/ 目录，
+之后 tools/publish_server.sh apk 会把 dist/update/ 发布到服务器的 /dist/apk/ 目录，
 电视每天检查一次 apk/update.json，发现版本号更大就提示家长更新。
 版本号来自 gradle.properties 的 appVersionCode / appVersionName：每次发版记得把 appVersionCode 加 1。
 """

@@ -119,7 +119,7 @@ class SettingsActivity : TvActivity() {
 
     private fun hostOf(u: String) = if (u.isBlank()) "未设置" else try {
         val url = java.net.URL(u)
-        if (u == QuestionSync.DEFAULT_URL) "默认（Gitee）" else url.host
+        if (u == QuestionSync.DEFAULT_URL) "默认（官方服务器）" else url.host
     } catch (_: Exception) {
         "地址无效"
     }

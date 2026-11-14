@@ -13,7 +13,7 @@ import java.net.URL
  * 都写成数据（JSON），而不是写死在代码里。
  *
  * - 内置一份 assets/device/profiles.json（随包发布）。
- * - 可以从一个 HTTPS 地址在线更新（和题库同一个 Gitee 仓库即可），新收录的型号无需升级应用。
+ * - 可以从一个 HTTPS 地址在线更新（自己服务器上的 /dist/device-profiles.json），新收录的型号无需升级应用。
  * - 按设备的 matchKey 正则匹配；匹配不到就用通用指引。
  *
  * 每搞定一台新电视，把它的办法补成一条档案推上去，所有同型号用户都自动受益。

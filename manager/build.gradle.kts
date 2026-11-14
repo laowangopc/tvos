@@ -3,9 +3,9 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-// 适配档案的在线地址：和题库共用一个 Gitee 公开仓库（gradle.properties 里的 questionsGiteeRepo）
-val giteeRepo = (findProperty("questionsGiteeRepo") as String?)?.trim().orEmpty()
-val profilesUrl = if (giteeRepo.isEmpty()) "" else "https://gitee.com/$giteeRepo/raw/master/device-profiles.json"
+// 适配档案的在线地址：自己服务器上的 /dist/device-profiles.json（gradle.properties 的 remoteServer）
+val server = (findProperty("remoteServer") as String?)?.trim().orEmpty().trimEnd('/')
+val profilesUrl = if (server.isEmpty()) "" else "$server/dist/device-profiles.json"
 
 android {
     namespace = "com.jianzhuomian.manager"

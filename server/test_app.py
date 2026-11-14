@@ -167,6 +167,56 @@ class FlowTest(ServerCase):
         self.assertEqual(410, self.c.req("GET", f"/b/{p['code']}")[0])
 
 
+class DistTest(unittest.TestCase):
+    """/dist/：题库、适配档案、升级包的下载"""
+
+    def setUp(self):
+        import tempfile
+        self.tmp = tempfile.TemporaryDirectory()
+        d = Path(self.tmp.name) / "dist"
+        (d / "questions").mkdir(parents=True)
+        (d / "apk").mkdir()
+        (d / "questions" / "index.json").write_text('{"version":"v1","files":["primary.json"]}')
+        (d / "questions" / "primary.json").write_text("[]")
+        (d / "apk" / "quiz.apk").write_bytes(b"PK" + b"x" * 200_000)
+        (d / "secret.txt").write_text("不该被下载")
+        (Path(self.tmp.name) / "outside.json").write_text('{"x":1}')
+        (d / "link.json").symlink_to(Path(self.tmp.name) / "outside.json")
+        self.srv = app.build_server(0, ":memory:", "https://x", "", dist_dir=str(d))
+        threading.Thread(target=self.srv.serve_forever, daemon=True).start()
+        self.c = Client(self.srv.server_address[1])
+
+    def tearDown(self):
+        self.srv.shutdown(); self.srv.server_close(); self.srv.service.s.db.close(); self.tmp.cleanup()
+
+    def test_serves_files(self):
+        s, body, h = self.c.req("GET", "/dist/questions/index.json")
+        self.assertEqual(200, s)
+        self.assertEqual("v1", body["version"])
+        self.assertEqual("no-cache", h["Cache-Control"])  # 清单每次都要回来问有没有更新
+        s, body, h = self.c.req("GET", "/dist/apk/quiz.apk")
+        self.assertEqual(200, s)
+        self.assertEqual(200_002, len(body))
+        self.assertEqual("application/vnd.android.package-archive", h["Content-Type"])
+        # 内容没变：304，不重复下载
+        c = http.client.HTTPConnection("127.0.0.1", self.srv.server_address[1], timeout=5)
+        c.request("GET", "/dist/apk/quiz.apk", headers={"If-None-Match": h["ETag"]})
+        r = c.getresponse(); r.read(); c.close()
+        self.assertEqual(304, r.status)
+
+    def test_refuses_anything_else(self):
+        for path in ("/dist/secret.txt", "/dist/../app.py", "/dist/%2e%2e/app.py", "/dist/questions/../../outside.json",
+                     "/dist/link.json", "/dist/", "/dist/nope.json", "/dist//etc/passwd.json"):
+            self.assertEqual(404, self.c.req("GET", path)[0], path)
+
+    def test_license_endpoint(self):
+        self.assertEqual(404, self.c.req("GET", "/l/ABCDEFGHJK")[0])
+        self.srv.service.s.q("INSERT INTO licenses(device, token, exp) VALUES(?,?,?)", "ABCDEFGHJK", "TVOS1.x.y", 1)
+        s, body, _ = self.c.req("GET", "/l/abcdefghjk")
+        self.assertEqual((200, b"TVOS1.x.y"), (s, body))
+        self.assertEqual(404, self.c.req("GET", "/l/../../etc")[0])
+
+
 class EnvFileTest(unittest.TestCase):
     def test_env_file_parsing(self):
         import os

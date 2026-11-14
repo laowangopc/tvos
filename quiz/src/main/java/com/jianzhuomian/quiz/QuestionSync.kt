@@ -19,7 +19,7 @@ import java.net.URL
 object QuestionSync {
     private const val TAG = "QuestionSync"
 
-    /** 默认地址：Gitee 公开题库仓库（由 gradle.properties 的 questionsGiteeRepo 生成；为空时需在设置里填写） */
+    /** 默认地址：自己服务器上的 /dist/questions/index.json（由 gradle.properties 的 remoteServer 生成；为空时需在设置里填写） */
     val DEFAULT_URL: String = BuildConfig.QUESTIONS_URL
 
     private const val CHECK_EVERY_MS = 12 * 60 * 60 * 1000L

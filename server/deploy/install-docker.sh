@@ -52,7 +52,8 @@ echo "Caddyfile：$CADDYFILE"
 say "用户和目录"
 id "$USER_NAME" >/dev/null 2>&1 || useradd --system --home-dir "$BASE" --shell /usr/sbin/nologin "$USER_NAME"
 UID_GID="$(id -u "$USER_NAME"):$(id -g "$USER_NAME")"
-mkdir -p "$BASE/data" "$BASE/secrets"
+mkdir -p "$BASE/data" "$BASE/secrets" "$BASE/dist"
+chmod 755 "$BASE/dist"     # 发布的题库和升级包：公开内容，由发布工作流写入
 chown -R "$USER_NAME:$USER_NAME" "$BASE/data" "$BASE/secrets"
 chmod 700 "$BASE/data" "$BASE/secrets"
 chown -R root:root "$APP"; chmod -R go-w,a+rX "$APP"
@@ -110,7 +111,8 @@ D run -d --name "$CNAME" --label "$LABEL" \
   -v "$BASE/data:$BASE/data" \
   -v "$BASE/secrets:$BASE/secrets:ro" \
   -v "$ENV_FILE:$ENV_FILE:ro" \
-  -e TVOS_ENV_FILE="$ENV_FILE" -e HOST=0.0.0.0 -e PORT=8080 -e TVOS_DB="$BASE/data/tvos.db" \
+  -v "$BASE/dist:$BASE/dist:ro" \
+  -e TVOS_ENV_FILE="$ENV_FILE" -e HOST=0.0.0.0 -e PORT=8080 -e TVOS_DB="$BASE/data/tvos.db" -e TVOS_DIST="$BASE/dist" \
   -w "$APP" \
   "$IMAGE_TAG" python3 "$APP/app.py" >/dev/null
 

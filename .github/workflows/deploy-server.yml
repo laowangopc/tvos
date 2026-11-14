@@ -39,58 +39,13 @@ jobs:
           python3 -m unittest server/test_app.py server/test_pay.py
 
       - name: Prepare SSH
-        env:
-          HOST: ${{ secrets.SERVER_HOST }}
-          KEY: ${{ secrets.SERVER_SSH_KEY }}
-          HOST_KEY: ${{ secrets.SERVER_HOST_KEY }}
-          PORT: ${{ secrets.SERVER_PORT }}
-          USER_NAME: ${{ secrets.SERVER_USER }}
-        run: |
-          if [ -z "$HOST" ] || [ -z "$KEY" ]; then
-            echo "::error::请先在仓库 Secrets 里填 SERVER_HOST 和 SERVER_SSH_KEY（见 server/README.md）"; exit 1
-          fi
-          mkdir -p ~/.ssh && chmod 700 ~/.ssh
-          printf '%s\n' "$KEY" | tr -d '\r' > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
-          # 检查填进来的是不是私钥（常见错误：填成了 .pub 公钥，或者复制时丢了换行）
-          if ! FP="$(ssh-keygen -y -f ~/.ssh/deploy_key 2>&1 | ssh-keygen -lf - 2>/dev/null)"; then
-            echo "::error::SERVER_SSH_KEY 不是有效的私钥：请填私钥文件（没有 .pub 后缀的那个）的全部内容，包括 BEGIN 和 END 两行，换行要保留"; exit 1
-          fi
-          echo "使用的钥匙指纹：$FP"
-          echo "（可以在服务器上运行 ssh-keygen -lf ~/.ssh/authorized_keys 对比，看有没有同一个指纹）"
-          PORT="${PORT:-22}"
-          if [ -n "$HOST_KEY" ]; then
-            printf '%s\n' "$HOST_KEY" | sed "s/^/[$HOST]:$PORT /" > ~/.ssh/known_hosts
-          else
-            echo "::warning::没有配置 SERVER_HOST_KEY，本次信任服务器当前的主机公钥（首次部署可以这样，之后建议配上）"
-            ssh-keyscan -p "$PORT" -T 15 "$HOST" > ~/.ssh/known_hosts 2>/dev/null
-          fi
-          cat > ~/.ssh/config <<CFG
-          Host target
-            HostName $HOST
-            Port $PORT
-            User ${USER_NAME:-root}
-            IdentityFile ~/.ssh/deploy_key
-            IdentitiesOnly yes
-            BatchMode yes
-            StrictHostKeyChecking yes
-            ServerAliveInterval 15
-            ConnectTimeout 20
-          CFG
-          if ! ssh target true 2> "$RUNNER_TEMP/ssh.err"; then
-            cat "$RUNNER_TEMP/ssh.err"
-            if grep -q "Permission denied" "$RUNNER_TEMP/ssh.err"; then
-              echo "::error::服务器拒绝了这把钥匙（用户：${USER_NAME:-root}）。如果平时用 ubuntu 等用户登录，请添加 Secret SERVER_USER；否则请确认这把钥匙的公钥在该用户的 ~/.ssh/authorized_keys 里（对比上面的指纹）"
-            else
-              echo "::error::SSH 连不上服务器：检查 IP、端口、云服务器安全组是否放行 SSH"
-            fi
-            exit 1
-          fi
-          # 非 root 用户：后面的命令通过 sudo 执行，需要免密 sudo
-          if [ "$(ssh target id -u)" != 0 ]; then
-            ssh target 'sudo -n true' 2>/dev/null || { echo "::error::用户 ${USER_NAME} 没有免密 sudo 权限，部署需要 root 权限"; exit 1; }
-            echo "SUDO=sudo -n" >> "$GITHUB_ENV"
-            echo "以 ${USER_NAME} 身份登录，通过 sudo 执行"
-          fi
+        uses: ./.github/actions/server-ssh
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          key: ${{ secrets.SERVER_SSH_KEY }}
+          host-key: ${{ secrets.SERVER_HOST_KEY }}
+          port: ${{ secrets.SERVER_PORT }}
+          user: ${{ secrets.SERVER_USER }}
 
       - name: Survey (read-only)
         if: startsWith(inputs.action, '检查')
