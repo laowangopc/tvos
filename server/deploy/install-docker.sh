@@ -154,20 +154,69 @@ else
   fi
   docker exec "$GW" rm -f "$CHECK" || true
   rm -f "$NEW.err"
+  # 网关有没有开管理接口：开了就平滑重载；关了（admin off）只能重启网关容器，要每次明确允许
+  if docker exec "$GW" wget -q -O /dev/null http://127.0.0.1:2019/config/ 2>/dev/null; then
+    MODE=reload
+  elif [ "${JZM_ALLOW_GATEWAY_RESTART:-0}" = 1 ]; then
+    MODE=restart
+  else
+    die "网关关闭了管理接口（admin off），新配置只能通过重启网关容器生效，这会让网关后面的所有网站中断几秒。
+  没有修改网关。确认可以中断时，运行部署工作流并勾选「允许重启网关」"
+  fi
+
   BACKUP="$CADDYFILE.bak-jianzhuomian-$(date +%Y%m%d%H%M%S)"
   cp -p "$CADDYFILE" "$BACKUP"
   # 用 cat > 覆盖内容而不是替换文件：网关是按文件挂载的，换了文件容器里看不到
   cat "$NEW" > "$CADDYFILE"
-  if docker exec "$GW" caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null 2>"$NEW.err"; then
-    echo "✓ 网关已平滑重载（备份：$BACKUP）"
-    rm -f "$NEW.err"
-    # 只保留最近 5 份我们产生的备份
-    ls -1t "$CADDYFILE".bak-jianzhuomian-* 2>/dev/null | tail -n +6 | xargs -r rm -f
+
+  if [ "$MODE" = reload ]; then
+    if docker exec "$GW" caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null 2>"$NEW.err"; then
+      echo "✓ 网关已平滑重载（备份：$BACKUP）"
+    else
+      cat "$BACKUP" > "$CADDYFILE"
+      tail -5 "$NEW.err" >&2
+      die "网关重载失败，已恢复原配置（网关仍在使用原来的配置，其他站点不受影响）"
+    fi
   else
-    cat "$BACKUP" > "$CADDYFILE"
-    tail -5 "$NEW.err" >&2; rm -f "$NEW.err"
-    die "网关重载失败，已恢复原配置（网关仍在使用原来的配置，其他站点不受影响）"
+    # 用来确认网关恢复服务的已有站点（取前 3 个真实域名）
+    PROBES="$(bash "$CB" others "$BACKUP" | grep -E '^[a-z0-9.-]+\.[a-z]{2,}$' | head -3 | tr '\n' ' ')"
+    gateway_up() {  # 网关容器在运行，而且已有站点能连上（任何 HTTP 状态码都算网关在工作）
+      [ "$(docker inspect -f '{{.State.Running}} {{.State.Restarting}}' "$GW" 2>/dev/null)" = "true false" ] || return 1
+      [ "${JZM_TEST_FAIL_AFTER_RESTART:-0}" = 1 ] && [ "${ROLLED_BACK:-0}" = 0 ] && return 1   # 仅测试用：模拟第一次重启后起不来
+      [ -z "$PROBES" ] && return 0
+      for d in $PROBES; do
+        python3 - "$d" <<'PY' || return 1
+import socket, ssl, sys
+d = sys.argv[1]
+ctx = ssl.create_default_context(); ctx.check_hostname = False; ctx.verify_mode = ssl.CERT_NONE
+with socket.create_connection(("127.0.0.1", 443), timeout=5) as s, ctx.wrap_socket(s, server_hostname=d) as t:
+    t.sendall(f"HEAD / HTTP/1.1\r\nHost: {d}\r\nConnection: close\r\n\r\n".encode())
+    sys.exit(0 if t.recv(12).startswith(b"HTTP/") else 1)
+PY
+      done
+    }
+    wait_up() { for i in $(seq 1 30); do gateway_up && return 0; sleep 1; done; return 1; }
+    echo "网关关闭了管理接口，按你的允许重启网关容器（已有站点会中断几秒）……"
+    t0=$(date +%s)
+    docker restart -t 10 "$GW" >/dev/null
+    if wait_up; then
+      echo "✓ 网关已重启，用时 $(( $(date +%s) - t0 )) 秒；已有站点恢复响应：${PROBES:-（无可检查的站点）}（备份：$BACKUP）"
+    else
+      echo "✗ 网关重启后没有恢复，正在换回原配置再重启……" >&2
+      ROLLED_BACK=1
+      cat "$BACKUP" > "$CADDYFILE"
+      docker restart -t 10 "$GW" >/dev/null || true
+      if wait_up; then
+        die "已恢复原配置，网关和已有站点已恢复正常。新配置没有生效，请把这段日志发给开发者"
+      else
+        docker logs --tail 20 "$GW" >&2 || true
+        die "已恢复原配置并重启，但网关仍未恢复响应，请立刻登录服务器检查：docker logs $GW"
+      fi
+    fi
   fi
+  rm -f "$NEW.err"
+  # 只保留最近 5 份我们产生的备份
+  ls -1t "$CADDYFILE".bak-jianzhuomian-* 2>/dev/null | tail -n +6 | xargs -r rm -f
 fi
 
 # ---------------------------------------------------------------- 每日备份

@@ -21,6 +21,10 @@ on:
       domain:
         description: "域名（第一次部署时填，例如 tvos.weizhihub.cn；配置过就不用填）"
         required: false
+      allow_gateway_restart:
+        description: "允许重启网关（网关关闭了管理接口时，改网关配置要重启网关容器，网关后面的所有网站会中断几秒）"
+        type: boolean
+        default: false
 
 concurrency:
   group: deploy-server
@@ -92,13 +96,14 @@ jobs:
         if: startsWith(inputs.action, '部署')
         env:
           DOMAIN: ${{ inputs.domain }}
+          ALLOW_RESTART: ${{ inputs.allow_gateway_restart && '1' || '0' }}
         run: |
           DOMAIN="$(echo "$DOMAIN" | tr -d '[:space:]' | sed 's#^https\?://##; s#/.*##')"
           if [ -n "$DOMAIN" ] && ! [[ "$DOMAIN" =~ ^[A-Za-z0-9.-]+\.[A-Za-z]{2,}$ ]]; then
             echo "::error::域名格式不对：$DOMAIN"; exit 1
           fi
           set +e
-          ssh target "${SUDO:-} env JZM_DOMAIN=$DOMAIN bash -s" <<'REMOTE'
+          ssh target "${SUDO:-} env JZM_DOMAIN=$DOMAIN JZM_ALLOW_GATEWAY_RESTART=$ALLOW_RESTART bash -s" <<'REMOTE'
           set -uo pipefail
           B=/opt/jianzhuomian
           mkdir -p "$B"
