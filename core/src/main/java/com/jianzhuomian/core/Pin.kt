@@ -34,7 +34,7 @@ class PinDialog(
             val row = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; clipChildren = false }
             for (k in rowKeys) {
                 val b = c.tvButton(k, if (k.length > 1) 17f else 24f) { press(k) }
-                b.background = c.focusBg(Art.withAlpha(P.text, 0x14), P.accent, 16)
+                b.background = c.focusBg(Art.withAlpha(P.text, 0x14), P.focus, 16)
                 b.setPadding(0, 0, 0, 0)
                 row.addView(b, lp(c.dp(88), c.dp(50)).apply { setMargins(c.dp(5), c.dp(5), c.dp(5), c.dp(5)) })
             }

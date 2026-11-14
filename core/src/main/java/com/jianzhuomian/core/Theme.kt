@@ -16,8 +16,19 @@ class Palette(
     val onAccent: Int,
     val light: Boolean = false,
 ) {
-    val good = Color.parseColor("#2FA874")
-    val bad = Color.parseColor("#D9534F")
+    val good = Color.parseColor("#2E9E73")
+    val bad = Color.parseColor("#CF5B56")
+
+    /**
+     * 焦点色：选中的按钮、选项整块变成"亮面"（深色主题是柔和的白，浅色主题是深墨色），字反色。
+     * 整套界面只有这一种焦点表达；强调色只用在小面积的地方（开关、进度、数值、角标）。
+     */
+    val focus: Int = if (light) text else Color.parseColor("#F1F2F4")
+    val onFocus: Int = if (light) Color.WHITE else Color.parseColor("#15171B")
+
+    /** 列表里选中的行：一层更亮的玻璃，文字颜色不变 */
+    val rowFocus: Int = if (light) Color.argb(0x14, 0, 0, 0) else Color.argb(0x24, 255, 255, 255)
+    val rowFocusEdge: Int = if (light) Color.argb(0x30, 0, 0, 0) else Color.argb(0x4D, 255, 255, 255)
 
     /** 叠在壁纸上的半透明卡片色 */
     fun glass(alpha: Int = if (light) 0xE6 else 0xC8) = (card and 0x00FFFFFF) or (alpha shl 24)
@@ -26,19 +37,20 @@ class Palette(
 object Themes {
     private fun c(s: String) = Color.parseColor(s)
 
+    // 配色原则：背景压得很深、饱和度低，让内容和焦点自己发光；每套主题只有一个强调色，且不刺眼。
     val all = listOf(
-        Palette("midnight", "夜空蓝", c("#16263D"), c("#0B121C"), c("#1C2A3D"), c("#2C4A70"),
-            c("#FFC857"), c("#EEF2F7"), c("#8DA0B8"), c("#1A1A1A")),
-        Palette("graphite", "石墨黑", c("#202024"), c("#09090B"), c("#232327"), c("#3A3A42"),
-            c("#F2F2F2"), c("#F5F5F7"), c("#8E8E96"), c("#111111")),
-        Palette("forest", "森林绿", c("#143630"), c("#07140F"), c("#173830"), c("#22564B"),
-            c("#9BE7C4"), c("#EAF5EF"), c("#8FB3A4"), c("#0B1F18")),
-        Palette("aurora", "极光紫", c("#2B1C48"), c("#0D0918"), c("#271F3D"), c("#3F3166"),
-            c("#C9A7FF"), c("#F1ECFA"), c("#A497BF"), c("#1A1030")),
-        Palette("ocean", "深海青", c("#0E3443"), c("#06141B"), c("#12313D"), c("#1D4F62"),
-            c("#6FD6E8"), c("#E8F6FA"), c("#86AAB6"), c("#04222B")),
-        Palette("sand", "暖沙（浅色）", c("#F6EFE4"), c("#E4D8C4"), c("#FFFFFF"), c("#FFF1D6"),
-            c("#C8762B"), c("#2A2420"), c("#7A6E63"), c("#FFFFFF"), light = true),
+        Palette("midnight", "夜空蓝", c("#131B29"), c("#07090E"), c("#18202D"), c("#2B3D5C"),
+            c("#E9C27A"), c("#F1F3F6"), c("#8791A3"), c("#1B1608")),
+        Palette("graphite", "石墨黑", c("#1A1A1D"), c("#070708"), c("#1D1D20"), c("#34343A"),
+            c("#E6E6EA"), c("#F4F4F6"), c("#8A8A92"), c("#111113")),
+        Palette("forest", "森林绿", c("#11231F"), c("#060C0A"), c("#152620"), c("#24493F"),
+            c("#9FD6BD"), c("#EDF3F0"), c("#869A92"), c("#0A1A14")),
+        Palette("aurora", "极光紫", c("#1E182D"), c("#09070F"), c("#211B30"), c("#3B3158"),
+            c("#C2ADEB"), c("#F2EFF8"), c("#948CA6"), c("#170F28")),
+        Palette("ocean", "深海青", c("#0F232B"), c("#050B0E"), c("#13262E"), c("#1F4553"),
+            c("#8CCBD8"), c("#EBF3F5"), c("#82979E"), c("#041B21")),
+        Palette("sand", "暖沙（浅色）", c("#F5F0E8"), c("#E6DDCE"), c("#FFFFFF"), c("#F3E7D3"),
+            c("#B0703A"), c("#27221D"), c("#7B7168"), c("#FFFFFF"), light = true),
     )
 
     fun byId(id: String?) = all.firstOrNull { it.id == id } ?: all[0]

@@ -12,7 +12,7 @@
   · 来源必填：自己写的填「自编」；参考了别处的填书名或网址。以后有人质疑版权时能查到每道题的出处
   · Excel 另存为「CSV UTF-8」或普通 CSV 都可以（会自动识别编码）
 
-导入时会：检查格式 → 和题库里已有的题去重 → 按年级写入 primary / middle / high.json → 更新 index.json。
+导入时会：检查格式 → 和题库里已有的题去重 → 按年级写入 preschool / primary / middle / high.json → 更新 index.json。
 有问题的行不会导入，会列出行号和原因。
 """
 import csv
@@ -26,24 +26,26 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 QDIR = ROOT / "quiz/src/main/assets/questions"
-SUBJECTS = ["语文", "数学", "英语", "科学", "物理", "化学", "生物", "历史", "地理", "道德与法治", "思想政治"]
+SUBJECTS = ["语文", "数学", "英语", "常识", "科学", "物理", "化学", "生物", "历史", "地理", "道德与法治", "思想政治"]
 # 各年级实际开设的科目（数学由应用按年级自动出题，不在这里统计缺口）
 EXPECTED = {
+    0: ["语文", "英语", "常识"],
     **{g: ["语文", "英语", "科学", "道德与法治"] for g in range(1, 7)},
     7: ["语文", "英语", "历史", "地理", "生物", "道德与法治"],
     8: ["语文", "英语", "物理", "历史", "地理", "生物", "道德与法治"],
     9: ["语文", "英语", "物理", "化学", "历史", "道德与法治"],
     **{g: ["语文", "英语", "物理", "化学", "生物", "历史", "地理", "思想政治"] for g in (10, 11, 12)},
 }
-GRADE_NAMES = ["一年级", "二年级", "三年级", "四年级", "五年级", "六年级", "初一", "初二", "初三", "高一", "高二", "高三"]
-GRADE_ALIAS = {n: i + 1 for i, n in enumerate(GRADE_NAMES)}
+GRADE_NAMES = ["学龄前", "一年级", "二年级", "三年级", "四年级", "五年级", "六年级", "初一", "初二", "初三", "高一", "高二", "高三"]
+GRADE_ALIAS = {n: i for i, n in enumerate(GRADE_NAMES)}
+GRADE_ALIAS.update({"学龄前": 0, "幼儿园": 0, "小班": 0, "中班": 0, "大班": 0})
 GRADE_ALIAS.update({"七年级": 7, "八年级": 8, "九年级": 9, "小一": 1, "小二": 2, "小三": 3, "小四": 4, "小五": 5, "小六": 6})
 COLUMNS = ["科目", "年级", "题目", "正确答案", "错误选项1", "错误选项2", "错误选项3", "解析", "来源"]
 MAX_STEM, MAX_OPTION, MAX_EXPLAIN = 120, 40, 300  # 电视上一屏能舒服显示的长度
 
 
 def file_for(grade: int) -> Path:
-    return QDIR / ("primary.json" if grade <= 6 else "middle.json" if grade <= 9 else "high.json")
+    return QDIR / ("preschool.json" if grade == 0 else "primary.json" if grade <= 6 else "middle.json" if grade <= 9 else "high.json")
 
 
 def norm(s: str) -> str:
@@ -57,7 +59,7 @@ def parse_grade(v: str):
     if v in GRADE_ALIAS:
         return GRADE_ALIAS[v]
     m = re.fullmatch(r"(\d{1,2})(年级)?", v)
-    return int(m.group(1)) if m and 1 <= int(m.group(1)) <= 12 else None
+    return int(m.group(1)) if m and 0 <= int(m.group(1)) <= 12 else None
 
 
 def read_rows(path: Path):
@@ -90,7 +92,7 @@ def read_rows(path: Path):
 
 def load_bank():
     bank = {}
-    for f in ("primary.json", "middle.json", "high.json"):
+    for f in ("preschool.json", "primary.json", "middle.json", "high.json"):
         bank[f] = json.loads((QDIR / f).read_text(encoding="utf-8"))
     return bank
 
@@ -105,7 +107,7 @@ def check(rows, bank):
             errs.append(f"科目「{r['科目']}」不认识，应为：{'、'.join(SUBJECTS)}")
         g = parse_grade(r["年级"])
         if g is None:
-            errs.append(f"年级「{r['年级']}」不认识，可以写 1～12、三年级、初一、高二")
+            errs.append(f"年级「{r['年级']}」不认识，可以写 0～12、学龄前、三年级、初一、高二")
         stem, ans = r["题目"], r["正确答案"]
         wrongs = [r["错误选项1"], r["错误选项2"], r["错误选项3"]]
         if not stem:
@@ -164,7 +166,7 @@ def cmd_import(path: str, write: bool):
     per = Counter((q["g"], q["s"]) for q in good)
     print(f"\n共 {len(rows)} 行：可导入 {len(good)} 题，有问题 {len(bad)} 行")
     for (g, s), c in sorted(per.items()):
-        print(f"  {GRADE_NAMES[g - 1]} {s} +{c}")
+        print(f"  {GRADE_NAMES[g]} {s} +{c}")
     if not write:
         print("\n这是检查，没有改题库。确认无误后把 check 换成 add 再运行一次。")
         return 1 if bad else 0
@@ -185,7 +187,7 @@ def cmd_gaps(minimum: int):
     print(f"题库共 {total} 题。下面是少于 {minimum} 题的年级和科目（数学由应用自动出题，不算）：\n")
     gaps = sorted(((per[(g, s)], g, s) for g, subs in EXPECTED.items() for s in subs if per[(g, s)] < minimum))
     for c, g, s in gaps:
-        print(f"  {GRADE_NAMES[g - 1]:<4} {s:<6} 现有 {c:>2} 题，还差 {minimum - c}")
+        print(f"  {GRADE_NAMES[g]:<4} {s:<6} 现有 {c:>2} 题，还差 {minimum - c}")
     print(f"\n共 {len(gaps)} 处偏少，补齐还需要 {sum(minimum - c for c, _, _ in gaps)} 题。")
     print("孩子每天大约答 10～20 题，同一年级同一科目少于 30 题时，一两周内就会遇到重复。")
 

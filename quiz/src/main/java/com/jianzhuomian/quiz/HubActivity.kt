@@ -13,10 +13,12 @@ class HubActivity : TvActivity() {
 
     private lateinit var status: TextView
     private lateinit var stats: TextView
+    private lateinit var reviewBtn: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Prefs.init(this)
+        Study.init(this)
         val root = FrameLayout(this)
         root.addView(flowBackdrop(), FrameLayout.LayoutParams(MATCH, MATCH))
         val col = LinearLayout(this).apply {
@@ -36,6 +38,8 @@ class HubActivity : TvActivity() {
             startActivity(Intent(this, QuizActivity::class.java).putExtra(QuizActivity.EXTRA_PRACTICE, true))
         }.apply { setPadding(dp(44), dp(16), dp(44), dp(16)) }
         row.addView(start, lp(WRAP, WRAP).apply { rightMargin = dp(24) })
+        reviewBtn = tvButton("错题本", 24f) { openReview() }.apply { setPadding(dp(44), dp(16), dp(44), dp(16)) }
+        row.addView(reviewBtn, lp(WRAP, WRAP).apply { rightMargin = dp(24) })
         row.addView(tvButton("答题设置", 24f) {
             startActivity(Intent(this, SettingsActivity::class.java))
         }.apply { setPadding(dp(44), dp(16), dp(44), dp(16)) }, lp(WRAP, WRAP))
@@ -56,6 +60,20 @@ class HubActivity : TvActivity() {
             else -> "还可以看 ${(Prefs.unlockedUntil - now + 59_999) / 60_000} 分钟"
         }
         stats.text = "${gradeName(Prefs.grade)} · 今天答对 ${Prefs.todayCorrect} 题，答错 ${Prefs.todayWrong} 题"
+        val n = Study.mistakes().size
+        reviewBtn.text = if (n > 0) "错题本 · $n" else "错题本"
         if (Prefs.shouldLock()) startActivity(Intent(this, QuizActivity::class.java))
+    }
+
+    private fun openReview() {
+        val n = Study.mistakes().size
+        when {
+            !License.has(this, Study.FEATURE) -> Ui.info(this, "错题本",
+                (if (n > 0) "已经记下了 $n 道答错的题。\n\n" else "孩子答错的题会自动记下来。\n\n") +
+                    "开通家长会员后：\n· 错题会在之后的答题里再出现，连续答对 2 次才算掌握\n· 可以在这里专门练错题\n· 家长在手机上能看到错题和每周学习报告\n\n开通：电视管家 → 家长会员")
+            n == 0 -> Ui.info(this, "错题本", "现在没有错题，继续保持！\n\n答错的题会自动记到这里。")
+            else -> startActivity(Intent(this, QuizActivity::class.java)
+                .putExtra(QuizActivity.EXTRA_PRACTICE, true).putExtra(QuizActivity.EXTRA_REVIEW, true))
+        }
     }
 }

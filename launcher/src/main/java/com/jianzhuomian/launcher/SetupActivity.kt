@@ -23,7 +23,7 @@ class SetupActivity : TvActivity() {
 
     companion object {
         private const val REQ_STORAGE = 11
-        private val GRADES = listOf("一年级", "二年级", "三年级", "四年级", "五年级", "六年级",
+        private val GRADES = listOf("学龄前", "一年级", "二年级", "三年级", "四年级", "五年级", "六年级",
             "初一", "初二", "初三", "高一", "高二", "高三")
     }
 
@@ -164,14 +164,14 @@ class SetupActivity : TvActivity() {
             else Pin.create(act) { render("pin") }
         }
         if (Remote.configured || License.enabled || Update.configured) {
-            action("legal", "隐私政策和用户协议", if (Legal.accepted()) "✓ 已同意" else "查看 ▶",
+            action("legal", "隐私政策和用户协议", if (Legal.upToDate()) "✓ 已同意" else "查看 ▶",
                 sub = "同意后才能使用会员、手机远程管理、自动升级；不同意也能用本机功能") {
-                if (!Legal.accepted()) Legal.ensure(act) { render("legal") }
+                if (!Legal.upToDate()) Legal.ensure(act) { render("legal") }
             }
         }
         val q = quiz
         if (q != null) {
-            choice("grade", "孩子的年级", (1..12).toList(), { GRADES[it - 1] }, { q.grade.coerceIn(1, 12) },
+            choice("grade", "孩子的年级", (0..12).toList(), { GRADES[it] }, { q.grade.coerceIn(0, 12) },
                 sub = "按年级出题，以后可以在每日一练的设置里改") { g ->
                 io.execute { Peers.quizConfig(Bundle().apply { putInt("grade", g) }); refreshSoon() }
             }

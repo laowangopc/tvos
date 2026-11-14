@@ -26,6 +26,11 @@ class SettingsList(
         orientation = LinearLayout.VERTICAL
         setPadding(0, act.dp(56), act.dp(8), act.dp(80))
     }
+    private companion object {
+        const val CARD_RADIUS = 22
+        const val CARD_PAD = 6
+    }
+
     private val scroll = ScrollView(act).apply { isVerticalScrollBarEnabled = false; isFillViewport = true; clipChildren = false }
     private var card: LinearLayout? = null
     private var firstRender = true
@@ -73,14 +78,14 @@ class SettingsList(
     private fun newCard(): LinearLayout {
         val c = LinearLayout(act).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(act.dp(6), act.dp(6), act.dp(6), act.dp(6))
+            setPadding(act.dp(CARD_PAD), act.dp(CARD_PAD), act.dp(CARD_PAD), act.dp(CARD_PAD))
             clipChildren = false
             clipToPadding = false
         }
-        c.background = c.frostBg(20)
+        c.background = c.frostBg(CARD_RADIUS)
         // 毛玻璃卡片 + 柔和投影；用负边距抵消阴影留白，保持对齐
         val blur = 16
-        val wrap = act.withShadow(c, 20f, blur.toFloat(), 8f)
+        val wrap = act.withShadow(c, CARD_RADIUS.toFloat(), blur.toFloat(), 8f)
         list.addView(wrap, lp(MATCH, WRAP).apply {
             leftMargin = -act.dp(blur); rightMargin = -act.dp(blur); topMargin = -act.dp(blur); bottomMargin = -act.dp(blur)
         })
@@ -101,7 +106,7 @@ class SettingsList(
         currentCard().addView(act.text(t, 15f, P.dim).apply {
             tag = "info:${t.hashCode()}"
             isFocusable = true // 让遥控器能滚动到这里
-            background = act.focusBg(0, Art.withAlpha(P.cardFocus, 0x80), 12)
+            background = act.rowFocusBg(CARD_RADIUS - CARD_PAD)
             setPadding(act.dp(18), act.dp(12), act.dp(18), act.dp(12))
             setLineSpacing(0f, 1.3f)
         }, lp(MATCH, WRAP))
@@ -128,15 +133,11 @@ class SettingsList(
             isClickable = true
             tag = key
             minimumHeight = act.dp(58)
-            background = android.graphics.drawable.StateListDrawable().apply {
-                // 选中行：主题焦点色的柔和渐变
-                val f = act.accentFill(12, P.cardFocus).apply { if (P.light) setStroke(act.dp(2), P.accent) }
-                addState(intArrayOf(android.R.attr.state_focused), f)
-                addState(intArrayOf(android.R.attr.state_pressed), f)
-                addState(intArrayOf(), android.graphics.drawable.ColorDrawable(0))
-            }
+            // 行的圆角 = 卡片圆角 − 卡片内边距：两条弧线同心，贴着卡片角的行不会和卡片的弧"打架"
+            background = act.rowFocusBg(CARD_RADIUS - CARD_PAD)
             setPadding(act.dp(18), act.dp(10), act.dp(18), act.dp(10))
-            scaleOnFocus(1.025f)
+            // 整行不放大：行在卡片里，放大会顶出卡片边缘，文字也会发虚。靠底色和抬起的阴影表示焦点
+            scaleOnFocus(1f)
         }
         if (icon != null) {
             r.addView(ImageView(act).apply { setImageDrawable(icon) }, lp(act.dp(36), act.dp(36)).apply { rightMargin = act.dp(16) })
@@ -180,6 +181,9 @@ class SettingsList(
         r.root.setOnClickListener { set(!get()); show() }
     }
 
+    /** 选项到头了：数值左右晃一下 */
+    private fun atEnd(v: View) = Motion.shake(v, 5f, 260)
+
     fun <T> choice(
         key: String, label: String, values: List<T>, fmt: (T) -> String,
         get: () -> T, sub: String? = null, set: (T) -> Unit
@@ -193,11 +197,16 @@ class SettingsList(
         fun step(d: Int) {
             val idx = values.indexOf(get()).let { if (it < 0) 0 else it }
             val ni = (idx + d).coerceIn(0, values.size - 1)
+            if (ni == idx) atEnd(v)
             if (ni != idx) {
                 set(values[ni])
-                v.alpha = 0f
-                v.translationX = act.dpf(8f * d)
-                v.animate().alpha(1f).translationX(0f).setDuration(160).start()
+                Motion.swap(v)
+                // 箭头朝调整的方向点一下，告诉用户"收到了"
+                val arrow = if (d < 0) left else right
+                arrow.animate().cancel()
+                arrow.translationX = act.dpf(4f * d)
+                arrow.alpha = 1f
+                arrow.animate().translationX(0f).alpha(0.6f).setDuration(220).setInterpolator(Motion.ease).start()
             }
             show()
         }
@@ -210,6 +219,7 @@ class SettingsList(
         r.root.setOnClickListener {
             val idx = values.indexOf(get())
             set(values[if (idx < 0 || idx + 1 >= values.size) 0 else idx + 1]); show()
+            Motion.swap(v)
         }
     }
 

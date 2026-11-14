@@ -24,17 +24,21 @@ open class TvDialog(protected val act: Activity) : Dialog(act, android.R.style.T
 
     protected val card: LinearLayout
     private val shell: View
+    private val dim: View
 
     init {
         requestWindowFeature(Window.FEATURE_NO_TITLE)
         val root = FrameLayout(act)
-        // 背后：当前界面的模糊快照 + 压暗
+        // 背后：当前界面的模糊快照 + 压暗（出现时一起淡入，不会"啪"地一下盖上去）
+        val back = FrameLayout(act)
         Blur.snapshot(act.window.decorView, 8, 6)?.let {
-            root.addView(View(act).apply { background = BitmapDrawable(act.resources, it).apply { isFilterBitmap = true } },
+            back.addView(View(act).apply { background = BitmapDrawable(act.resources, it).apply { isFilterBitmap = true } },
                 FrameLayout.LayoutParams(MATCH, MATCH))
         }
-        root.addView(View(act).apply { setBackgroundColor(Art.withAlpha(Color.BLACK, if (P.light) 0x40 else 0x8C)) },
+        back.addView(View(act).apply { setBackgroundColor(Art.withAlpha(Color.BLACK, if (P.light) 0x40 else 0x8C)) },
             FrameLayout.LayoutParams(MATCH, MATCH))
+        dim = back
+        root.addView(back, FrameLayout.LayoutParams(MATCH, MATCH))
         card = LinearLayout(act).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(act.dp(32), act.dp(24), act.dp(32), act.dp(24))
@@ -52,8 +56,17 @@ open class TvDialog(protected val act: Activity) : Dialog(act, android.R.style.T
 
     override fun show() {
         super.show()
-        shell.scaleX = 0.92f; shell.scaleY = 0.92f; shell.alpha = 0f
-        shell.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(260).setInterpolator(Motion.spring).start()
+        shell.scaleX = 0.95f; shell.scaleY = 0.95f; shell.alpha = 0f
+        shell.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(220).setInterpolator(Motion.settle).start()
+        dim.alpha = 0f
+        dim.animate().alpha(1f).setDuration(200).start()
+    }
+
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        Motion.beforeKey(window, event)
+        val handled = super.dispatchKeyEvent(event)
+        Motion.afterKey(window, event, handled)
+        return handled
     }
 
     protected fun title(t: String) = card.addView(act.text(t, 24f).apply {
@@ -87,9 +100,9 @@ open class TvDialog(protected val act: Activity) : Dialog(act, android.R.style.T
             addState(intArrayOf(android.R.attr.state_focused), act.accentFill(14))
             addState(intArrayOf(), android.graphics.drawable.ColorDrawable(0))
         }
-        setTextColor(focusText(P.text, P.onAccent))
+        setTextColor(focusText(P.text, P.onFocus))
         setOnClickListener { dismiss(); onClick() }
-        scaleOnFocus(1.03f)
+        scaleOnFocus(1f)
     }
 
     companion object {
@@ -97,12 +110,17 @@ open class TvDialog(protected val act: Activity) : Dialog(act, android.R.style.T
             init {
                 title(t)
                 // 左右留白：焦点行放大时不会被裁掉
-                val list = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; setPadding(act.dp(10), act.dp(14), act.dp(10), act.dp(8)) }
+                val list = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; setPadding(0, act.dp(14), 0, act.dp(8)) }
                 items.forEachIndexed { i, s -> list.addView(menuRow(s) { onPick(i) }, lp(MATCH, WRAP).apply { topMargin = act.dp(4) }) }
                 val sv = ScrollView(act).apply { isVerticalScrollBarEnabled = false; addView(list) }
                 val maxH = (act.resources.displayMetrics.heightPixels * 0.62f).toInt()
-                card.addView(sv, lp(act.dp(460), WRAP).apply { leftMargin = -act.dp(10); rightMargin = -act.dp(10) })
-                sv.post { if (sv.height > maxH) sv.layoutParams = sv.layoutParams.apply { height = maxH } }
+                // 卡片本身不裁剪（按钮放大要露出来），所以列表外面套一层会裁剪的框，长菜单才不会画到卡片外面
+                val box = object : FrameLayout(act) {
+                    override fun onMeasure(w: Int, h: Int) =
+                        super.onMeasure(w, MeasureSpec.makeMeasureSpec(maxH, MeasureSpec.AT_MOST))
+                }
+                box.addView(sv, FrameLayout.LayoutParams(MATCH, WRAP))
+                card.addView(box, lp(act.dp(440), WRAP))
                 list.getChildAt(0)?.post { list.getChildAt(0)?.requestFocus() }
             }
         }.show()

@@ -13,7 +13,7 @@ from collections import Counter
 
 MANIFEST = "index.json"
 
-SUBJECTS = {"语文", "数学", "英语", "科学", "物理", "化学", "生物", "历史", "地理", "道德与法治", "思想政治"}
+SUBJECTS = {"语文", "数学", "英语", "常识", "科学", "物理", "化学", "生物", "历史", "地理", "道德与法治", "思想政治"}
 root = pathlib.Path(__file__).resolve().parent.parent / "quiz/src/main/assets/questions"
 errors, total, per = [], 0, Counter()
 seen = {}
@@ -35,8 +35,8 @@ for f in files:
             continue
         if q["s"] not in SUBJECTS:
             errors.append(f"{where}: 未知科目 {q['s']}")
-        if not isinstance(q["g"], int) or not 1 <= q["g"] <= 12:
-            errors.append(f"{where}: 年级应为 1-12")
+        if not isinstance(q["g"], int) or not 0 <= q["g"] <= 12:
+            errors.append(f"{where}: 年级应为 0-12（0 是学龄前）")
         w = q["w"]
         if len(w) != 3:
             errors.append(f"{where}: 需要正好 3 个干扰项")
@@ -78,7 +78,7 @@ elif stale:
 for e in errors:
     print("✗", e)
 print(f"共 {total} 题，{len(errors)} 个问题")
-for g in range(1, 13):
+for g in range(0, 13):
     row = [f"{s}{per[(g, s)]}" for s in sorted(SUBJECTS) if per[(g, s)]]
-    print(f"  {g:>2} 年级: {' '.join(row)}")
+    print(f"  {'学龄前' if g == 0 else f'{g:>2} 年级'}: {' '.join(row)}")
 sys.exit(1 if errors else 0)

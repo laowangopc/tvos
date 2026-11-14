@@ -26,6 +26,11 @@ class AboutActivity : TvActivity() {
         header("协议")
         action("privacy", "隐私政策", "查看 ▶") { TvDialog.longText(act, "隐私政策", Legal.text(act, "privacy")) }
         action("terms", "用户协议", "查看 ▶") { TvDialog.longText(act, "用户协议", Legal.text(act, "terms")) }
+        if (Legal.accepted() && !Legal.upToDate()) {
+            action("agree", "隐私政策已更新", "查看并同意 ▶", sub = "新增学习报告的说明；同意后家长手机上才能看到学习报告和错题") {
+                Legal.ensure(act) { render("privacy") }
+            }
+        }
         if (Legal.accepted()) {
             action("withdraw", "撤回同意", "▶", sub = "撤回后，会员、手机远程管理、自动升级等联网功能停止工作") {
                 Ui.confirm(act, "撤回同意？", "本机的桌面、答题、应用管理照常可用。\n需要联网的功能会停止，直到你再次同意。", "撤回") {

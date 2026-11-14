@@ -298,9 +298,12 @@ class MemberActivity : TvActivity() {
         header("会员权益")
         // 只列已经做好、现在就能用的权益；没做完的功能不在这里承诺
         val member = c is License.Check.Valid
+        val mark = if (member) "✓ " else "· "
+        info(mark + "错题本：孩子答错的题自动记下，之后的答题里反复出现，连续答对 2 次才算掌握；也可以在每日一练里专门练错题")
         if (Remote.configured) {
-            info((if (member) "✓ " else "· ") + "手机远程管理：不在家也能给孩子加时、让孩子现在答题、暂停或恢复答题")
-            info((if (member) "✓ " else "· ") + "守护提醒：孩子在电视上关掉守护时，手机上会看到提醒")
+            info(mark + "学习报告：手机上看最近 7 天每天答了多少题、各科正确率、最薄弱的一科，以及每道错题孩子选了什么")
+            info(mark + "手机远程管理：不在家也能给孩子加时、让孩子现在答题、暂停或恢复答题，远程改年级和答题规则")
+            info(mark + "守护提醒：孩子在电视上关掉守护时，手机上会看到提醒")
         }
         info("· 桌面、每日一练、电视管家的基础功能永久免费，不需要会员")
         if (order == null) info("本机编号：${License.pretty(code)}")

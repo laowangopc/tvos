@@ -54,8 +54,13 @@ COMMANDS = {
     "pause_today": None,
     "lock_now": None,
     "resume": None,
+    # 改答题设置：参数借用 minutes 字段
+    "set_grade": (0, 12),
+    "set_interval": (5, 120),
+    "set_count": (1, 10),
 }
 REMOTE_FEATURE = "remote"
+REPORT_FEATURE = "report"
 PLAN_FEATURES = {"family": ["remote", "report", "textbook", "multi_child"], "basic": ["textbook"]}
 ORDER_TTL = 600          # 收款码 10 分钟有效
 ORDER_RE = re.compile(r"^TV[0-9A-Za-z]{10,30}$")
@@ -169,6 +174,11 @@ CREATE TABLE IF NOT EXISTS codes (
   used_by TEXT NOT NULL DEFAULT '',
   used_at INTEGER NOT NULL DEFAULT 0
 );
+CREATE TABLE IF NOT EXISTS reports (
+  device TEXT PRIMARY KEY,
+  data TEXT NOT NULL,
+  updated INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS licenses (
   device TEXT PRIMARY KEY,
   token TEXT NOT NULL,
@@ -199,6 +209,8 @@ class Store:
         t = now()
         self.q("DELETE FROM pairings WHERE expires < ?", t - 86400)
         self.q("DELETE FROM commands WHERE created < ?", t - 7 * 86400)
+        # 半年没联网的电视：学习报告不再保留
+        self.q("DELETE FROM reports WHERE updated < ?", t - 180 * 86400)
 
 
 # ---------------------------------------------------------------- 业务
@@ -217,12 +229,47 @@ def clean_status(s) -> dict:
     for k in ("enabled", "locked", "paused", "parent_mode", "guard_on", "home_default", "overlay_on"):
         if isinstance(s.get(k), bool):
             out[k] = s[k]
-    for k, lo, hi in (("free_left", -1, 7 * 86400), ("pause_left", 0, 7 * 86400), ("need", 0, 50),
+    for k, lo, hi in (("free_left", -1, 7 * 86400), ("pause_left", 0, 7 * 86400), ("need", 0, 50), ("grade", 0, 12),
                       ("interval", 0, 1440), ("today_correct", 0, 100000), ("today_wrong", 0, 100000)):
         v = s.get(k)
         if isinstance(v, int) and not isinstance(v, bool):
             out[k] = max(lo, min(hi, v))
     return out
+
+
+DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def _text(v, n: int) -> str:
+    return v.strip()[:n] if isinstance(v, str) else ""
+
+
+def _int(v, lo: int, hi: int) -> int:
+    return max(lo, min(hi, v)) if isinstance(v, int) and not isinstance(v, bool) else lo
+
+
+def clean_report(r) -> dict | None:
+    """学习报告：最近 14 天各科对错 + 最近 30 道错题。只保留约定的字段并限制长度"""
+    if not isinstance(r, dict):
+        return None
+    days = []
+    for d in (r.get("days") or [])[:14] if isinstance(r.get("days"), list) else []:
+        if not isinstance(d, dict) or not DATE_RE.match(str(d.get("d", ""))) or not isinstance(d.get("s"), dict):
+            continue
+        subj = {}
+        for k, v in list(d["s"].items())[:16]:
+            if isinstance(k, str) and 0 < len(k) <= 10 and isinstance(v, list) and len(v) == 2:
+                subj[k] = [_int(v[0], 0, 10000), _int(v[1], 0, 10000)]
+        days.append({"d": d["d"], "s": subj})
+    mistakes = []
+    for m in (r.get("mistakes") or [])[:30] if isinstance(r.get("mistakes"), list) else []:
+        if not isinstance(m, dict) or not _text(m.get("q"), 300):
+            continue
+        mistakes.append({"s": _text(m.get("s"), 10), "g": _int(m.get("g"), 0, 12), "q": _text(m.get("q"), 300),
+                         "a": _text(m.get("a"), 120), "p": _text(m.get("p"), 120), "e": _text(m.get("e"), 300),
+                         "t": _int(m.get("t"), 1, 999), "at": _int(m.get("at"), 0, 2**31)})
+    return {"days": days, "mistakes": mistakes, "mistake_total": _int(r.get("mistake_total"), 0, 10000),
+            "mastered": _int(r.get("mastered"), 0, 1000000), "grade": _int(r.get("grade"), 0, 12)}
 
 
 class Service:
@@ -272,6 +319,9 @@ class Service:
         self._note_license(dev, lic)
         self.s.q("UPDATE devices SET last_seen=?, status=? WHERE code=?",
                  t, json.dumps(clean_status(body.get("status"))), code)
+        rep = clean_report(body.get("report"))
+        if rep is not None:
+            self.s.q("INSERT OR REPLACE INTO reports(device, data, updated) VALUES(?,?,?)", code, json.dumps(rep, ensure_ascii=False), t)
         mine = self.s.one("SELECT token FROM licenses WHERE device=?", code)
         cmds = self.s.q("SELECT id, type, minutes FROM commands WHERE device=? AND acked=0 AND created>=? ORDER BY id",
                         code, t - CMD_TTL)
@@ -491,10 +541,10 @@ class Service:
             self.s.q("UPDATE parents SET last_used=? WHERE token_hash=?", t, p["token_hash"])
         return p
 
-    def _member(self, dev) -> tuple[bool, int]:
+    def _member(self, dev, feature: str = REMOTE_FEATURE) -> tuple[bool, int]:
         if not self.lic.enforced:
             return True, 0
-        ok = REMOTE_FEATURE in json.loads(dev["features"]) and dev["member_exp"] > now()
+        ok = feature in json.loads(dev["features"]) and dev["member_exp"] > now()
         return ok, dev["member_exp"]
 
     def parent_status(self, token: str) -> dict:
@@ -510,7 +560,15 @@ class Service:
         member, exp = self._member(dev)
         recent = self.s.q("SELECT id, type, minutes, created, acked FROM commands WHERE device=? ORDER BY id DESC LIMIT 5",
                           p["device"])
+        # 学习报告和错题本是会员功能：没开通时只告诉家长"记了多少错题"，引导开通
+        rep_row = self.s.one("SELECT data, updated FROM reports WHERE device=?", p["device"])
+        rep = json.loads(rep_row["data"]) if rep_row else None
+        if self._member(dev, REPORT_FEATURE)[0]:
+            report = {"locked": False, "data": rep, "ago": t - rep_row["updated"] if rep_row else None}
+        else:
+            report = {"locked": True}
         return {
+            "report": report,
             "device": "-".join(p["device"][i:i + 4] for i in range(0, 10, 4)),
             "online": dev["last_seen"] > 0 and age <= OFFLINE_SEC,
             "last_seen_ago": age if dev["last_seen"] else None,
