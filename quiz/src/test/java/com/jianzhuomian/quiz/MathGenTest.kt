@@ -26,7 +26,7 @@ class MathGenTest {
     @Test
     fun generateAlwaysReturnsFourDistinctOptions() {
         val r = Random(7)
-        for (grade in 1..12) repeat(2000) {
+        for (grade in 0..12) repeat(2000) {
             val q = MathGen.generate(grade, r)
             val opts = q.wrongs + q.answer
             assertEquals(4, opts.toSet().size)
@@ -38,7 +38,7 @@ class MathGenTest {
     fun simpleArithmeticAnswersAreCorrect() {
         val r = Random(1)
         val re = Regex("""^(\d+) ([+\-×]) (\d+) = \?$""")
-        for (grade in 1..4) repeat(2000) {
+        for (grade in 0..4) repeat(2000) {
             val q = MathGen.generate(grade, r)
             val m = re.find(q.text) ?: return@repeat
             val (a, op, b) = m.destructured

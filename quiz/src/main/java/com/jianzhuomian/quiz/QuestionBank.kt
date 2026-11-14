@@ -7,16 +7,17 @@ import kotlin.random.Random
 /**
  * 题库：内置的 assets/questions/ 目录下的题库，加上在线订阅下载的题库（见 [QuestionSync]）。
  *
- * 每道题格式：{"s":"科目","g":年级1-12,"q":"题干","a":"正确答案","w":["干扰1","干扰2","干扰3"],"e":"解析(可选)"}
+ * 每道题格式：{"s":"科目","g":年级0-12（0=学龄前）,"q":"题干","a":"正确答案","w":["干扰1","干扰2","干扰3"],"e":"解析(可选)"}
  *
  * 出题范围：孩子当前年级及往前两个年级（复习为主，当前年级的题出现概率加倍）。
+ * 学龄前只出学龄前的题；小学生也不会回头做学龄前的题（太简单）。
  * 数学题另外由 [MathGen] 按年级自动生成，取之不尽。
  */
 class QuestionBank(val all: List<Question>) {
 
     companion object {
         val SUBJECT_ORDER = listOf(
-            "语文", "数学", "英语", "科学", "物理", "化学", "生物", "历史", "地理", "道德与法治", "思想政治"
+            "语文", "数学", "英语", "常识", "科学", "物理", "化学", "生物", "历史", "地理", "道德与法治", "思想政治"
         )
         const val MATH = "数学"
 
@@ -52,7 +53,7 @@ class QuestionBank(val all: List<Question>) {
         }
     }
 
-    fun window(grade: Int) = maxOf(1, grade - 2)..grade
+    fun window(grade: Int) = if (grade <= 0) 0..0 else maxOf(1, grade - 2)..grade
 
     /** 当前年级可以出题的科目（数学总是有）。 */
     fun subjectsFor(grade: Int): List<String> {

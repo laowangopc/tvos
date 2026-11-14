@@ -8,7 +8,7 @@ import org.json.JSONObject
  * 不合格的题直接跳过，不会让应用出错。
  */
 object QuestionCheck {
-    val SUBJECTS = setOf("语文", "数学", "英语", "科学", "物理", "化学", "生物", "历史", "地理", "道德与法治", "思想政治")
+    val SUBJECTS = setOf("语文", "数学", "英语", "常识", "科学", "物理", "化学", "生物", "历史", "地理", "道德与法治", "思想政治")
 
     class Parsed(val questions: List<Question>, val skipped: Int)
 
@@ -32,11 +32,11 @@ object QuestionCheck {
     /** 不合格返回 null */
     fun parse(o: JSONObject): Question? {
         val s = o.optString("s").trim()
-        val g = o.optInt("g", 0)
+        val g = o.optInt("g", -1)
         val q = o.optString("q").trim()
         val a = o.optString("a").trim()
         val w = o.optJSONArray("w") ?: return null
-        if (s !in SUBJECTS || g !in 1..12 || q.isEmpty() || a.isEmpty() || q.length > 300) return null
+        if (s !in SUBJECTS || g !in GRADE_MIN..GRADE_MAX || q.isEmpty() || a.isEmpty() || q.length > 300) return null
         if (w.length() != 3) return null
         val wrongs = (0 until 3).map { w.optString(it).trim() }
         if (wrongs.any { it.isEmpty() || it.length > 120 } || a.length > 120) return null

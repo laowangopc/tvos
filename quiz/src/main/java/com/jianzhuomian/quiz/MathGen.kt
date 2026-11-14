@@ -13,6 +13,7 @@ object MathGen {
     internal class G(val text: String, val answer: String, val wrongs: List<String>, val explain: String)
 
     internal val GENS: Map<Int, List<(Random) -> G>> = mapOf(
+        0 to listOf(::p0Count, ::p0Add, ::p0Sub, ::p0Biggest, ::p0Next, ::p0Pattern),
         1 to listOf(::g1Add, ::g1Sub, ::g1More),
         2 to listOf(::g2Add, ::g2Sub, ::g2Mul, ::g2Unit),
         3 to listOf(::g3Mul, ::g3Div, ::g3Perim, ::g3Time),
@@ -32,14 +33,15 @@ object MathGen {
             x.answer !in x.wrongs && x.wrongs.none { it.isBlank() }
 
     fun generate(grade: Int, rnd: Random = Random.Default): Question {
-        val g = grade.coerceIn(1, 12)
-        val cands = (maxOf(1, g - 1)..g).flatMap { GENS[it].orEmpty() }
+        val g = grade.coerceIn(GRADE_MIN, GRADE_MAX)
+        // 学龄前只出学龄前的题；一年级也不回头出学龄前的题
+        val cands = (if (g == 0) 0..0 else maxOf(1, g - 1)..g).flatMap { GENS[it].orEmpty() }
         repeat(30) {
             val x = cands[rnd.nextInt(cands.size)](rnd)
             if (isValid(x)) return Question("gen", QuestionBank.MATH, g, x.text, x.answer, x.wrongs, x.explain)
         }
-        val a = rnd.between(1, 9)
-        val b = rnd.between(1, 9)
+        val a = rnd.between(1, if (g == 0) 4 else 9)
+        val b = rnd.between(1, if (g == 0) 4 else 9)
         val c = a + b
         return Question("gen", QuestionBank.MATH, g, "$a + $b = ?", "$c",
             listOf("${c + 1}", "${c - 1}", "${c + 2}"), "$a + $b = $c")
@@ -55,6 +57,50 @@ private fun Random.nonZero(a: Int, b: Int): Int {
         val v = between(a, b)
         if (v != 0) return v
     }
+}
+
+// ---------------------------------------------------------------- 学龄前
+// 题目尽量不靠识字：用 ● ▲ ■ ★ 这几个所有中文字体都有的图形来数数、找规律；数字都在 10 以内。
+
+private val SHAPES = listOf("●", "▲", "■", "★")
+
+private fun p0Count(r: Random): MathGen.G {
+    val n = r.between(2, 9)
+    val s = SHAPES[r.nextInt(SHAPES.size)]
+    return MathGen.G(List(n) { s }.joinToString(" ") + "\n数一数，一共有几个？", "$n", ints(n, r, 2, 1), "一个一个点着数，一共 $n 个。")
+}
+
+private fun p0Add(r: Random): MathGen.G {
+    val a = r.between(1, 5)
+    val b = r.between(1, 5)
+    return MathGen.G("$a + $b = ?", "${a + b}", ints(a + b, r, 2, 1), "$a 再添上 $b，是 ${a + b}。")
+}
+
+private fun p0Sub(r: Random): MathGen.G {
+    val a = r.between(3, 9)
+    val b = r.between(1, a - 1)
+    val thing = listOf("个苹果", "块糖", "个气球", "块饼干")[r.nextInt(4)]
+    return MathGen.G("有 $a $thing，拿走 $b 个，还剩几个？", "${a - b}", ints(a - b, r, 2, 0, listOf(a + b)), "$a 去掉 $b，还剩 ${a - b}。")
+}
+
+private fun p0Biggest(r: Random): MathGen.G {
+    val nums = (1..10).shuffled(r).take(4)
+    val big = r.nextBoolean()
+    val ans = if (big) nums.max() else nums.min()
+    return MathGen.G("${nums.joinToString("、")}\n哪个数最${if (big) "大" else "小"}？", "$ans", nums.filter { it != ans }.map { "$it" },
+        "从小到大排一排：${nums.sorted().joinToString("、")}，最${if (big) "大" else "小"}的是 $ans。")
+}
+
+private fun p0Next(r: Random): MathGen.G {
+    val start = r.between(1, 6)
+    return MathGen.G("${start}、${start + 1}、${start + 2}、？\n接下来是几？", "${start + 3}", ints(start + 3, r, 2, 1, listOf(start + 2)),
+        "一个一个往后数：${start + 2} 后面是 ${start + 3}。")
+}
+
+private fun p0Pattern(r: Random): MathGen.G {
+    val (a, b) = SHAPES.shuffled(r)
+    val others = SHAPES.filter { it != a && it != b }
+    return MathGen.G("$a $b $a $b $a ？\n接下来是哪个？", b, listOf(a) + others, "$a 和 $b 一个隔一个排队，$a 后面是 $b。")
 }
 
 /** 生成 3 个整数干扰项：优先用 traps（典型错误），不够再用正确答案附近的数补齐。 */

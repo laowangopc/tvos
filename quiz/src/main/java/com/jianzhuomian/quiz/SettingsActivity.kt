@@ -54,7 +54,8 @@ class SettingsActivity : TvActivity() {
     private fun SettingsList.build() {
         header("出题规则")
         toggle("enabled", "定时出题", { Prefs.enabled }, sub = "只在孩子模式下生效") { Prefs.enabled = it }
-        choice("grade", "孩子的年级", (1..12).toList(), ::gradeName, { Prefs.grade }) {
+        choice("grade", "孩子的年级", (GRADE_MIN..GRADE_MAX).toList(), ::gradeName, { Prefs.grade },
+            sub = if (Prefs.grade == 0) "学龄前的题目很短，用图形和数字出题；孩子还不识字时，请家长陪着读题" else null) {
             Prefs.grade = it
             render("grade") // 科目列表随年级变化
         }

@@ -37,7 +37,7 @@ object Prefs {
     /** 1..12：一年级..高三 */
     var grade: Int
         get() = sp.getInt("grade", 3)
-        set(v) = sp.edit().putInt("grade", v.coerceIn(1, 12)).apply()
+        set(v) = sp.edit().putInt("grade", v.coerceIn(GRADE_MIN, GRADE_MAX)).apply()
 
     /** 答题解锁到什么时候（毫秒时间戳） */
     var unlockedUntil: Long
