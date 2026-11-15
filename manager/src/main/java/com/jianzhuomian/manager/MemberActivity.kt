@@ -154,7 +154,7 @@ class MemberActivity : TvActivity() {
         if (j.optBoolean("paid")) {
             order = null
             val ok = License.accept(this, j.optString("license")) || License.isMember(this)
-            Toast.makeText(this, if (ok) "付款成功，会员已生效，谢谢支持！" else "付款成功。证书稍后自动生效，如长时间未生效请联系客服",
+            Toast.makeText(this, if (ok) "付款成功，会员已生效，谢谢支持！" else "付款成功，会员稍后自动生效。如长时间未生效请联系客服",
                 Toast.LENGTH_LONG).show()
             ui.render("state")
         } else if (j.optBoolean("expired")) {
@@ -240,7 +240,7 @@ class MemberActivity : TvActivity() {
                     sub = if (left <= 30) "还剩 $left 天，现在续费时间会累加" else null) {}
             }
             is License.Check.Expired -> action("state", "会员已过期", date(c.info.expiresAt), sub = "在下面续费") {}
-            is License.Check.Invalid -> action("state", "证书无效", c.reason, sub = "请联系客服重新签发") {}
+            is License.Check.Invalid -> action("state", "会员信息有误", "", sub = "请联系客服：${Legal.contact}") {}
             License.Check.None -> action("state", "未开通", "免费版", sub = "桌面、每日一练、电视管家的基础功能永久免费") {}
         }
 
@@ -308,6 +308,6 @@ class MemberActivity : TvActivity() {
         else ""
         info(lead + "错题本——孩子答错的题自动记下，在之后的答题里反复出现，连续答对 2 次才算掌握，也可以在每日一练里专门练错题；" + online)
         info("桌面、每日一练、电视管家的基础功能永久免费，不需要会员。")
-        if (order == null) info("本机编号：${License.pretty(code)}")
+        // 本机编号只在「关于与帮助」和人工开通的流程里显示（给客服用），这里不再重复
     }
 }

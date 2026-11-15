@@ -31,7 +31,7 @@ class DeviceActivity : TvActivity() {
             }
             val now = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.CHINA).format(java.util.Date())
             val text = steps.joinToString("\n") { (if (it.ok) "✓ " else "✗ ") + it.name + "：" + it.detail } +
-                "\n\n电视时间：$now\n安卓版本：${Build.VERSION.RELEASE}（API ${Build.VERSION.SDK_INT}）" +
+                "\n\n电视时间：$now\n安卓版本：${Build.VERSION.RELEASE}" +
                 (if (!Legal.accepted()) "\n\n注意：还没有同意隐私政策，联网功能不会工作。在「关于与帮助」里同意。" else "") +
                 (if (steps.all { it.ok }) "\n\n连接正常。" else "\n\n可以把这一页拍照发给客服。")
             runOnUiThread {
@@ -101,8 +101,8 @@ class DeviceActivity : TvActivity() {
         val p = profile
 
         header("这台电视")
-        info("${info.brand} ${info.model}".trim() + "\nAndroid ${info.androidRelease} · ${info.resolution} · ${info.totalRamMb}MB")
-        action("profile", "适配档案", (p?.name ?: "未收录 · 通用指引") + " ▶") {
+        info("${info.brand} ${info.model}".trim() + " · 安卓 ${info.androidRelease}")
+        action("profile", "这台电视的设置指引", (p?.name ?: "通用") + " ▶") {
             Ui.info(this@DeviceActivity, p?.name ?: "未收录型号",
                 (p?.notes?.ifBlank { null } ?: "还没有为这个型号收录专门的适配方案，正在使用通用指引。") +
                     (p?.knownIssues?.takeIf { it.isNotEmpty() }?.joinToString("\n• ", "\n\n已知问题：\n• ") ?: ""))
@@ -149,8 +149,8 @@ class DeviceActivity : TvActivity() {
         // 白名单没有统一的系统接口，查不到是否已加入：直接给本机型的操作步骤，让家长自己确认
         action("cap_whitelist", "加入后台 / 自启动白名单", "请手动确认 ▶",
             sub = "防止答题守护被系统清理") { guide("加入后台 / 自启动白名单", "whitelist") }
-        action("owner", "设备所有者模式（可选，最强）", if (c.isDeviceOwner) "✓ 已开启 ▶" else "未开启 ▶") {
-            Ui.info(this@DeviceActivity, "设备所有者模式",
+        action("owner", "高级管理模式（可选，最强）", if (c.isDeviceOwner) "✓ 已开启 ▶" else "未开启 ▶") {
+            Ui.info(this@DeviceActivity, "高级管理模式",
                 "开启后可免确认卸载、隐藏预装应用、强制锁定默认桌面。在「电视管家」主页按说明开启。")
         }
 
@@ -163,8 +163,7 @@ class DeviceActivity : TvActivity() {
         }
 
         header("维护")
-        action("report", "导出设备信息", "供排查 ▶") { exportReport() }
-        action("update", "更新适配档案") { updateProfiles() }
+        action("report", "设备信息", "发给客服 ▶", sub = "遇到问题时，把这一页拍照发给客服") { exportReport() }
     }
 
     private fun exportReport() {
@@ -175,7 +174,7 @@ class DeviceActivity : TvActivity() {
             null
         }
         val where = if (f != null)
-            "\n\n已保存到：${f.absolutePath}\n可用 adb pull 取出，或拍下本页发给维护者。" else ""
+            "\n\n可以把这一页拍照发给客服。" else ""
         Ui.info(this, "设备信息", text + where)
     }
 

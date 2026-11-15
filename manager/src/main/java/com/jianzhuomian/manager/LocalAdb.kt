@@ -80,11 +80,11 @@ object LocalAdb {
         withAdb(ctx) { adb ->
             val (_, o) = adb.sh("dpm set-device-owner ${ctx.packageName}/.AdminReceiver")
             when {
-                o.contains("Success", true) -> Step("设备所有者模式", true)
-                o.contains("accounts", true) -> Step("设备所有者模式", false,
+                o.contains("Success", true) -> Step("高级管理模式", true)
+                o.contains("accounts", true) -> Step("高级管理模式", false,
                     "电视上还登录着账号。请先在电视「设置 → 账号」里退出所有账号，再试一次")
-                o.contains("already", true) -> Step("设备所有者模式", false, "这台电视已经有别的设备管理应用，不能再开启")
-                else -> Step("设备所有者模式", false, o.take(200))
+                o.contains("already", true) -> Step("高级管理模式", false, "这台电视已经有别的设备管理应用，不能再开启")
+                else -> Step("高级管理模式", false, o.take(200))
             }
         }
     } catch (e: Throwable) {

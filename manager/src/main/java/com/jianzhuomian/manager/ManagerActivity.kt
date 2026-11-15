@@ -215,7 +215,7 @@ class ManagerActivity : TvActivity() {
         action("market", "打开应用市场", if (ms.isEmpty()) "未安装 ▶" else ms.joinToString("、") { it.second } + " ▶",
             sub = "通过当贝市场等应用市场下载安装新应用") { openMarket(ms) }
 
-        header("设备所有者模式")
+        header("高级管理模式")
         if (owner) {
             info("已开启：卸载应用免确认，可以隐藏系统预装应用，可以锁定默认桌面。")
             val home = Owner.lockedHome(act)
@@ -223,8 +223,8 @@ class ManagerActivity : TvActivity() {
                 sub = "防止被改回电视原来的桌面") { chooseLockHome() }
             toggle("protect", "防止在系统设置里卸载本套应用", { Owner.protectOn(act) },
                 sub = "桌面、每日一练、电视管家；在管家里卸载不受影响") { Owner.setProtect(act, it) }
-            action("release", "解除设备所有者模式", "▶", sub = "会先恢复所有隐藏的应用和桌面锁定") {
-                Ui.confirm(act, "解除设备所有者模式？", "隐藏的应用会全部恢复，默认桌面锁定和防卸载保护也会取消。") {
+            action("release", "解除高级管理模式", "▶", sub = "会先恢复所有隐藏的应用和桌面锁定") {
+                Ui.confirm(act, "解除高级管理模式？", "隐藏的应用会全部恢复，默认桌面锁定和防卸载保护也会取消。") {
                     Owner.release(act); reload(); render()
                 }
             }
@@ -259,8 +259,7 @@ class ManagerActivity : TvActivity() {
 
     private fun SettingsList.appRow(p: Pkg) {
         val tags = mutableListOf<String>()
-        if (p.version.isNotEmpty()) tags += "v${p.version.take(16)}"
-        if (p.installedAt > 0 && !p.system) tags += SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(p.installedAt)) + " 安装"
+        // 不显示版本号、安装日期：对家长没有用
         if (p.pkg in Peers.ALL) tags += "本套应用"
         if (p.launchable) tags += if (p.pkg in Family.kidApps()) "孩子可用" else "仅家长"
         action("pkg:${p.pkg}", p.label, if (p.hidden) "已隐藏" else "▶", p.icon, tags.joinToString(" · ")) { appMenu(p) }
@@ -305,7 +304,7 @@ class ManagerActivity : TvActivity() {
         if (!homeSafe(p.pkg, "卸载")) return
         val owner = Owner.isOwner(this)
         if (p.pkg == packageName && owner) {
-            Ui.info(this, "需要先解除", "电视管家当前是设备所有者，系统不允许直接卸载。请先在本页「解除设备所有者模式」。")
+            Ui.info(this, "需要先解除", "电视管家开启了高级管理模式，系统不允许直接卸载。请先在本页「解除高级管理模式」。")
             return
         }
         val extra = when (p.pkg) {
@@ -364,8 +363,7 @@ class ManagerActivity : TvActivity() {
         when (ms.size) {
             0 -> Ui.info(
                 this, "还没有应用市场",
-                "推荐安装「当贝市场」：\n\n1. 在电脑上打开当贝官网（dangbei.com）下载当贝市场 APK\n" +
-                    "2. 用 U 盘拷到电视上安装，或者用 adb：adb install 当贝市场.apk\n\n" +
+                "推荐安装「当贝市场」：在当贝官网（dangbei.com）下载安装包，用 U 盘拷到电视上安装。\n\n" +
                     "装好后回到这里，就可以一键打开应用市场。新装的应用默认「仅家长」可用。"
             )
             1 -> Apps.launch(this, ms[0].first)
@@ -375,7 +373,7 @@ class ManagerActivity : TvActivity() {
 
     private fun ownerHelp() {
         // 不需要电脑：电视管家连接电视自己的调试服务来开启
-        OneClick.run(this, "开启设备所有者模式",
+        OneClick.run(this, "开启高级管理模式",
             "开启后：卸载应用免确认、可以隐藏原厂桌面和广告等预装应用、可以锁定默认桌面、可以防止孩子在系统设置里卸载本套应用。" +
                 "随时可以在这里解除，解除时会自动恢复所有改动。\n\n" +
                 "注意：系统要求电视上没有登录任何账号，否则会失败（会提示你先退出账号）。",
@@ -385,11 +383,9 @@ class ManagerActivity : TvActivity() {
     private fun systemHelp(p: Pkg) {
         Ui.info(
             this, "移除预装应用「${p.label}」",
-            "预装应用不能直接卸载，有三种办法：\n\n" +
+            "预装应用不能直接卸载，有两种办法：\n\n" +
                 "1. 「应用信息」里如果有「停用」按钮，可以直接停用\n" +
-                "2. 开启设备所有者模式后，在这里「隐藏」（可随时恢复）\n" +
-                "3. 电脑 adb（对当前用户卸载，可恢复）：\n   adb shell pm uninstall -k --user 0 ${p.pkg}\n" +
-                "   恢复：adb shell cmd package install-existing ${p.pkg}\n\n" +
+                "2. 开启「高级管理模式」后，在这里「隐藏」（可随时恢复）\n\n" +
                 "请不要移除系统设置、输入法、电视信号源等核心组件。"
         )
     }
