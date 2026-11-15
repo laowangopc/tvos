@@ -126,4 +126,19 @@ class ScreenshotTest {
         ).setup().get()
         snap(a, "6-settings")
     }
+
+    @Test
+    fun settingsWeights() {
+        Prefs.setWeight("语文", 4)
+        Prefs.setWeight("英语", 1)
+        val a = Robolectric.buildActivity(
+            SettingsActivity::class.java,
+            Intent(RuntimeEnvironment.getApplication(), SettingsActivity::class.java)
+                .putExtra(SettingsActivity.EXTRA_VERIFIED, true)
+        ).setup().get()
+        shadowOf(Looper.getMainLooper()).idle()
+        a.window.decorView.findViewWithTag<android.view.View>("math_mix")?.requestFocus()
+        shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(1))
+        snap(a, "9-settings-weights")
+    }
 }

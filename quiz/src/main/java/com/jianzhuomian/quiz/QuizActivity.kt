@@ -359,7 +359,7 @@ class QuizActivity : TvActivity() {
             left[rnd.nextInt(left.size)].q
         } else Study.pickReview(License.has(this, Study.FEATURE), recent, rnd)
         isReview = review != null
-        val qq = review ?: QuestionBank.get(this).next(Prefs.grade, Prefs.disabledSubjects, recent.toHashSet(), rnd)
+        val qq = review ?: QuestionBank.get(this).next(Prefs.grade, Prefs::weight, Prefs.mathCalcPct, recent.toHashSet(), rnd)
         if (qq.id != "gen") Prefs.pushRecent(qq.id)
         q = qq
         options = (qq.wrongs.take(3) + qq.answer).shuffled(rnd)

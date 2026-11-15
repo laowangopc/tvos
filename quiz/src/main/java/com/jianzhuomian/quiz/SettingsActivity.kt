@@ -70,23 +70,32 @@ class SettingsActivity : TvActivity() {
         toggle("boot", "开机后先答题", { Prefs.lockOnBoot }) { Prefs.lockOnBoot = it }
 
         val bank = QuestionBank.peek()
-        header("出题科目（${gradeName(Prefs.grade)}）")
+        header("出题科目和占比（${gradeName(Prefs.grade)}）")
         if (bank == null) {
             // 题库还在后台读：先显示别的设置，读好后刷新
             info("正在读取题库…")
             QuestionBank.preload(this@SettingsActivity) { runOnUiThread { if (!isFinishing) render() } }
         }
         val subjects = bank?.subjectsFor(Prefs.grade).orEmpty()
+        val total = subjects.sumOf { Prefs.weight(it) }.coerceAtLeast(1)
+        val names = mapOf(0 to "不出", 1 to "少", 2 to "正常", 4 to "多")
         for (s in subjects) {
-            toggle("sub:$s", s, { s !in Prefs.disabledSubjects }) { on ->
-                val d = Prefs.disabledSubjects.toMutableSet()
-                if (on) d.remove(s) else d.add(s)
-                if (subjects.all { it in d }) {
+            choice("w:$s", s, Prefs.WEIGHTS, { w ->
+                if (w == 0) "不出" else "${names[w]} · 约 ${Math.round(w * 100f / (total - Prefs.weight(s) + w))}%"
+            }, { Prefs.weight(s) }) { w ->
+                if (w == 0 && subjects.all { it == s || Prefs.weight(it) == 0 }) {
                     Toast.makeText(this@SettingsActivity, "至少保留一门科目", Toast.LENGTH_SHORT).show()
                 } else {
-                    Prefs.disabledSubjects = d
+                    Prefs.setWeight(s, w)
+                    render("w:$s") // 其他科目的百分比跟着变
                 }
             }
+        }
+        if (QuestionBank.MATH in subjects && Prefs.weight(QuestionBank.MATH) > 0) {
+            choice("math_mix", "数学题型", listOf(85, 65, 35), {
+                when (it) { 85 -> "计算为主"; 65 -> "均衡"; else -> "多出应用题" }
+            }, { listOf(85, 65, 35).minByOrNull { v -> kotlin.math.abs(v - Prefs.mathCalcPct) }!! },
+                sub = "计算题按年级自动出，应用题、概念题来自题库") { Prefs.mathCalcPct = it }
         }
 
         header("快捷操作")
