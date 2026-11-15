@@ -17,7 +17,7 @@ class QuestionBank(val all: List<Question>) {
 
     companion object {
         val SUBJECT_ORDER = listOf(
-            "语文", "数学", "英语", "常识", "科学", "物理", "化学", "生物", "历史", "地理", "道德与法治", "思想政治"
+            "语文", "拼音", "数学", "英语", "常识", "科学", "物理", "化学", "生物", "历史", "地理", "道德与法治", "思想政治"
         )
         const val MATH = "数学"
 

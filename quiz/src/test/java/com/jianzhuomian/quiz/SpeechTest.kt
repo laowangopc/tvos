@@ -32,4 +32,15 @@ class SpeechTest {
     fun scriptReadsOptionsWithLetters() {
         assertEquals("1 加 2 等于几。 A，3； B，4。", Speech.script("1 + 2 = ?", listOf("3", "4")))
     }
+
+    @Test
+    fun pinyinOptionsAreNotRead() {
+        assertEquals("妈妈的“妈”，拼音是哪个？看屏幕，选一选。",
+            Speech.script("妈妈的“妈”，拼音是哪个？", listOf("mā", "mǎ", "bā", "mō")))
+        assertEquals("小马的“马”是第几声？ A，第三声； B，第一声。",
+            Speech.script("小马的“马”（mǎ）是第几声？", listOf("第三声", "第一声")))
+        assertEquals("下面哪个是声母？看屏幕，选一选。", Speech.script("下面哪个是声母？", listOf("b", "a", "o", "e")))
+        // 英语单词照常读
+        assertTrue(Speech.script("“熊猫”用英语怎么说？", listOf("panda", "tiger")).contains("panda"))
+    }
 }

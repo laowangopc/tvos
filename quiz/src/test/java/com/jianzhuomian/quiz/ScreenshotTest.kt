@@ -141,4 +141,18 @@ class ScreenshotTest {
         shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(1))
         snap(a, "9-settings-weights")
     }
+
+    @Test
+    fun settingsPreschool() {
+        Prefs.grade = 0
+        val a = Robolectric.buildActivity(
+            SettingsActivity::class.java,
+            Intent(RuntimeEnvironment.getApplication(), SettingsActivity::class.java)
+                .putExtra(SettingsActivity.EXTRA_VERIFIED, true)
+        ).setup().get()
+        shadowOf(Looper.getMainLooper()).idle()
+        a.window.decorView.findViewWithTag<android.view.View>("w:拼音")?.requestFocus()
+        shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(1))
+        snap(a, "9-settings-preschool")
+    }
 }

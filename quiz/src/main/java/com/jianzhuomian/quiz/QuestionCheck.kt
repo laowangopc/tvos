@@ -8,7 +8,7 @@ import org.json.JSONObject
  * 不合格的题直接跳过，不会让应用出错。
  */
 object QuestionCheck {
-    val SUBJECTS = setOf("语文", "数学", "英语", "常识", "科学", "物理", "化学", "生物", "历史", "地理", "道德与法治", "思想政治")
+    val SUBJECTS = setOf("语文", "拼音", "数学", "英语", "常识", "科学", "物理", "化学", "生物", "历史", "地理", "道德与法治", "思想政治")
 
     class Parsed(val questions: List<Question>, val skipped: Int)
 

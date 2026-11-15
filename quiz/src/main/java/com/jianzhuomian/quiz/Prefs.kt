@@ -59,11 +59,13 @@ object Prefs {
     /** 档位：不出 / 少 / 正常 / 多 */
     val WEIGHTS = listOf(0, 1, 2, 4)
     const val NORMAL = 2
+    /** 默认就多出的科目：学龄前的拼音（幼小衔接最要紧的） */
+    private val DEFAULT_WEIGHT = mapOf("拼音" to 4)
 
     /** 每门科目的出题占比档位。没设置过的科目是「正常」；以前关掉的科目算「不出」 */
     fun weight(subject: String): Int {
         val m = weights()
-        return m[subject] ?: if (subject in disabledSubjects) 0 else NORMAL
+        return m[subject] ?: if (subject in disabledSubjects) 0 else DEFAULT_WEIGHT[subject] ?: NORMAL
     }
 
     fun setWeight(subject: String, w: Int) {

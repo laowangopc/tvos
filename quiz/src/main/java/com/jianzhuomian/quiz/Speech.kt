@@ -66,8 +66,19 @@ object Speech {
 
     private val SHAPES = mapOf('●' to "圆点", '▲' to "三角形", '■' to "方块", '★' to "星星")
 
-    /** 题目和选项一起读：「题目。A，选项一；B，选项二……」 */
-    fun script(q: String, options: List<String>): String {
+    /** 带声调的拼音、ü、声调符号，或者一两个字母（声母、韵母）：中文语音引擎读不准 */
+    private val PINYIN = Regex("""[āáǎàōóǒòēéěèīíǐìūúǔùǖǘǚǜüˉˊˇˋ]|^[a-z]{1,2}$""")
+
+    /**
+     * 题目和选项一起读：「题目。A，选项一；B，选项二……」
+     * 选项是拼音或字母时（拼音题），只读题目，让孩子看屏幕选：语音引擎会把 b 读成英文字母，反而教错。
+     */
+    fun script(question: String, options: List<String>): String {
+        // 题目里括号注的拼音不读：「“马”（mǎ）」只读「“马”」
+        val q = question.replace(Regex("""[（(][a-zāáǎàōóǒòēéěèīíǐìūúǔùǖǘǚǜü ]+[）)]"""), "")
+        if (options.any { PINYIN.containsMatchIn(it.trim()) }) {
+            return say(q).trimEnd('？', '?', '。') + "？看屏幕，选一选。"
+        }
         val sb = StringBuilder(say(q))
         if (!sb.endsWith("。") && !sb.endsWith("？")) sb.append("。")
         options.forEachIndexed { i, o -> sb.append(" ").append("ABCD"[i]).append("，").append(say(o)).append("；") }
