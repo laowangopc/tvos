@@ -31,11 +31,8 @@ open class TvDialog(protected val act: Activity) : Dialog(act, android.R.style.T
         val root = FrameLayout(act)
         // 背后：当前界面的模糊快照 + 压暗（出现时一起淡入，不会"啪"地一下盖上去）
         val back = FrameLayout(act)
-        Blur.snapshot(act.window.decorView, 8, 6)?.let {
-            back.addView(View(act).apply { background = BitmapDrawable(act.resources, it).apply { isFilterBitmap = true } },
-                FrameLayout.LayoutParams(MATCH, MATCH))
-        }
-        back.addView(View(act).apply { setBackgroundColor(Art.withAlpha(Color.BLACK, if (P.light) 0x40 else 0x8C)) },
+        // 只压暗，不再模糊背后的画面（模糊的大屏画面看起来像起雾）
+        back.addView(View(act).apply { setBackgroundColor(Art.withAlpha(Color.BLACK, if (P.light) 0x66 else 0xB8)) },
             FrameLayout.LayoutParams(MATCH, MATCH))
         dim = back
         root.addView(back, FrameLayout.LayoutParams(MATCH, MATCH))

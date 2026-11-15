@@ -61,13 +61,10 @@ class HomeActivity : TvActivity() {
     private lateinit var backdrop: FrameLayout
     private lateinit var shelf: FrameLayout
     private lateinit var shelfShadow: ShadowView
-    private lateinit var spot: SpotlightView
     private var frostAnim: android.animation.ValueAnimator? = null
     private lateinit var wallView: ImageView
     private lateinit var flowView: FlowView
     private lateinit var scrim: View
-    private val ambient = arrayOfNulls<ImageView>(2)
-    private var front = 0
     private lateinit var topBar: LinearLayout
     private lateinit var hero: LinearLayout
     private lateinit var heroGreet: TextView
@@ -126,6 +123,7 @@ class HomeActivity : TvActivity() {
         super.onCreate(savedInstanceState)
         Layout.init(this)
         setContentView(buildShell())
+        window.decorView.viewTreeObserver.addOnGlobalFocusChangeListener { _, now -> onFocusMoved(now) }
         registerReceiver(pkgReceiver, IntentFilter().apply {
             addAction(Intent.ACTION_PACKAGE_ADDED)
             addAction(Intent.ACTION_PACKAGE_REMOVED)
@@ -228,10 +226,7 @@ class HomeActivity : TvActivity() {
             if (list != null) for (e in list) {
                 try {
                     val color = Art.dominant(e.pkg, e.banner ?: e.icon, P.accent)
-                    for (grid in listOf(false, true)) {
-                        val w = tileWidth(grid)
-                        Art.banner(e.pkg, e.banner, e.icon, color, w, w * 9 / 16, dpf(14f))
-                    }
+                    for (grid in listOf(false, true)) tileArt(e, color, tileWidth(grid))
                 } catch (_: Throwable) {
                 }
             }
@@ -253,6 +248,13 @@ class HomeActivity : TvActivity() {
         Motion.enter(topBar, 0, -12f)
         Motion.enter(hero, 80, 0f, -24f)
         rows.forEachIndexed { i, r -> Motion.enter(r, 160L + i * 70L, 36f) }
+    }
+
+    /** 卡片图：按焦点放大后的像素生成（再加一点余量），显示时只缩小不放大，任何时候都是清晰的 */
+    private fun tileArt(e: AppEntry, color: Int, w: Int): Bitmap {
+        val k = 1.15f
+        val bw = (w * k).toInt()
+        return Art.banner(e.pkg, e.banner, e.icon, color, bw, bw * 9 / 16, dpf(14f) * k)
     }
 
     /** 卡片宽度：分组横排固定宽度，网格按屏幕宽度五等分（和 addRow 一致） */
@@ -277,10 +279,6 @@ class HomeActivity : TvActivity() {
         // 流光：缓慢流动的同色系渐变，颜色随焦点应用平滑过渡
         flowView = FlowView(this)
         backdrop.addView(flowView, FrameLayout.LayoutParams(MATCH, MATCH))
-        for (i in 0..1) {
-            ambient[i] = ImageView(this).apply { scaleType = ImageView.ScaleType.FIT_XY; alpha = 0f }
-            backdrop.addView(ambient[i], FrameLayout.LayoutParams(MATCH, MATCH))
-        }
         backdrop.addView(View(this).apply {
             background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
                 intArrayOf(Art.withAlpha(P.bg2, 0x78), Art.withAlpha(P.bg2, 0x18), 0))
@@ -293,15 +291,20 @@ class HomeActivity : TvActivity() {
         flowView.onFrame = { if (flowView.visibility == View.VISIBLE) frost?.captureThrottled() }
 
         // 毛玻璃托盘：承载应用行，背后的大图和氛围色透过来变成柔和的光斑
-        shelf = FrameLayout(this).apply { clipChildren = true }
+        // 托盘按自己的圆角裁剪：里面的任何内容（背景、焦点效果）都不会画到圆角外面
+        shelf = FrameLayout(this).apply {
+            clipChildren = true
+            outlineProvider = object : ViewOutlineProvider() {
+                override fun getOutline(v: View, o: Outline) = o.setRoundRect(0, 0, v.width, v.height, dpf(30f))
+            }
+            clipToOutline = true
+        }
         shelfShadow = ShadowView(this, 30f, 30f, 0f, Art.withAlpha(0xFF000000.toInt(), if (P.light) 0x30 else 0x90))
         root.addView(shelfShadow, FrameLayout.LayoutParams(MATCH, MATCH))
         val glassView = View(this)
         glassView.background = glassView.frostBg(30, P.glass(if (P.light) 0x70 else 0x48))
         shelf.addView(glassView, FrameLayout.LayoutParams(MATCH, MATCH))
         // 聚光：焦点卡片背后的一团光，像玻璃被它照亮
-        spot = SpotlightView(this)
-        shelf.addView(spot, FrameLayout.LayoutParams(MATCH, MATCH))
         rowsScroll = AnchorScroll(this).apply {
             isVerticalScrollBarEnabled = false
             clipChildren = false
@@ -320,7 +323,11 @@ class HomeActivity : TvActivity() {
         root.addView(hero, FrameLayout.LayoutParams((sw * 0.55f).toInt(), WRAP).apply {
             leftMargin = dp(64); topMargin = dp(80)
         })
-        topBar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        topBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutTransition = android.animation.LayoutTransition().apply { setDuration(300) }
+        }
         root.addView(topBar, FrameLayout.LayoutParams(MATCH, WRAP).apply {
             leftMargin = dp(56); rightMargin = dp(56); topMargin = dp(26)
         })
@@ -332,13 +339,46 @@ class HomeActivity : TvActivity() {
     }
 
     /** 托盘的位置随时钟样式变化 */
+    /**
+     * 主页的两种状态：
+     *   展示态（焦点在顶栏或第一行）：上半屏是时钟和当前应用的大标题，应用托盘在下半屏；
+     *   浏览态（焦点到第二行及以后）：大标题淡出，托盘平滑上移到顶栏下面，一屏能看到更多行应用。
+     * 顶栏始终固定；时钟在浏览态缩到顶栏里显示。
+     * 托盘实际铺到顶栏下方（[SHELF_TOP]），展示态只是往下平移，动画只改平移、不重新排版，大屏上也流畅。
+     */
+    private val SHELF_TOP = 112
+    private var browsing = false
+
+    private fun heroShelfOffset() = dp(if (Layout.clockStyle == "big") 304 else 250) - dp(SHELF_TOP)
+
+    private fun setBrowsing(b: Boolean, animate: Boolean = true) {
+        if (b == browsing && animate) return
+        browsing = b
+        val ty = if (b) 0f else heroShelfOffset().toFloat()
+        val ms = if (animate) 420L else 0L
+        shelf.animate().translationY(ty).setDuration(ms).setInterpolator(Motion.ease).start()
+        hero.animate().alpha(if (b) 0f else 1f).translationY(if (b) -dpf(28f) else 0f)
+            .setDuration(if (b) ms * 3 / 4 else ms).setInterpolator(Motion.ease).start()
+        // 大号时钟在浏览态缩到顶栏里
+        // 顶栏用 LayoutTransition：时间出现/消失时，其他胶囊平滑让位
+        if (Layout.clockStyle == "big") timePill?.visibility = if (b) View.VISIBLE else View.GONE
+    }
+
+    /** 焦点落在哪里决定是哪种状态：顶栏和第一行是展示态，往下是浏览态 */
+    private fun onFocusMoved(v: View?) {
+        if (v == null) return
+        val inTop = generateSequence(v.parent) { it.parent }.any { it === topBar }
+        val row = rows.indexOfFirst { r -> generateSequence(v.parent) { it.parent }.any { it === r } }
+        if (inTop) setBrowsing(false) else if (row >= 0) setBrowsing(row >= 1)
+    }
+
     private fun placeShelf() {
-        val top = dp(if (Layout.clockStyle == "big") 304 else 250)
         shelf.layoutParams = (shelf.layoutParams as FrameLayout.LayoutParams).apply {
-            topMargin = top; leftMargin = dp(30); rightMargin = dp(30); bottomMargin = -dp(60)
+            topMargin = dp(SHELF_TOP); leftMargin = dp(30); rightMargin = dp(30); bottomMargin = -dp(30)
         }
+        if (!browsing) shelf.translationY = heroShelfOffset().toFloat()
         shelfShadow.layoutParams = (shelfShadow.layoutParams as FrameLayout.LayoutParams).apply {
-            topMargin = top - dp(30); leftMargin = 0; rightMargin = 0; bottomMargin = -dp(60)
+            topMargin = dp(SHELF_TOP) - dp(30); leftMargin = 0; rightMargin = 0; bottomMargin = -dp(30)
         }
     }
 
@@ -481,9 +521,11 @@ class HomeActivity : TvActivity() {
             val w = Weather.cached()
             topBar.addView(pill(weatherIcon(w?.code), if (w == null) Layout.city else "${w.temp}°  ${w.text}"), gap())
         }
-        if (Layout.clockStyle != "big") {
+        if (Layout.clockStyle != "none") {
             timePill = text("", 22f).apply { typeface = Typeface.create("sans-serif-light", Typeface.NORMAL); tabularDigits() }
-            if (Layout.clockStyle == "small") topBar.addView(timePill, gap().apply { leftMargin = dp(18) })
+            // 大号时钟：平时显示在上半屏，浏览态（大时钟淡出）时才在顶栏出现
+            if (Layout.clockStyle == "big") timePill!!.visibility = if (browsing) View.VISIBLE else View.GONE
+            topBar.addView(timePill, gap().apply { leftMargin = dp(18) })
         }
         if (parent) topBar.addView(pill(com.jianzhuomian.core.R.drawable.tv_ic_gear, "设置", "chip:settings") { openSettings() }, gap())
     }
@@ -507,7 +549,8 @@ class HomeActivity : TvActivity() {
         heroClockMin = null
         if (Layout.clockStyle == "big") {
             fun clockText(s: String) = text(s, 76f).apply {
-                typeface = Typeface.create("sans-serif-thin", Typeface.NORMAL)
+                // 不用最细的字重：电视把 1080p 画面放大到 4K 后，太细的笔画会断断续续、看着发虚
+                typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
                 includeFontPadding = false
                 letterSpacing = -0.02f
                 tabularDigits()
@@ -559,24 +602,9 @@ class HomeActivity : TvActivity() {
             v.animate().alpha(1f).translationY(0f).setDuration(260).setInterpolator(Motion.ease).start()
         }
 
-        // 大图与氛围色交叉淡化
-        val color = Art.dominant(e.pkg, e.banner ?: e.icon, P.accent)
-        val src: Bitmap = Art.banner(e.pkg, e.banner, e.icon, color, 640, 360)
-        val back = 1 - front
-        // 不再把应用横幅放大铺在右上角：真实应用的横幅带文字和标志，放大淡化后像一块脏印子，和壁纸打架。
-        // 只保留从横幅里取出的颜色，做成整屏柔和的氛围光
-        ambient[back]!!.setImageBitmap(Art.ambient(src))
-        // 背景是照片（必应、自定义）时不叠大图和氛围色：两张图叠在一起会打架。
-        // 只有图标、没有电视横幅的应用也不显示大图：图标放大成整块会很粗糙
-        val photo = Wallpaper.isImage(Layout.wallpaper)
-        val flowing = Layout.wallpaper == "flow"
-        if (flowing) flowView.setPalette(Flow.palette(P, color))
-        // 流光模式下氛围图只做点缀，主要的颜色变化交给流光
-        val ambA = if (photo) 0f else if (flowing) (if (P.light) 0.14f else 0.22f) else (if (P.light) 0.32f else 0.45f)
-        ambient[back]!!.animate().alpha(ambA).setDuration(520).start()
-        ambient[front]!!.animate().alpha(0f).setDuration(520).start()
-        front = back
-        refreshFrost(560)
+        // 背景保持静止：不再放大应用横幅、不再叠整屏氛围色（大屏上会发雾、和壁纸打架）。
+        // 只有家长主动选了「流光」壁纸时，流光颜色跟着焦点应用缓慢变化
+        if (Layout.wallpaper == "flow") flowView.setPalette(Flow.palette(P, Art.dominant(e.pkg, e.banner ?: e.icon, P.accent)))
     }
 
     private fun showEmptyHero(parent: Boolean) {
@@ -647,19 +675,6 @@ class HomeActivity : TvActivity() {
             setOnLongClickListener { appMenu(e); true }
         }
         val holder = FrameLayout(this).apply { clipChildren = false; clipToPadding = false }
-        // 焦点光晕：应用主色的柔光，落在卡片下方
-        // 光晕视图的半径取宽高较小值的一半，保证渐变在边缘完全透明，不会出现硬边
-        val gw = (w * 1.35f).toInt()
-        val gh = (w * 0.95f).toInt()
-        val glow = View(this).apply {
-            background = GradientDrawable().apply {
-                gradientType = GradientDrawable.RADIAL_GRADIENT
-                gradientRadius = minOf(gw, gh) / 2f
-                colors = intArrayOf(Art.withAlpha(color, 0xA0), Art.withAlpha(color, 0x40), Art.withAlpha(color, 0))
-            }
-            alpha = 0f
-        }
-        holder.addView(glow, FrameLayout.LayoutParams(gw, gh, Gravity.CENTER).apply { topMargin = dp(16) })
         // 投影：卡片"浮"在托盘上；获得焦点时抬起，阴影变大、下移
         val sb = dp(16)
         val shadow = ShadowView(this, 14f, 16f, 6f).apply { alpha = 0.55f }
@@ -673,24 +688,15 @@ class HomeActivity : TvActivity() {
             clipToOutline = true
         }
         card.addView(ImageView(this).apply {
-            setImageBitmap(Art.banner(e.pkg, e.banner, e.icon, color, w, h, dpf(14f)))
+            // 图按放大后的尺寸生成：卡片获得焦点会放大 10%，图如果只按原尺寸生成，放大后就发虚
+            setImageBitmap(tileArt(e, color, w))
             scaleType = ImageView.ScaleType.CENTER_CROP
         }, FrameLayout.LayoutParams(MATCH, MATCH))
-        val sheen = SheenView(this)
-        card.addView(sheen, FrameLayout.LayoutParams(MATCH, MATCH))
+
         val border = RimView(this, 14f).apply { alpha = 0f }
         card.addView(border, FrameLayout.LayoutParams(MATCH, MATCH))
-        if (parent) {
-            val badge = when {
-                Layout.isNew(e.pkg) && e.pkg !in kid -> "新"
-                e.pkg !in kid -> "仅家长"
-                else -> null
-            }
-            if (badge != null) card.addView(text(badge, 11f, if (badge == "新") P.onAccent else 0xFFFFFFFF.toInt()).apply {
-                background = round(if (badge == "新") P.accent else Art.withAlpha(0xFF000000.toInt(), 0x88), 8)
-                setPadding(dp(8), dp(2), dp(8), dp(2))
-            }, FrameLayout.LayoutParams(WRAP, WRAP, Gravity.TOP or Gravity.END).apply { setMargins(0, dp(7), dp(7), 0) })
-        }
+        // 卡片上不再贴「仅家长」「新」等标签：家长模式下每张都是家长可用的，信息重复；
+        // 应用的状态在上方大标题旁边的标签里看
         holder.addView(card, FrameLayout.LayoutParams(w, h))
         outer.addView(holder, lp(w, h))
         val label = text(Layout.label(e), 15f, P.dim).apply {
@@ -705,47 +711,24 @@ class HomeActivity : TvActivity() {
             Motion.focus(holder, has, 1.1f)
             shadow.animate().alpha(if (has) 1f else 0.55f).translationY(if (has) dpf(12f) else 0f)
                 .scaleX(if (has) 1.05f else 1f).scaleY(if (has) 1.05f else 1f).setDuration(280).start()
-            Breath.detach(glow)
-            glow.animate().alpha(if (has) 1f else 0f).setDuration(if (has) 320 else 160).withEndAction {
-                // 停稳后光晕跟着呼吸一明一暗
-                if (has && outer.isFocused) Breath.attach(glow) { b -> glow.alpha = 0.68f + 0.32f * b }
-            }.start()
+
             border.animate().alpha(if (has) 1f else 0f).setDuration(160).start()
             label.setTextColor(if (has) P.text else P.dim)
             // 卡片放大后会压到名字：名字整像素下移让开（不做缩放，文字保持清晰）
             label.animate().translationY(if (has) dp(6).toFloat() else 0f).setDuration(200).setInterpolator(Motion.ease).start()
             if (has) {
-                sheen.play()
                 onTileFocused(e, row)
-                lightUp(outer, holder, color)
+
             }
         }
         return outer
     }
 
-    /** 把聚光移到焦点卡片背后（行会滚动到锚点，所以按滚动后的位置估算，稍后再校正一次） */
-    private fun lightUp(tile: View, card: View, color: Int) {
-        fun place(afterScroll: Boolean) {
-            val tl = IntArray(2)
-            val sl = IntArray(2)
-            card.getLocationInWindow(tl)
-            spot.getLocationInWindow(sl)
-            var y = tl[1] - sl[1] + card.height / 2f
-            if (afterScroll) {
-                val row = rows.firstOrNull { r -> generateSequence(tile.parent) { it.parent }.any { it === r } }
-                if (row != null) y += rowsScroll.scrollY - (row.top - rowsBox.paddingTop)
-            }
-            val x = tl[0] - sl[0] + card.width / 2f
-            spot.moveTo(x, y + dpf(6f), card.width * 1.3f, color)
-        }
-        place(true)
-        handler.postDelayed({ if (tile.isFocused) place(false) }, 360)
-    }
-
     private fun onTileFocused(e: AppEntry, row: View) {
         // 焦点行固定在锚点位置，其他行变暗
         rowsScroll.smoothScrollTo(0, row.top - rowsBox.paddingTop)
-        for (r in rows) r.animate().alpha(if (r === row) 1f else 0.45f).setDuration(220).start()
+        // 其他行只稍微压暗：压得太暗（之前 45%）文字看起来是糊的
+        for (r in rows) r.animate().alpha(if (r === row) 1f else 0.72f).setDuration(220).start()
         // 快速连按方向键时不必每一格都换大图
         pendingHero = e
         handler.removeCallbacks(heroRunnable)

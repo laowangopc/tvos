@@ -102,8 +102,24 @@ class SettingsList(
         newCard()
     }
 
+    /**
+     * 一段说明文字。同一张卡片里连续的几段说明合成一段（段落之间留半行空），
+     * 不再一条一条分开，看起来像一个列表。
+     */
     fun info(t: String) {
-        currentCard().addView(act.text(t, 15f, P.dim).apply {
+        val c = currentCard()
+        val last = if (c.childCount > 0) c.getChildAt(c.childCount - 1) else null
+        if (last is TextView && (last.tag as? String)?.startsWith("info:") == true) {
+            val sb = android.text.SpannableStringBuilder(last.text)
+            sb.append("\n")
+            val gap = sb.length
+            sb.append("\n")
+            sb.setSpan(android.text.style.RelativeSizeSpan(0.45f), gap, gap + 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            sb.append(t)
+            last.text = sb
+            return
+        }
+        c.addView(act.text(t, 15f, P.dim).apply {
             tag = "info:${t.hashCode()}"
             isFocusable = true // 让遥控器能滚动到这里
             // 说明文字不是可操作的行：选中时不加底色（否则一段说明看起来被切成了几块），只把字提亮
@@ -224,11 +240,16 @@ class SettingsList(
         }
     }
 
+    /**
+     * 一行可以点的项。value 以「▶」结尾表示点了会打开新页面或弹窗：显示右箭头（「▶」本身不显示）。
+     * 其他的（直接执行的操作、只是展示状态的行）不显示箭头，免得让人以为还能点进去。
+     */
     fun action(key: String, label: String, value: String = "", icon: Drawable? = null, sub: String? = null, onClick: () -> Unit) {
         val r = row(key, label, icon, sub)
+        val opens = value.endsWith("▶")
         val clean = value.removeSuffix("▶").trim()
-        if (clean.isNotEmpty()) r.right.addView(valueText(clean, if (value.endsWith("▶")) P.accent else P.dim))
-        r.right.addView(chevron())
+        if (clean.isNotEmpty()) r.right.addView(valueText(clean, if (opens) P.accent else P.dim))
+        if (opens) r.right.addView(chevron())
         r.root.setOnClickListener { onClick() }
     }
 }

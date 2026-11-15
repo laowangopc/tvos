@@ -46,6 +46,6 @@ class AboutActivity : TvActivity() {
         }
 
         header("关于")
-        info("简桌面 ${BuildConfig.VERSION_NAME}（${BuildConfig.VERSION_CODE}）\n运营者：${Legal.operator}")
+        info("简桌面 ${BuildConfig.VERSION_NAME}\n运营者：${Legal.operator}")
     }
 }

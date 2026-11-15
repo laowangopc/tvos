@@ -175,8 +175,7 @@ class LauncherSettingsActivity : TvActivity() {
         Ui.info(
             this, "设为默认桌面",
             "方法一：按遥控器主页键，选「${getString(R.string.app_name)}」并选「始终」。\n\n" +
-                "方法二（电脑 adb）：\nadb shell cmd package set-home-activity $packageName/.HomeActivity\n\n" +
-                "方法三：在电视管家里开启「设备所有者模式」后，可以一键锁定默认桌面。"
+                "方法二：在「电视管家 → 设备检测」里点「一键开启」，自动设为默认桌面。"
         )
     }
 
@@ -205,8 +204,7 @@ class LauncherSettingsActivity : TvActivity() {
             toast("已使用 ${f.name}"); ui.render("pick")
         } else Ui.info(
             this, "没有找到图片",
-            "这台电视没有图片选择器。请把图片命名为 wallpaper.jpg，放到电视的「Download（下载）」目录，再点一次这里。\n\n" +
-                "用 adb 也可以：adb push 图片.jpg /sdcard/Download/wallpaper.jpg"
+            "请把图片命名为 wallpaper.jpg，用 U 盘或电视的文件管理放到「下载（Download）」文件夹，再点一次这里。"
         )
     }
 

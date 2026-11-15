@@ -154,7 +154,7 @@ class MemberActivity : TvActivity() {
         if (j.optBoolean("paid")) {
             order = null
             val ok = License.accept(this, j.optString("license")) || License.isMember(this)
-            Toast.makeText(this, if (ok) "付款成功，会员已生效，谢谢支持！" else "付款成功。证书稍后自动生效，如长时间未生效请联系客服",
+            Toast.makeText(this, if (ok) "付款成功，会员已生效，谢谢支持！" else "付款成功，会员稍后自动生效。如长时间未生效请联系客服",
                 Toast.LENGTH_LONG).show()
             ui.render("state")
         } else if (j.optBoolean("expired")) {
@@ -240,13 +240,13 @@ class MemberActivity : TvActivity() {
                     sub = if (left <= 30) "还剩 $left 天，现在续费时间会累加" else null) {}
             }
             is License.Check.Expired -> action("state", "会员已过期", date(c.info.expiresAt), sub = "在下面续费") {}
-            is License.Check.Invalid -> action("state", "证书无效", c.reason, sub = "请联系客服重新签发") {}
+            is License.Check.Invalid -> action("state", "会员信息有误", "", sub = "请联系客服：${Legal.contact}") {}
             License.Check.None -> action("state", "未开通", "免费版", sub = "桌面、每日一练、电视管家的基础功能永久免费") {}
         }
 
         if (order == null && trialDays > 0) {
             header("免费试用")
-            action("trial", "免费试用 $trialDays 天", if (ordering) "…" else "领取 ▶",
+            action("trial", "免费试用 $trialDays 天", if (ordering) "…" else "领取",
                 sub = "每台电视一次，不用付款，到期不会自动扣费") { claim("trial", "领取") { Remote.trial(act) } }
         }
 
@@ -259,7 +259,7 @@ class MemberActivity : TvActivity() {
                 header("扫码支付")
                 custom(ImageView(act).apply { setImageBitmap(o.qr); contentDescription = "付款二维码" }, act.dp(200), act.dp(200))
                 info("${o.name} · ${Remote.yuan(o.amount)}\n用微信或支付宝扫一扫，在手机上完成付款。付款后电视会自动开通，不用做别的操作。")
-                action("cancel", "换一个套餐", "返回 ▶") { order = null; render() }
+                action("cancel", "换一个套餐", "返回") { order = null; render() }
             }
             ps == null -> {
                 header(title)
@@ -269,7 +269,7 @@ class MemberActivity : TvActivity() {
                 header(title)
                 for (p in ps) {
                     val perDay = if (p.days >= 60) "  约 ${Remote.yuan(p.price * 30 / p.days)}/月" else ""
-                    action("plan:${p.id}", "${p.name} · ${p.days} 天", if (ordering) "…" else "${Remote.yuan(p.price)} ▶",
+                    action("plan:${p.id}", "${p.name} · ${p.days} 天", if (ordering) "…" else Remote.yuan(p.price),
                         sub = "微信、支付宝扫码支付，付款后自动开通$perDay") { buy(p) }
                 }
             }
@@ -282,7 +282,7 @@ class MemberActivity : TvActivity() {
                 custom(img, act.dp(200), act.dp(200))
                 info("用微信扫一扫上面的二维码。\n本机编号：${License.pretty(code)}（客服可能会问到）")
                 if (License.url(act) != null) {
-                    action("refresh", "我已付款，立即检查", if (checking) "检查中…" else "▶",
+                    action("refresh", "我已付款，立即检查", if (checking) "检查中…" else "",
                         sub = "这个页面开着时会自动检查；也可以关掉，12 小时内自动生效") { fetchStatic(silent = false) }
                 } else {
                     info("这个版本没有配置证书地址，开通后请联系客服。")
@@ -301,14 +301,13 @@ class MemberActivity : TvActivity() {
 
         header("会员权益")
         // 只列已经做好、现在就能用的权益；没做完的功能不在这里承诺
-        val mark = if (member) "✓ " else "· "
-        info(mark + "错题本：孩子答错的题自动记下，之后的答题里反复出现，连续答对 2 次才算掌握；也可以在每日一练里专门练错题")
-        if (Remote.configured) {
-            info(mark + "学习报告：手机上看最近 7 天每天答了多少题、各科正确率、最薄弱的一科，以及每道错题孩子选了什么")
-            info(mark + "手机远程管理：不在家也能给孩子加时、让孩子现在答题、暂停或恢复答题，远程改年级和答题规则")
-            info(mark + "守护提醒：孩子在电视上关掉守护时，手机上会看到提醒")
-        }
-        info("· 桌面、每日一练、电视管家的基础功能永久免费，不需要会员")
-        if (order == null) info("本机编号：${License.pretty(code)}")
+        val lead = if (member) "你已开通以下权益：" else "开通后可以使用："
+        val online = if (Remote.configured)
+            "在手机上查看学习报告，看到最近 7 天每天答了多少题、各科正确率和最薄弱的一科，以及每道错题孩子选了什么；" +
+                "不在家也能给孩子加时、让孩子现在答题、暂停或恢复答题，远程修改年级和答题规则；孩子在电视上关掉守护时，手机上会收到提醒。"
+        else ""
+        info(lead + "错题本——孩子答错的题自动记下，在之后的答题里反复出现，连续答对 2 次才算掌握，也可以在每日一练里专门练错题；" + online)
+        info("桌面、每日一练、电视管家的基础功能永久免费，不需要会员。")
+        // 本机编号只在「关于与帮助」和人工开通的流程里显示（给客服用），这里不再重复
     }
 }

@@ -147,58 +147,22 @@ private object Noise {
 class FrostDrawable(
     private val host: View,
     private val radius: Float,
-    private val tint: Int = P.glass(if (P.light) 0x8C else 0x66),
-    private val highlight: Int = if (P.light) 0x55 else 0x26,
+    private val tint: Int = P.glass(if (P.light) 0xF5 else 0xF2),
+    @Suppress("UNUSED_PARAMETER") highlight: Int = 0,
 ) : Drawable() {
-    private val img = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    // 名字沿用"毛玻璃"，现在画的是一块干净的实色面板 + 一圈很细的描边：
+    // 半透明模糊、白色高光、噪点在电视大屏上会显得发雾、发灰，已经全部去掉
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val edge = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
-    private val noise = Paint().apply { shader = BitmapShader(Noise.bitmap, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT) }
-    private val m = Matrix()
     private val rect = RectF()
-    private val hl = IntArray(2)
-    private val sl = IntArray(2)
-    private var shaderFor: Bitmap? = null
 
     override fun draw(c: Canvas) {
         rect.set(bounds)
-        val f = (host.context as? TvActivity)?.frost
-        f?.register(host)
-        val bmp = f?.bitmap
-        if (bmp != null && f.source.width > 0) {
-            if (shaderFor !== bmp) {
-                img.shader = BitmapShader(bmp, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
-                shaderFor = bmp
-            }
-            host.getLocationInWindow(hl)
-            f.source.getLocationInWindow(sl)
-            m.setScale(f.source.width / bmp.width.toFloat(), f.source.height / bmp.height.toFloat())
-            m.postTranslate((sl[0] - hl[0]).toFloat(), (sl[1] - hl[1]).toFloat())
-            img.shader.setLocalMatrix(m)
-            c.drawRoundRect(rect, radius, radius, img)
-            fill.shader = null
-            fill.color = tint
-        } else {
-            fill.shader = null
-            fill.color = P.glass(if (P.light) 0xE0 else 0xC0)
-        }
+        fill.color = tint
         c.drawRoundRect(rect, radius, radius, fill)
-        // 顶部高光
-        fill.shader = LinearGradient(0f, rect.top, 0f, rect.top + rect.height() * 0.55f,
-            Art.withAlpha(Color.WHITE, highlight), 0, Shader.TileMode.CLAMP)
-        c.drawRoundRect(rect, radius, radius, fill)
-        c.drawRoundRect(rect, radius, radius, noise)
-        // 左上角的镜面反光（光源在左上）
-        val spec = minOf(rect.width(), rect.height() * 2.2f) * 0.55f
-        fill.shader = android.graphics.RadialGradient(rect.left + rect.width() * 0.08f, rect.top, spec,
-            Art.withAlpha(Color.WHITE, if (P.light) 0x40 else 0x1C), 0, Shader.TileMode.CLAMP)
-        c.drawRoundRect(rect, radius, radius, fill)
-        // 斜面描边：沿光线方向，左上亮、右下暗
         val sw = host.context.dpf(1f)
         edge.strokeWidth = sw
-        edge.shader = LinearGradient(rect.left, rect.top, rect.left + rect.width() * 0.6f, rect.bottom,
-            intArrayOf(Art.withAlpha(Color.WHITE, if (P.light) 0xDD else 0x70), Art.withAlpha(Color.WHITE, 0x10), Art.withAlpha(Color.BLACK, 0x34)),
-            floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP)
+        edge.color = Art.withAlpha(if (P.light) Color.BLACK else Color.WHITE, if (P.light) 0x14 else 0x12)
         rect.inset(sw / 2, sw / 2)
         c.drawRoundRect(rect, radius, radius, edge)
     }

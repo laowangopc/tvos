@@ -211,7 +211,7 @@ class SetupActivity : TvActivity() {
             if (c?.accessibilityOn == false) add("还没有开启无障碍守护（孩子在其他应用里时可能弹不出题）")
             if (c?.isDefaultHome == false) add("简桌面还不是默认桌面")
         }
-        action("finish", "设置好了，交给孩子", "▶",
+        action("finish", "设置好了，交给孩子", "",
             sub = if (missing.isEmpty()) "会切换到孩子模式" else "还有 ${missing.size} 项没完成，也可以先用起来") {
             val go = {
                 Layout.setupDone = true

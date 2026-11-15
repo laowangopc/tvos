@@ -88,38 +88,32 @@ class SettingsActivity : TvActivity() {
 
         header("快捷操作")
         action("quiz_now", "马上出一轮题") { Prefs.lockNow(); finish() }
-        action("pause", "暂停出题", if (Prefs.isPaused()) "到 ${hm(Prefs.pauseUntil)}" else "未暂停") { pauseDialog() }
+        action("pause", "暂停出题", if (Prefs.isPaused()) "到 ${hm(Prefs.pauseUntil)} ▶" else "未暂停 ▶") { pauseDialog() }
 
         header("权限")
         val overlay = Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(this@SettingsActivity)
         action("overlay", "在其他应用上层显示", if (overlay) "已开启" else "未开启 ▶",
             sub = "开启后孩子看视频时也会准时弹题") { requestOverlay() }
 
-        header("在线题库")
-        toggle("sync", "自动更新题库", { Prefs.syncEnabled }, sub = "每 12 小时检查一次，有新题自动下载") {
+        // 题库：家长只需要知道「会自动更新、现在多少题」。地址、内置/在线之分这些对家长没有意义，不再显示
+        header("题库")
+        toggle("sync", "自动更新题库", { Prefs.syncEnabled }, sub = "有新题时自动下载") {
             Prefs.syncEnabled = it
             if (it) Prefs.syncCheckedAt = 0L
         }
         action("sync_now", "立即检查更新", syncSummary()) { syncNow() }
-        action("sync_url", "题库地址", hostOf(Prefs.syncUrl) + " ▶", sub = Prefs.syncUrl.takeIf { it.length < 80 }) { editUrl() }
-        if (Prefs.syncCount > 0) action("sync_clear", "只用内置题库", "删除在线题 ▶") {
-            Ui.confirm(this@SettingsActivity, "删除在线题库？", "会删除已下载的 ${Prefs.syncCount} 道在线题，只保留内置题库。", "删除") {
-                QuestionSync.clear(this@SettingsActivity); ui.render("sync_now")
-            }
-        }
 
         header("统计")
         info("今天答对 ${Prefs.todayCorrect} 题，答错 ${Prefs.todayWrong} 题\n累计答对 ${Prefs.totalCorrect} 题，答错 ${Prefs.totalWrong} 题")
-        if (bank != null) info("题库共 ${bank.all.size} 道题（含在线题 ${Prefs.syncCount} 道，与内置重复的只算一次），另有数学题按年级自动生成")
+        if (bank != null) info("题库共 ${bank.all.size} 道题，数学题另外按年级自动出")
     }
 
     private fun syncSummary(): String {
         val st = Prefs.syncStatus
         return when {
-            Prefs.syncCount > 0 && Prefs.syncOk -> "在线 ${Prefs.syncCount} 题 · ${java.text.SimpleDateFormat("M月d日", java.util.Locale.CHINA).format(java.util.Date(Prefs.syncUpdatedAt))} ▶"
-            st.isNotEmpty() && !Prefs.syncOk -> "$st ▶"
-            Prefs.syncUrl.isBlank() -> "请先设置题库地址 ▶"
-            else -> "未更新过 ▶"
+            Prefs.syncCount > 0 && Prefs.syncOk -> "${java.text.SimpleDateFormat("M月d日", java.util.Locale.CHINA).format(java.util.Date(Prefs.syncUpdatedAt))}已更新"
+            st.isNotEmpty() && !Prefs.syncOk -> "暂时没能更新"
+            else -> ""
         }
     }
 
