@@ -104,7 +104,7 @@ object QuestionSync {
         Prefs.syncVersionUrl = url
         Prefs.syncCount = total
         Prefs.syncUpdatedAt = System.currentTimeMillis()
-        QuestionBank.reload()
+        QuestionBank.reloadNow(ctx)
         return Result(true, true, "已更新 $total 题" + if (skipped > 0) "，跳过 $skipped 道格式不对的题" else "")
     }
 
@@ -115,6 +115,7 @@ object QuestionSync {
         Prefs.syncCount = 0
         Prefs.syncStatus = ""
         QuestionBank.reload()
+        QuestionBank.preload(ctx)
     }
 
     private fun fetch(u: URL, max: Int): String {
