@@ -46,8 +46,13 @@ object Family {
         app = ctx.applicationContext
         sp = app.getSharedPreferences("family", Context.MODE_PRIVATE)
         if (!sp.getBoolean("_pulled", false)) {
-            pull() // 第一次运行：从已安装的兄弟应用拉取数据（比如之前已设置好的家长密码）
-            sp.edit().putBoolean("_pulled", true).apply()
+            // 第一次运行：从已安装的兄弟应用拉取数据（比如之前已设置好的家长密码）。
+            // 必须在后台做：拉取会把另外两个应用冷启动，它们又会反过来拉一圈，
+            // 放在界面线程里，装好后第一次打开桌面会黑屏卡好几秒
+            Thread {
+                pull()
+                sp.edit().putBoolean("_pulled", true).apply()
+            }.start()
         }
     }
 
