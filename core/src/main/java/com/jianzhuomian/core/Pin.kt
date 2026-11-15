@@ -98,7 +98,18 @@ object Pin {
         if (skipIfParent && Family.isParentMode()) {
             onOk(); return
         }
-        if (Family.pin == null) Family.pull() // 可能刚在别的应用里设置过
+        if (Family.pin == null) {
+            // 可能刚在别的应用里设置过：去兄弟应用那里取一次。跨应用调用可能要把它们冷启动，放到后台做
+            Thread {
+                Family.pull()
+                act.runOnUiThread { if (!act.isFinishing) ask(act, onCancel, onOk) }
+            }.start()
+            return
+        }
+        ask(act, onCancel, onOk)
+    }
+
+    private fun ask(act: Activity, onCancel: (() -> Unit)?, onOk: () -> Unit) {
         val saved = Family.pin
         if (saved == null) {
             create(act, onCancel, onOk)

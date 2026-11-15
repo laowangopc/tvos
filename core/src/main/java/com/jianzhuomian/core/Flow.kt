@@ -45,11 +45,12 @@ object Flow {
             hsv(seedHue + 35, 0.20f * satK, 0.93f),
         ) else intArrayOf(
             // 深而克制：底色接近黑，光团只比底色亮一两档，色相只在主题色附近小范围偏移
-            hsv(themeHue, 0.46f * satK, 0.17f),
-            hsv(seedHue, 0.40f * satK, 0.34f),
-            hsv(themeHue + 18, 0.42f * satK, 0.26f),
-            hsv(themeHue - 14, 0.44f * satK, 0.09f),
-            hsv(seedHue + 20, 0.34f * satK, 0.28f),
+            // 饱和度压得很低：电视屏幕会把颜色调艳很多，这里的灰蓝到了电视上就是正好的深蓝
+            hsv(themeHue, 0.26f * satK, 0.16f),
+            hsv(seedHue, 0.24f * satK, 0.30f),
+            hsv(themeHue + 18, 0.24f * satK, 0.23f),
+            hsv(themeHue - 14, 0.26f * satK, 0.08f),
+            hsv(seedHue + 20, 0.20f * satK, 0.25f),
         )
     }
 

@@ -234,6 +234,13 @@ class ShadowView(
     }
 
     override fun onDraw(c: Canvas) {
+        // 不再画投影：不少电视（实测创维酷开系统）把模糊投影画成一整块矩形暗影，很难看。
+        // 卡片的层次改由描边和底色表现；这个 View 只保留占位，布局不变
+        if (!ENABLED) return
+        drawShadow(c)
+    }
+
+    private fun drawShadow(c: Canvas) {
         val blur = Math.round(context.dpf(blurDp))
         val dy = context.dpf(dyDp)
         val r = Math.round(context.dpf(radiusDp))
@@ -261,11 +268,13 @@ class ShadowView(
         }
     }
 
-    private companion object {
-        val cache = HashMap<String, Bitmap>()
+    companion object {
+        /** 投影总开关（关闭：电视上投影常被画成矩形） */
+        const val ENABLED = false
+        private val cache = HashMap<String, Bitmap>()
 
         /** 一小块阴影：中间只留 2 像素可拉伸，四个角完整 */
-        fun tile(r: Int, blur: Int, color: Int): Bitmap? {
+        private fun tile(r: Int, blur: Int, color: Int): Bitmap? {
             val key = "$r/$blur/$color"
             cache[key]?.let { return it }
             return try {

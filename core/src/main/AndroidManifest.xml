@@ -8,6 +8,8 @@
         android:label="家庭桌面数据共享"
         android:protectionLevel="signature" />
     <uses-permission android:name="com.jianzhuomian.permission.FAMILY" />
+    <!-- 三个应用都要联网（会员、远程管理、更新、题库）：放在公共模块里，任何一个应用都不会漏掉 -->
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <application>
         <!-- 接收安装结果（自动升级、设置向导） -->

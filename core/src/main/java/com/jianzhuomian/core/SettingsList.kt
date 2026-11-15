@@ -106,7 +106,8 @@ class SettingsList(
         currentCard().addView(act.text(t, 15f, P.dim).apply {
             tag = "info:${t.hashCode()}"
             isFocusable = true // 让遥控器能滚动到这里
-            background = act.rowFocusBg(CARD_RADIUS - CARD_PAD)
+            // 说明文字不是可操作的行：选中时不加底色（否则一段说明看起来被切成了几块），只把字提亮
+            setOnFocusChangeListener { v, has -> (v as android.widget.TextView).setTextColor(if (has) P.text else P.dim) }
             setPadding(act.dp(18), act.dp(12), act.dp(18), act.dp(12))
             setLineSpacing(0f, 1.3f)
         }, lp(MATCH, WRAP))
