@@ -49,6 +49,11 @@ object Prefs {
         get() = sp.getLong("pause_until", 0L)
         set(v) = sp.edit().putLong("pause_until", v).apply()
 
+    /** 每道新题自动读一遍（电视有朗读功能时）。没设置过：学龄前默认打开，其他年级默认关闭 */
+    var autoRead: Boolean
+        get() = if (sp.contains("auto_read")) sp.getBoolean("auto_read", false) else grade == 0
+        set(v) = sp.edit().putBoolean("auto_read", v).apply()
+
     var disabledSubjects: Set<String>
         get() = HashSet(sp.getStringSet("disabled_subjects", emptySet()) ?: emptySet())
         set(v) = sp.edit().putStringSet("disabled_subjects", HashSet(v)).apply()

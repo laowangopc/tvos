@@ -129,6 +129,7 @@ class QuizActivity : TvActivity() {
     private lateinit var doneText: TextView
     private lateinit var doneBtn: TextView
     private lateinit var burst: LightBurst
+    private lateinit var readBtn: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -139,6 +140,13 @@ class QuizActivity : TvActivity() {
         Study.init(this)
         need = Prefs.questionsPerUnlock
         setContentView(buildUi())
+        Speech.init(this) { ok ->
+            runOnUiThread {
+                if (isFinishing) return@runOnUiThread
+                readBtn.visibility = if (ok) View.VISIBLE else View.GONE
+                if (ok && Prefs.autoRead && !answered) readCurrent()
+            }
+        }
         updateHeader()
         nextQuestion()
         Motion.enter(quizPanel, 0, 24f)
@@ -163,7 +171,14 @@ class QuizActivity : TvActivity() {
         if (!practice && !done && !Prefs.shouldLock()) finish() // 例如家长解锁了或切到了家长模式
     }
 
+    /** 把当前题目和选项读一遍 */
+    private fun readCurrent() {
+        val qq = q ?: return
+        Speech.speak(Speech.script(qq.text, options))
+    }
+
     override fun onPause() {
+        Speech.stop()
         visible = false
         super.onPause()
     }
@@ -222,8 +237,11 @@ class QuizActivity : TvActivity() {
         top.addView(segments, lp(dp(160), dp(8)))
         practiceCount = text("", 18f, P.accent)
         top.addView(practiceCount)
+        // 读题：电视有中文朗读功能时才显示
+        readBtn = tvButton("读题", 15f) { readCurrent() }.apply { setPadding(dp(20), dp(7), dp(20), dp(7)); visibility = View.GONE }
+        top.addView(readBtn, lp(WRAP, WRAP).apply { leftMargin = dp(28) })
         top.addView(tvButton("家长", 15f) { parentMenu() }.apply { setPadding(dp(20), dp(7), dp(20), dp(7)) },
-            lp(WRAP, WRAP).apply { leftMargin = dp(28) })
+            lp(WRAP, WRAP).apply { leftMargin = dp(14) })
         panel.addView(top, lp(MATCH, WRAP))
 
         hint = text("", 16f, P.dim).apply { setPadding(dp(4), dp(14), 0, 0) }
@@ -367,6 +385,7 @@ class QuizActivity : TvActivity() {
             v.translationY = dpf(14f)
             v.animate().alpha(1f).translationY(0f).setStartDelay(k * 40L).setDuration(300).setInterpolator(Motion.ease).start()
         }
+        if (Prefs.autoRead && Speech.available) handler.postDelayed({ if (!answered) readCurrent() }, 400)
         opts[0].root.requestFocus()
     }
 
@@ -376,6 +395,7 @@ class QuizActivity : TvActivity() {
         answered = true
         val correctIdx = options.indexOf(qq.answer)
         val ok = i == correctIdx
+        Speech.stop()
         Study.record(qq, options[i])
 
         opts[correctIdx].result(true)
@@ -393,6 +413,7 @@ class QuizActivity : TvActivity() {
             burst.fire(ol[0] - bl[0] + opts[correctIdx].root.width / 2f, ol[1] - bl[1] + opts[correctIdx].root.height / 2f, P.good)
             feedback.setTextColor(P.good)
             feedback.text = if (qq.explain.isNotEmpty()) "答对啦！${qq.explain}" else "答对啦！"
+            if (Prefs.autoRead) Speech.speak(Speech.say(feedback.text.toString()))
             if (!practice && got >= need) {
                 handler.postDelayed({ showDone() }, 1300)
             } else {
@@ -405,6 +426,7 @@ class QuizActivity : TvActivity() {
             feedback.setTextColor(P.text)
             feedback.text = "正确答案是 ${LETTERS[correctIdx]}：${qq.answer}" +
                 if (qq.explain.isNotEmpty()) "\n${qq.explain}" else ""
+            if (Prefs.autoRead) Speech.speak(Speech.say(feedback.text.toString()))
             nextBtn.visibility = View.VISIBLE
             nextBtn.requestFocus()
             opts.forEach { it.root.isFocusable = false }

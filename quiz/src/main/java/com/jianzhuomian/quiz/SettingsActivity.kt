@@ -16,6 +16,8 @@ import java.util.Calendar
 
 /** 答题设置（家长）。 */
 class SettingsActivity : TvActivity() {
+    private var speechChecked = false
+
 
     companion object {
         @Volatile
@@ -31,6 +33,7 @@ class SettingsActivity : TvActivity() {
         Prefs.init(this)
         ui = SettingsList(this, "答题设置", "◀ ▶ 调整数值\nOK 切换 · 返回键退出") { build() }
         setContentView(ui.view)
+        Speech.init(this) { runOnUiThread { speechChecked = true; if (!isFinishing && ready) ui.render() } }
         if (intent.getBooleanExtra(EXTRA_VERIFIED, false)) show()
         else Pin.verify(this, onCancel = { finish() }) { show() }
     }
@@ -89,6 +92,14 @@ class SettingsActivity : TvActivity() {
         header("快捷操作")
         action("quiz_now", "马上出一轮题") { Prefs.lockNow(); finish() }
         action("pause", "暂停出题", if (Prefs.isPaused()) "到 ${hm(Prefs.pauseUntil)} ▶" else "未暂停 ▶") { pauseDialog() }
+
+        header("读题")
+        when {
+            !speechChecked -> info("正在检查这台电视能不能朗读…")
+            Speech.available -> toggle("auto_read", "自动读题", { Prefs.autoRead },
+                sub = "每道新题自动读一遍题目和选项；不打开时，可以在答题界面按「读题」") { Prefs.autoRead = it }
+            else -> info("这台电视没有自带中文朗读功能，暂时不能读题。")
+        }
 
         header("权限")
         val overlay = Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(this@SettingsActivity)
