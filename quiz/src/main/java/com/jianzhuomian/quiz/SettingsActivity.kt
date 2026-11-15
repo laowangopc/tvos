@@ -186,9 +186,9 @@ class SettingsActivity : TvActivity() {
             }
         }
         Ui.info(
-            this, "这台电视没有提供设置入口",
-            "可以用电脑通过 adb 开启（只需一次）：\n\nadb shell appops set $packageName SYSTEM_ALERT_WINDOW allow\n\n" +
-                "不开启也能用：孩子回到桌面时一样会要求答题，只是不能在视频 App 里直接打断。"
+            this, "这台电视不能在这里开启",
+            "不开启也能正常使用：孩子回到桌面时一样会要求答题，只是不能在视频 App 里直接打断。\n\n" +
+                "如果想开启，用电脑按《网络安装说明》运行一次配置脚本，会自动打开。"
         )
     }
 }

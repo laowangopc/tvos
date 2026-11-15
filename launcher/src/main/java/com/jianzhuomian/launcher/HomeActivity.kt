@@ -63,12 +63,10 @@ class HomeActivity : TvActivity() {
     private lateinit var shelfShadow: ShadowView
     private lateinit var spot: SpotlightView
     private var frostAnim: android.animation.ValueAnimator? = null
-    private var kenBurns: android.animation.ValueAnimator? = null
     private lateinit var wallView: ImageView
     private lateinit var flowView: FlowView
     private lateinit var scrim: View
     private val ambient = arrayOfNulls<ImageView>(2)
-    private val heroArt = arrayOfNulls<ImageView>(2)
     private var front = 0
     private lateinit var topBar: LinearLayout
     private lateinit var hero: LinearLayout
@@ -164,7 +162,6 @@ class HomeActivity : TvActivity() {
         }
         handler.removeCallbacks(tick)
         handler.post(tick)
-        kenBurns?.resume()
         refreshOnline()
         if (!Layout.setupDone && !setupShown) {
             // 第一次打开：进设置向导。每次开机只自动弹一次，家长按返回可以以后再设置
@@ -200,7 +197,6 @@ class HomeActivity : TvActivity() {
 
     override fun onPause() {
         resumed = false
-        kenBurns?.pause()
         handler.removeCallbacks(tick)
         super.onPause()
     }
@@ -251,11 +247,6 @@ class HomeActivity : TvActivity() {
             ambient[i] = ImageView(this).apply { scaleType = ImageView.ScaleType.FIT_XY; alpha = 0f }
             backdrop.addView(ambient[i], FrameLayout.LayoutParams(MATCH, MATCH))
         }
-        val artW = (sw * 0.72f).toInt() // 大图延伸到托盘下方，透过毛玻璃形成柔和光斑
-        for (i in 0..1) {
-            heroArt[i] = ImageView(this).apply { scaleType = ImageView.ScaleType.FIT_XY; alpha = 0f }
-            backdrop.addView(heroArt[i], FrameLayout.LayoutParams(artW, artW * 9 / 16, Gravity.TOP or Gravity.END))
-        }
         backdrop.addView(View(this).apply {
             background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
                 intArrayOf(Art.withAlpha(P.bg2, 0x78), Art.withAlpha(P.bg2, 0x18), 0))
@@ -264,22 +255,6 @@ class HomeActivity : TvActivity() {
             background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
                 intArrayOf(0, 0, Art.withAlpha(P.bg2, 0x20), Art.withAlpha(P.bg2, 0x60)))
         }, FrameLayout.LayoutParams(MATCH, MATCH))
-        // 大图极慢地推近、拉远（约 22 秒往返）。只动图片，不动任何文字；低配电视上不做，省下每一帧的重绘
-        if (!com.jianzhuomian.core.Device.isLowEnd(this)) kenBurns = android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = 11_000
-            repeatCount = android.animation.ValueAnimator.INFINITE
-            repeatMode = android.animation.ValueAnimator.REVERSE
-            interpolator = android.view.animation.AccelerateDecelerateInterpolator()
-            addUpdateListener {
-                val v = it.animatedValue as Float
-                for (iv in heroArt) iv?.apply {
-                    pivotX = width.toFloat(); pivotY = 0f
-                    scaleX = 1f + 0.05f * v; scaleY = 1f + 0.05f * v
-                    translationX = -dpf(12f) * v
-                }
-            }
-            start()
-        }
         installFrost(backdrop)
         flowView.onFrame = { if (flowView.visibility == View.VISIBLE) frost?.captureThrottled() }
 
@@ -543,17 +518,17 @@ class HomeActivity : TvActivity() {
         val color = Art.dominant(e.pkg, e.banner ?: e.icon, P.accent)
         val src: Bitmap = Art.banner(e.pkg, e.banner, e.icon, color, 640, 360)
         val back = 1 - front
-        val artW = heroArt[back]!!.layoutParams.width
-        heroArt[back]!!.setImageBitmap(Art.heroArt(src, artW.coerceAtMost(960), artW.coerceAtMost(960) * 9 / 16))
+        // 不再把应用横幅放大铺在右上角：真实应用的横幅带文字和标志，放大淡化后像一块脏印子，和壁纸打架。
+        // 只保留从横幅里取出的颜色，做成整屏柔和的氛围光
         ambient[back]!!.setImageBitmap(Art.ambient(src))
-        val artA = if (P.light) 0.75f else 0.9f
+        // 背景是照片（必应、自定义）时不叠大图和氛围色：两张图叠在一起会打架。
+        // 只有图标、没有电视横幅的应用也不显示大图：图标放大成整块会很粗糙
+        val photo = Wallpaper.isImage(Layout.wallpaper)
         val flowing = Layout.wallpaper == "flow"
         if (flowing) flowView.setPalette(Flow.palette(P, color))
         // 流光模式下氛围图只做点缀，主要的颜色变化交给流光
-        val ambA = if (flowing) (if (P.light) 0.14f else 0.22f) else (if (P.light) 0.32f else 0.55f)
-        heroArt[back]!!.animate().alpha(artA).setDuration(420).start()
+        val ambA = if (photo) 0f else if (flowing) (if (P.light) 0.14f else 0.22f) else (if (P.light) 0.32f else 0.45f)
         ambient[back]!!.animate().alpha(ambA).setDuration(520).start()
-        heroArt[front]!!.animate().alpha(0f).setDuration(420).start()
         ambient[front]!!.animate().alpha(0f).setDuration(520).start()
         front = back
         refreshFrost(560)

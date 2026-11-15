@@ -219,10 +219,12 @@ fun Context.tvButton(label: CharSequence, sp: Float = 22f, onClick: () -> Unit) 
         isClickable = true
         gravity = Gravity.CENTER
         background = glassFocusBg(30)
-        setTextColor(focusText(P.text, P.onFocus))
+        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         setPadding(dp(28), dp(12), dp(28), dp(12))
         setOnClickListener { onClick() }
-        scaleOnFocus(1.07f)
+        // 文字颜色直接跟着焦点改（不用颜色状态表）：有的电视系统上状态表不生效，白底上还是白字
+        setTextColor(P.text)
+        scaleOnFocus(1.07f) { has -> setTextColor(if (has) P.onFocus else P.text) }
     }
 
 fun lp(w: Int, h: Int, weight: Float = 0f) = LinearLayout.LayoutParams(w, h, weight)
@@ -247,12 +249,13 @@ fun View.frostFocusBg(radiusDp: Int, focused: Int = P.focus): Drawable = StateLi
 
 /** 深色主题下给细体大字加一圈很淡的辉光，像发光的字 */
 fun TextView.luminous(radiusDp: Float = 20f) {
-    if (!P.light) setShadowLayer(context.dpf(radiusDp), 0f, 0f, Art.withAlpha(0xFFFFFFFF.toInt(), 0x55))
+    // 不再加辉光：文字阴影会被裁在文字框里，在电视上显出一块方形的暗/亮底
 }
 
 /** 深色主题下给大字加一点投影，增加层次 */
 fun TextView.depth(radiusDp: Float = 12f) {
-    if (!P.light) setShadowLayer(context.dpf(radiusDp), 0f, context.dpf(2f), Art.withAlpha(0xFF000000.toInt(), 0x80))
+    // 只留很小、很近的投影，保证在亮背景上也看得清，又不会显出方块
+    if (!P.light) setShadowLayer(context.dpf(1.5f), 0f, context.dpf(1f), Art.withAlpha(0xFF000000.toInt(), 0x66))
 }
 
 /** 极淡的文字渐变（从文字色过渡到一点点强调色），只在深色主题下使用 */

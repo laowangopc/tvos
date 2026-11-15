@@ -45,8 +45,9 @@ open class TvDialog(protected val act: Activity) : Dialog(act, android.R.style.T
             // 聚焦的按钮会放大：不能被卡片内边距裁掉
             clipToPadding = false
             clipChildren = false
-            background = act.round(Art.withAlpha(P.card, if (P.light) 0xF2 else 0xE6), 26,
-                Art.withAlpha(Color.WHITE, if (P.light) 0x30 else 0x22), 1)
+            // 不透明的卡片：半透明叠在模糊背景上，经电视调色后颜色会变得很怪
+            background = act.round(P.card, 26, Art.withAlpha(Color.WHITE, if (P.light) 0x30 else 0x1A), 1)
+            minimumWidth = act.dp(420)
         }
         shell = act.withShadow(card, 26f, 20f, 10f, contentWidth = WRAP)
         root.addView(shell, FrameLayout.LayoutParams(WRAP, WRAP, Gravity.CENTER))
@@ -82,7 +83,7 @@ open class TvDialog(protected val act: Activity) : Dialog(act, android.R.style.T
     protected fun buttons(vararg b: Pair<String, () -> Unit>, focus: Int = b.size - 1) {
         val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.END; clipChildren = false; clipToPadding = false }
         b.forEachIndexed { i, (label, fn) ->
-            val v = act.tvButton(label, 18f) { dismiss(); fn() }
+            val v = act.tvButton(label, 18f) { dismiss(); fn() }.apply { minWidth = act.dp(112); setPadding(act.dp(24), act.dp(10), act.dp(24), act.dp(10)) }
             row.addView(v, lp(WRAP, WRAP).apply { if (i > 0) leftMargin = act.dp(14) })
             if (i == focus) v.post { v.requestFocus() }
         }
@@ -100,9 +101,9 @@ open class TvDialog(protected val act: Activity) : Dialog(act, android.R.style.T
             addState(intArrayOf(android.R.attr.state_focused), act.accentFill(14))
             addState(intArrayOf(), android.graphics.drawable.ColorDrawable(0))
         }
-        setTextColor(focusText(P.text, P.onFocus))
+        setTextColor(P.text)
         setOnClickListener { dismiss(); onClick() }
-        scaleOnFocus(1f)
+        scaleOnFocus(1f) { has -> setTextColor(if (has) P.onFocus else P.text) }
     }
 
     companion object {
@@ -150,7 +151,10 @@ open class TvDialog(protected val act: Activity) : Dialog(act, android.R.style.T
                     isFocusableInTouchMode = true
                     addView(tv)
                 }
-                card.addView(sv, lp(act.dp(620), (act.resources.displayMetrics.heightPixels * 0.56f).toInt()).apply { topMargin = act.dp(12) })
+                // 高度按屏幕留足余量（有的电视系统字号调大了，标题和按钮会更高）；超出的部分裁掉，不画到卡片外面
+                val box = FrameLayout(act).apply { clipChildren = true }
+                box.addView(sv, FrameLayout.LayoutParams(MATCH, MATCH))
+                card.addView(box, lp(act.dp(620), (act.resources.displayMetrics.heightPixels * 0.44f).toInt()).apply { topMargin = act.dp(14) })
                 buttons("关闭" to {})
                 sv.post { sv.requestFocus() }
             }
