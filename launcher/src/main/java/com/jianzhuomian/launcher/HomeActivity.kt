@@ -123,6 +123,7 @@ class HomeActivity : TvActivity() {
         super.onCreate(savedInstanceState)
         Layout.init(this)
         setContentView(buildShell())
+        window.decorView.viewTreeObserver.addOnGlobalFocusChangeListener { _, now -> onFocusMoved(now) }
         registerReceiver(pkgReceiver, IntentFilter().apply {
             addAction(Intent.ACTION_PACKAGE_ADDED)
             addAction(Intent.ACTION_PACKAGE_REMOVED)
@@ -290,7 +291,14 @@ class HomeActivity : TvActivity() {
         flowView.onFrame = { if (flowView.visibility == View.VISIBLE) frost?.captureThrottled() }
 
         // 毛玻璃托盘：承载应用行，背后的大图和氛围色透过来变成柔和的光斑
-        shelf = FrameLayout(this).apply { clipChildren = true }
+        // 托盘按自己的圆角裁剪：里面的任何内容（背景、焦点效果）都不会画到圆角外面
+        shelf = FrameLayout(this).apply {
+            clipChildren = true
+            outlineProvider = object : ViewOutlineProvider() {
+                override fun getOutline(v: View, o: Outline) = o.setRoundRect(0, 0, v.width, v.height, dpf(30f))
+            }
+            clipToOutline = true
+        }
         shelfShadow = ShadowView(this, 30f, 30f, 0f, Art.withAlpha(0xFF000000.toInt(), if (P.light) 0x30 else 0x90))
         root.addView(shelfShadow, FrameLayout.LayoutParams(MATCH, MATCH))
         val glassView = View(this)
@@ -315,7 +323,11 @@ class HomeActivity : TvActivity() {
         root.addView(hero, FrameLayout.LayoutParams((sw * 0.55f).toInt(), WRAP).apply {
             leftMargin = dp(64); topMargin = dp(80)
         })
-        topBar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        topBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutTransition = android.animation.LayoutTransition().apply { setDuration(300) }
+        }
         root.addView(topBar, FrameLayout.LayoutParams(MATCH, WRAP).apply {
             leftMargin = dp(56); rightMargin = dp(56); topMargin = dp(26)
         })
@@ -327,13 +339,46 @@ class HomeActivity : TvActivity() {
     }
 
     /** 托盘的位置随时钟样式变化 */
+    /**
+     * 主页的两种状态：
+     *   展示态（焦点在顶栏或第一行）：上半屏是时钟和当前应用的大标题，应用托盘在下半屏；
+     *   浏览态（焦点到第二行及以后）：大标题淡出，托盘平滑上移到顶栏下面，一屏能看到更多行应用。
+     * 顶栏始终固定；时钟在浏览态缩到顶栏里显示。
+     * 托盘实际铺到顶栏下方（[SHELF_TOP]），展示态只是往下平移，动画只改平移、不重新排版，大屏上也流畅。
+     */
+    private val SHELF_TOP = 112
+    private var browsing = false
+
+    private fun heroShelfOffset() = dp(if (Layout.clockStyle == "big") 304 else 250) - dp(SHELF_TOP)
+
+    private fun setBrowsing(b: Boolean, animate: Boolean = true) {
+        if (b == browsing && animate) return
+        browsing = b
+        val ty = if (b) 0f else heroShelfOffset().toFloat()
+        val ms = if (animate) 420L else 0L
+        shelf.animate().translationY(ty).setDuration(ms).setInterpolator(Motion.ease).start()
+        hero.animate().alpha(if (b) 0f else 1f).translationY(if (b) -dpf(28f) else 0f)
+            .setDuration(if (b) ms * 3 / 4 else ms).setInterpolator(Motion.ease).start()
+        // 大号时钟在浏览态缩到顶栏里
+        // 顶栏用 LayoutTransition：时间出现/消失时，其他胶囊平滑让位
+        if (Layout.clockStyle == "big") timePill?.visibility = if (b) View.VISIBLE else View.GONE
+    }
+
+    /** 焦点落在哪里决定是哪种状态：顶栏和第一行是展示态，往下是浏览态 */
+    private fun onFocusMoved(v: View?) {
+        if (v == null) return
+        val inTop = generateSequence(v.parent) { it.parent }.any { it === topBar }
+        val row = rows.indexOfFirst { r -> generateSequence(v.parent) { it.parent }.any { it === r } }
+        if (inTop) setBrowsing(false) else if (row >= 0) setBrowsing(row >= 1)
+    }
+
     private fun placeShelf() {
-        val top = dp(if (Layout.clockStyle == "big") 304 else 250)
         shelf.layoutParams = (shelf.layoutParams as FrameLayout.LayoutParams).apply {
-            topMargin = top; leftMargin = dp(30); rightMargin = dp(30); bottomMargin = -dp(60)
+            topMargin = dp(SHELF_TOP); leftMargin = dp(30); rightMargin = dp(30); bottomMargin = -dp(30)
         }
+        if (!browsing) shelf.translationY = heroShelfOffset().toFloat()
         shelfShadow.layoutParams = (shelfShadow.layoutParams as FrameLayout.LayoutParams).apply {
-            topMargin = top - dp(30); leftMargin = 0; rightMargin = 0; bottomMargin = -dp(60)
+            topMargin = dp(SHELF_TOP) - dp(30); leftMargin = 0; rightMargin = 0; bottomMargin = -dp(30)
         }
     }
 
@@ -476,9 +521,11 @@ class HomeActivity : TvActivity() {
             val w = Weather.cached()
             topBar.addView(pill(weatherIcon(w?.code), if (w == null) Layout.city else "${w.temp}°  ${w.text}"), gap())
         }
-        if (Layout.clockStyle != "big") {
+        if (Layout.clockStyle != "none") {
             timePill = text("", 22f).apply { typeface = Typeface.create("sans-serif-light", Typeface.NORMAL); tabularDigits() }
-            if (Layout.clockStyle == "small") topBar.addView(timePill, gap().apply { leftMargin = dp(18) })
+            // 大号时钟：平时显示在上半屏，浏览态（大时钟淡出）时才在顶栏出现
+            if (Layout.clockStyle == "big") timePill!!.visibility = if (browsing) View.VISIBLE else View.GONE
+            topBar.addView(timePill, gap().apply { leftMargin = dp(18) })
         }
         if (parent) topBar.addView(pill(com.jianzhuomian.core.R.drawable.tv_ic_gear, "设置", "chip:settings") { openSettings() }, gap())
     }
@@ -648,17 +695,8 @@ class HomeActivity : TvActivity() {
 
         val border = RimView(this, 14f).apply { alpha = 0f }
         card.addView(border, FrameLayout.LayoutParams(MATCH, MATCH))
-        if (parent) {
-            val badge = when {
-                Layout.isNew(e.pkg) && e.pkg !in kid -> "新"
-                e.pkg !in kid -> "仅家长"
-                else -> null
-            }
-            if (badge != null) card.addView(text(badge, 11f, if (badge == "新") P.onAccent else 0xFFFFFFFF.toInt()).apply {
-                background = round(if (badge == "新") P.accent else Art.withAlpha(0xFF000000.toInt(), 0x88), 8)
-                setPadding(dp(8), dp(2), dp(8), dp(2))
-            }, FrameLayout.LayoutParams(WRAP, WRAP, Gravity.TOP or Gravity.END).apply { setMargins(0, dp(7), dp(7), 0) })
-        }
+        // 卡片上不再贴「仅家长」「新」等标签：家长模式下每张都是家长可用的，信息重复；
+        // 应用的状态在上方大标题旁边的标签里看
         holder.addView(card, FrameLayout.LayoutParams(w, h))
         outer.addView(holder, lp(w, h))
         val label = text(Layout.label(e), 15f, P.dim).apply {
