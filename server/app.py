@@ -294,6 +294,7 @@ class Service:
         self.trial_days = trial_days if issuer else 0
         self.admin_token = admin_token if len(admin_token) >= 16 else ""  # 太短的口令不安全，视为没配置
         self._redeem_tries = {}
+        self.pay_errors = []  # 最近的支付错误（只在内存里，给管理后台看，方便排查）
         self._admin_fails = []
 
     @property
@@ -442,6 +443,7 @@ class Service:
             url, req_date = self.pay.create(oid, f"简桌面家长会员·{plan['name']}", plan["price"], ORDER_TTL)
         except Exception as e:
             sys.stderr.write(f"pay error: {e}\n")
+            self.pay_errors = ([{"at": now(), "device": code, "plan": plan["id"], "error": str(e)[:300]}] + self.pay_errors)[:20]
             raise ApiError(502, "pay_failed", "获取收款码失败，请稍后再试")
         self.s.q("INSERT INTO orders(id, device, plan, days, amount, code_url, created, req_date) VALUES(?,?,?,?,?,?,?,?)",
                  oid, code, plan["id"], plan["days"], plan["price"], url, t, req_date)
@@ -642,7 +644,10 @@ class Service:
     def admin_summary(self) -> dict:
         t = now()
         n = lambda sql, *a: self.s.one(sql, *a)[0] or 0
+        t0 = now()
+        pay_errors = [{**e, "ago": t0 - e["at"]} for e in self.pay_errors]
         return {
+            "pay_errors": pay_errors,
             "devices": n("SELECT COUNT(*) FROM devices"),
             "active_1d": n("SELECT COUNT(*) FROM devices WHERE last_seen>=?", t - 86400),
             "active_7d": n("SELECT COUNT(*) FROM devices WHERE last_seen>=?", t - 7 * 86400),

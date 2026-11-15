@@ -229,7 +229,7 @@ class ManagerActivity : TvActivity() {
                 }
             }
         } else {
-            action("owner_help", "未开启", "如何开启 ▶",
+            action("owner_help", "未开启", "一键开启 ▶",
                 sub = "开启后可免确认卸载、隐藏原厂桌面和广告等预装应用、锁定默认桌面") { ownerHelp() }
         }
 
@@ -374,15 +374,12 @@ class ManagerActivity : TvActivity() {
     }
 
     private fun ownerHelp() {
-        Ui.info(
-            this, "开启设备所有者模式",
-            "需要用电脑操作一次：\n\n" +
-                "1. 先在电视「设置 → 账号」里退出所有已登录的账号（系统要求，否则会失败）\n" +
-                "2. 电视打开 USB/网络调试，电脑执行：\n   adb connect 电视IP\n   ${Owner.ACTIVATE_CMD}\n" +
-                "3. 看到 Success 后回到这里\n\n" +
-                "开启后：卸载应用免确认、可以隐藏原厂桌面和广告等预装应用、可以锁定默认桌面、可以防止孩子在系统设置里卸载本套应用。\n\n" +
-                "随时可以在这里解除，解除时会自动恢复所有改动。"
-        )
+        // 不需要电脑：电视管家连接电视自己的调试服务来开启
+        OneClick.run(this, "开启设备所有者模式",
+            "开启后：卸载应用免确认、可以隐藏原厂桌面和广告等预装应用、可以锁定默认桌面、可以防止孩子在系统设置里卸载本套应用。" +
+                "随时可以在这里解除，解除时会自动恢复所有改动。\n\n" +
+                "注意：系统要求电视上没有登录任何账号，否则会失败（会提示你先退出账号）。",
+            { listOf(LocalAdb.setDeviceOwner(it)) }) { reload() }
     }
 
     private fun systemHelp(p: Pkg) {

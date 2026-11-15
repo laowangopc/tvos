@@ -246,7 +246,7 @@ class MemberActivity : TvActivity() {
 
         if (order == null && trialDays > 0) {
             header("免费试用")
-            action("trial", "免费试用 $trialDays 天", if (ordering) "…" else "领取 ▶",
+            action("trial", "免费试用 $trialDays 天", if (ordering) "…" else "领取",
                 sub = "每台电视一次，不用付款，到期不会自动扣费") { claim("trial", "领取") { Remote.trial(act) } }
         }
 
@@ -259,7 +259,7 @@ class MemberActivity : TvActivity() {
                 header("扫码支付")
                 custom(ImageView(act).apply { setImageBitmap(o.qr); contentDescription = "付款二维码" }, act.dp(200), act.dp(200))
                 info("${o.name} · ${Remote.yuan(o.amount)}\n用微信或支付宝扫一扫，在手机上完成付款。付款后电视会自动开通，不用做别的操作。")
-                action("cancel", "换一个套餐", "返回 ▶") { order = null; render() }
+                action("cancel", "换一个套餐", "返回") { order = null; render() }
             }
             ps == null -> {
                 header(title)
@@ -269,7 +269,7 @@ class MemberActivity : TvActivity() {
                 header(title)
                 for (p in ps) {
                     val perDay = if (p.days >= 60) "  约 ${Remote.yuan(p.price * 30 / p.days)}/月" else ""
-                    action("plan:${p.id}", "${p.name} · ${p.days} 天", if (ordering) "…" else "${Remote.yuan(p.price)} ▶",
+                    action("plan:${p.id}", "${p.name} · ${p.days} 天", if (ordering) "…" else Remote.yuan(p.price),
                         sub = "微信、支付宝扫码支付，付款后自动开通$perDay") { buy(p) }
                 }
             }
@@ -282,7 +282,7 @@ class MemberActivity : TvActivity() {
                 custom(img, act.dp(200), act.dp(200))
                 info("用微信扫一扫上面的二维码。\n本机编号：${License.pretty(code)}（客服可能会问到）")
                 if (License.url(act) != null) {
-                    action("refresh", "我已付款，立即检查", if (checking) "检查中…" else "▶",
+                    action("refresh", "我已付款，立即检查", if (checking) "检查中…" else "",
                         sub = "这个页面开着时会自动检查；也可以关掉，12 小时内自动生效") { fetchStatic(silent = false) }
                 } else {
                     info("这个版本没有配置证书地址，开通后请联系客服。")

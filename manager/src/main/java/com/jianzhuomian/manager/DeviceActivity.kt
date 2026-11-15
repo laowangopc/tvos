@@ -102,7 +102,7 @@ class DeviceActivity : TvActivity() {
 
         header("这台电视")
         info("${info.brand} ${info.model}".trim() + "\nAndroid ${info.androidRelease} · ${info.resolution} · ${info.totalRamMb}MB")
-        action("profile", "适配档案", p?.name ?: "未收录 · 通用指引") {
+        action("profile", "适配档案", (p?.name ?: "未收录 · 通用指引") + " ▶") {
             Ui.info(this@DeviceActivity, p?.name ?: "未收录型号",
                 (p?.notes?.ifBlank { null } ?: "还没有为这个型号收录专门的适配方案，正在使用通用指引。") +
                     (p?.knownIssues?.takeIf { it.isNotEmpty() }?.joinToString("\n• ", "\n\n已知问题：\n• ") ?: ""))
@@ -141,10 +141,15 @@ class DeviceActivity : TvActivity() {
                 false
             }
         }
+        if (!c.hasOverlay || !c.accessibilityOn || !c.isDefaultHome) action("oneclick", "一键开启（不需要电脑）", "▶",
+            sub = "自动打开悬浮窗、无障碍守护、默认桌面、后台白名单") {
+            OneClick.run(this@DeviceActivity, "一键开启", "会自动打开：在其他应用上层显示、无障碍守护、设为默认桌面、后台白名单。",
+                { LocalAdb.setupBasics(it) }) { refresh() }
+        }
         // 白名单没有统一的系统接口，查不到是否已加入：直接给本机型的操作步骤，让家长自己确认
         action("cap_whitelist", "加入后台 / 自启动白名单", "请手动确认 ▶",
             sub = "防止答题守护被系统清理") { guide("加入后台 / 自启动白名单", "whitelist") }
-        action("owner", "设备所有者模式（可选，最强）", if (c.isDeviceOwner) "✓ 已开启" else "未开启") {
+        action("owner", "设备所有者模式（可选，最强）", if (c.isDeviceOwner) "✓ 已开启 ▶" else "未开启 ▶") {
             Ui.info(this@DeviceActivity, "设备所有者模式",
                 "开启后可免确认卸载、隐藏预装应用、强制锁定默认桌面。在「电视管家」主页按说明开启。")
         }
@@ -153,13 +158,13 @@ class DeviceActivity : TvActivity() {
         info((if (c.launcherInstalled) "✓" else "—") + " 简桌面    " +
             (if (c.quizInstalled) "✓" else "—") + " 每日一练    " +
             (if (c.managerInstalled) "✓" else "—") + " 电视管家")
-        action("market", "应用市场", if (c.hasAppMarket) "✓ 已安装" else "未安装") {
+        action("market", "应用市场", if (c.hasAppMarket) "✓ 已安装 ▶" else "未安装 ▶") {
             guide("安装应用市场", "install")
         }
 
         header("维护")
         action("report", "导出设备信息", "供排查 ▶") { exportReport() }
-        action("update", "更新适配档案", "▶") { updateProfiles() }
+        action("update", "更新适配档案") { updateProfiles() }
     }
 
     private fun exportReport() {

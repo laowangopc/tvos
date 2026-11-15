@@ -25,4 +25,6 @@ apply(from = rootProject.file("gradle/tvos-app.gradle"))
 dependencies {
     // 只用来生成会员开通二维码（纯 Java，无安卓依赖）
     implementation("com.google.zxing:core:3.5.3")
+    // 「一键开启」：连接电视自己的调试服务执行配置命令，代替家长用电脑敲 adb（纯 Kotlin，Apache 2.0）
+    implementation("dev.mobile:dadb:1.2.10")
 }

@@ -67,6 +67,8 @@
       <pre id="codesOut" hidden></pre>
     </section>
 
+    <section class="card" id="payErrCard" hidden><h2>最近支付错误</h2><p class="dim">电视上提示「获取收款码失败」时，汇付返回的原因会记在这里（服务重启后清空）</p><pre id="payErr"></pre></section>
+
     <section class="card"><h2>最近订单</h2><table><thead><tr><th>订单号</th><th>电视</th><th>套餐</th><th>金额</th><th>状态</th><th>时间</th><th></th></tr></thead><tbody id="orders"></tbody></table></section>
   </div>
 </main>
@@ -106,6 +108,9 @@
       const sm = document.createElement("small"); sm.textContent = k; const b = document.createElement("b"); b.textContent = v;
       d.append(sm, b); $("stats").appendChild(d);
     }
+    const pe = s.pay_errors || [];
+    $("payErrCard").hidden = pe.length === 0;
+    $("payErr").textContent = pe.map((e) => `${ago(e.ago)}  ${pretty(e.device)}  ${e.plan}\n  ${e.error}`).join("\n\n");
     const o = await api("orders");
     $("orders").textContent = "";
     for (const x of o.orders) {

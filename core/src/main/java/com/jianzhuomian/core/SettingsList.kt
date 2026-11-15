@@ -240,11 +240,16 @@ class SettingsList(
         }
     }
 
+    /**
+     * 一行可以点的项。value 以「▶」结尾表示点了会打开新页面或弹窗：显示右箭头（「▶」本身不显示）。
+     * 其他的（直接执行的操作、只是展示状态的行）不显示箭头，免得让人以为还能点进去。
+     */
     fun action(key: String, label: String, value: String = "", icon: Drawable? = null, sub: String? = null, onClick: () -> Unit) {
         val r = row(key, label, icon, sub)
+        val opens = value.endsWith("▶")
         val clean = value.removeSuffix("▶").trim()
-        if (clean.isNotEmpty()) r.right.addView(valueText(clean, if (value.endsWith("▶")) P.accent else P.dim))
-        r.right.addView(chevron())
+        if (clean.isNotEmpty()) r.right.addView(valueText(clean, if (opens) P.accent else P.dim))
+        if (opens) r.right.addView(chevron())
         r.root.setOnClickListener { onClick() }
     }
 }

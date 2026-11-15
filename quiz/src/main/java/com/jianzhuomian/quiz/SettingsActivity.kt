@@ -88,7 +88,7 @@ class SettingsActivity : TvActivity() {
 
         header("快捷操作")
         action("quiz_now", "马上出一轮题") { Prefs.lockNow(); finish() }
-        action("pause", "暂停出题", if (Prefs.isPaused()) "到 ${hm(Prefs.pauseUntil)}" else "未暂停") { pauseDialog() }
+        action("pause", "暂停出题", if (Prefs.isPaused()) "到 ${hm(Prefs.pauseUntil)} ▶" else "未暂停 ▶") { pauseDialog() }
 
         header("权限")
         val overlay = Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(this@SettingsActivity)

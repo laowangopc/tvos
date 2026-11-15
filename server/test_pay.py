@@ -290,6 +290,17 @@ class PayTest(unittest.TestCase):
         self.assertEqual(400, self.admin("reduce", {"device": DEVICE, "days": 0})[0])
         self.assertEqual(404, self.admin("reduce", {"device": "ZZZZZZZZZZ", "days": "all"})[0])
 
+    def test_pay_errors_shown_in_admin(self):
+        def boom(*a, **k):
+            raise RuntimeError("预下单失败：10000001 产品未开通")
+        self.svc.pay.create = boom
+        s, r = self.tv("order", plan="month")
+        self.assertEqual(502, s)
+        self.assertEqual("获取收款码失败，请稍后再试", r["message"])  # 电视上不显示汇付的内部原因
+        errs = self.admin("summary")[1]["pay_errors"]
+        self.assertEqual(1, len(errs))
+        self.assertIn("产品未开通", errs[0]["error"])
+
     def test_pay_disabled_without_merchant(self):
         srv = app.build_server(0, ":memory:", "http://x", "")
         self.assertEqual({"pay": False, "plans": [], "trial_days": 0, "codes": False},
