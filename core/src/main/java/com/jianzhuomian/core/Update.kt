@@ -1,5 +1,6 @@
 package com.jianzhuomian.core
 
+import com.jianzhuomian.core.Net
 import android.content.Context
 import org.json.JSONObject
 import java.io.File
@@ -82,7 +83,7 @@ object Update {
     fun download(app: App, dest: File): Boolean {
         try {
             val md = MessageDigest.getInstance("SHA-256")
-            val c = URL(app.url).openConnection() as HttpURLConnection
+            val c = Net.open(URL(app.url))
             c.connectTimeout = 10_000
             c.readTimeout = 20_000
             try {
@@ -112,7 +113,7 @@ object Update {
     }
 
     private fun get(u: String, max: Int): ByteArray? {
-        val c = URL(u).openConnection() as HttpURLConnection
+        val c = Net.open(URL(u))
         c.connectTimeout = 8000
         c.readTimeout = 8000
         return try {

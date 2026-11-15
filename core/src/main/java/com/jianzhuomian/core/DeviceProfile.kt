@@ -1,5 +1,6 @@
 package com.jianzhuomian.core
 
+import com.jianzhuomian.core.Net
 import android.content.Context
 import android.util.Log
 import org.json.JSONArray
@@ -109,7 +110,7 @@ object DeviceProfile {
     }
 
     private fun fetch(urlStr: String, max: Int): String {
-        val c = URL(urlStr).openConnection() as HttpURLConnection
+        val c = Net.open(URL(urlStr))
         c.connectTimeout = 10_000
         c.readTimeout = 15_000
         c.instanceFollowRedirects = true

@@ -1,5 +1,6 @@
 package com.jianzhuomian.launcher
 
+import com.jianzhuomian.core.Net
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -70,7 +71,7 @@ object Wallpaper {
         val img = JSONObject(json).getJSONArray("images").getJSONObject(0)
         val url = "https://cn.bing.com" + img.getString("url")
         val tmp = File(ctx.filesDir, "bing.tmp")
-        (URL(url).openConnection() as HttpURLConnection).apply {
+        Net.open(URL(url)).apply {
             connectTimeout = 8000; readTimeout = 15000
         }.inputStream.use { input -> tmp.outputStream().use { input.copyTo(it) } }
         tmp.renameTo(bingFile(ctx))
@@ -97,7 +98,7 @@ object Wallpaper {
     }
 
     fun http(url: String): String =
-        (URL(url).openConnection() as HttpURLConnection).run {
+        Net.open(URL(url)).run {
             connectTimeout = 8000
             readTimeout = 10000
             inputStream.bufferedReader().use { it.readText() }

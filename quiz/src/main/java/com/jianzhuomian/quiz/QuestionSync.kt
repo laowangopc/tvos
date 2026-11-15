@@ -1,5 +1,6 @@
 package com.jianzhuomian.quiz
 
+import com.jianzhuomian.core.Net
 import android.content.Context
 import android.util.Log
 import org.json.JSONArray
@@ -117,7 +118,7 @@ object QuestionSync {
     }
 
     private fun fetch(u: URL, max: Int): String {
-        val c = u.openConnection() as HttpURLConnection
+        val c = Net.open(u)
         c.connectTimeout = 10_000
         c.readTimeout = 15_000
         c.instanceFollowRedirects = true

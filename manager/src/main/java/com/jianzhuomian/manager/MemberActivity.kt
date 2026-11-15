@@ -141,7 +141,7 @@ class MemberActivity : TvActivity() {
                         System.currentTimeMillis() + j.optInt("expires_in", 600) * 1000L)
                     ui.render("cancel")
                 } else {
-                    Toast.makeText(this, r.message ?: "连不上服务器，请检查电视的网络", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, r.message ?: "连不上服务器。可以在「电视管家 → 设备检测 → 网络诊断」里查看原因", Toast.LENGTH_LONG).show()
                     ui.render("plan:${p.id}")
                 }
             }
@@ -178,7 +178,7 @@ class MemberActivity : TvActivity() {
                     Toast.makeText(this, "$what 成功，已增加 ${r.json!!.optInt("days")} 天会员", Toast.LENGTH_LONG).show()
                     ui.render("state")
                 } else {
-                    Toast.makeText(this, r.message ?: "连不上服务器，请检查电视的网络", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, r.message ?: "连不上服务器。可以在「电视管家 → 设备检测 → 网络诊断」里查看原因", Toast.LENGTH_LONG).show()
                     ui.render(key)
                 }
             }
