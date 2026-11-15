@@ -63,9 +63,17 @@ class DeviceActivity : TvActivity() {
     }
 
     private fun refresh() {
-        caps = Device.capabilities(this)
-        profile = DeviceProfile.match(this, info)
-        ui.render()
+        // 检测要查询系统里的应用和设置，放到后台做，界面先显示出来
+        Thread {
+            val c = try { Device.capabilities(this) } catch (_: Exception) { null }
+            val p = try { DeviceProfile.match(this, info) } catch (_: Exception) { null }
+            runOnUiThread {
+                if (isFinishing) return@runOnUiThread
+                if (c != null) caps = c
+                profile = p
+                ui.render()
+            }
+        }.start()
     }
 
     private fun steps(key: String): List<String> =
@@ -89,7 +97,7 @@ class DeviceActivity : TvActivity() {
     }
 
     private fun SettingsList.build() {
-        val c = caps ?: return
+        val c = caps ?: run { header("这台电视"); info("正在检测…"); return }
         val p = profile
 
         header("这台电视")

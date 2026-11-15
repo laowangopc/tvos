@@ -18,8 +18,9 @@ import kotlin.math.max
 /** 视觉素材的生成与处理：主色提取、自动横幅、渐隐大图、氛围模糊。全部在本地完成，结果带缓存。 */
 object Art {
 
-    private val colors = HashMap<String, Int>()
-    private val banners = HashMap<String, Bitmap>()
+    // 后台线程预先生成、界面线程读取：用加锁的表
+    private val colors: MutableMap<String, Int> = java.util.Collections.synchronizedMap(HashMap())
+    private val banners: MutableMap<String, Bitmap> = java.util.Collections.synchronizedMap(HashMap())
 
     fun clearCache() {
         colors.clear(); banners.clear()

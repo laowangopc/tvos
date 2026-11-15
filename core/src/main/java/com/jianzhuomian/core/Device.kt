@@ -105,7 +105,7 @@ object Device {
             accessibilityOn = guardAccessibilityOn(ctx),
             isDeviceOwner = isDeviceOwner(ctx),
             hasAppMarket = MARKETS.any { Peers.installed(ctx, it) } ||
-                Apps.launchable(ctx).any { a -> listOf("市场", "商店", "store", "market").any { it in a.label.lowercase() } },
+                Apps.labels(ctx).any { (_, label) -> listOf("市场", "商店", "store", "market").any { it in label.lowercase() } },
             launcherInstalled = Peers.installed(ctx, Peers.LAUNCHER),
             quizInstalled = Peers.installed(ctx, Peers.QUIZ),
             managerInstalled = Peers.installed(ctx, Peers.MANAGER),

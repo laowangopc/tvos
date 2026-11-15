@@ -107,9 +107,7 @@ class HomeActivity : TvActivity() {
         override fun onReceive(c: Context, i: Intent) {
             appsDirty = true
             Art.clearCache()
-            if (resumed) {
-                reloadApps(); render()
-            }
+            if (resumed) reloadApps()
         }
     }
 
@@ -151,15 +149,9 @@ class HomeActivity : TvActivity() {
     override fun onResume() {
         super.onResume()
         resumed = true
-        if (appsDirty) reloadApps()
         applyWallpaper()
-        render()
-        if (firstShow) {
-            firstShow = false
-            Motion.enter(topBar, 0, -12f)
-            Motion.enter(hero, 80, 0f, -24f)
-            rows.forEachIndexed { i, r -> Motion.enter(r, 160L + i * 70L, 36f) }
-        }
+        render() // 外框、时钟、顶栏马上显示；应用行等后台读好再补上
+        if (appsDirty) reloadApps() else showFirst()
         handler.removeCallbacks(tick)
         handler.post(tick)
         refreshOnline()
@@ -221,10 +213,52 @@ class HomeActivity : TvActivity() {
         return super.onKeyDown(keyCode, event)
     }
 
+    private var loadingApps = false
+
+    /**
+     * 在后台读应用列表并提前生成卡片图：电视上装了几十个应用时，图标、横幅加载要好几百毫秒，
+     * 放在界面线程里会让按主页键回桌面时卡一下、黑一下。读好之后再刷新界面。
+     */
     private fun reloadApps() {
-        apps = Apps.launchable(this)
-        Layout.sync(apps)
+        if (loadingApps) return
+        loadingApps = true
         appsDirty = false
+        io.execute {
+            val list = try { Apps.launchable(this) } catch (_: Exception) { null }
+            if (list != null) for (e in list) {
+                try {
+                    val color = Art.dominant(e.pkg, e.banner ?: e.icon, P.accent)
+                    for (grid in listOf(false, true)) {
+                        val w = tileWidth(grid)
+                        Art.banner(e.pkg, e.banner, e.icon, color, w, w * 9 / 16, dpf(14f))
+                    }
+                } catch (_: Throwable) {
+                }
+            }
+            handler.post {
+                loadingApps = false
+                if (isFinishing || list == null) return@post
+                apps = list
+                Layout.sync(apps)
+                if (appsDirty) reloadApps() // 读的过程中又装卸了应用
+                if (resumed) { render(); showFirst() }
+            }
+        }
+    }
+
+    /** 第一次显示时的进场动画（等应用读好、行都建好以后） */
+    private fun showFirst() {
+        if (!firstShow || (apps.isEmpty() && loadingApps)) return
+        firstShow = false
+        Motion.enter(topBar, 0, -12f)
+        Motion.enter(hero, 80, 0f, -24f)
+        rows.forEachIndexed { i, r -> Motion.enter(r, 160L + i * 70L, 36f) }
+    }
+
+    /** 卡片宽度：分组横排固定宽度，网格按屏幕宽度五等分（和 addRow 一致） */
+    private fun tileWidth(grid: Boolean): Int {
+        val avail = resources.displayMetrics.widthPixels - dp(60) - dp(72)
+        return if (grid) (avail - dp(22) * 4) / 5 else dp(180)
     }
 
     // ------------------------------------------------------------ 外框
@@ -330,13 +364,24 @@ class HomeActivity : TvActivity() {
             wallView.setImageDrawable(d)
             scrim.background = null
         } else {
-            val bmp = Wallpaper.loadImage(this, id)
-            if (bmp != null) {
-                wallView.scaleType = ImageView.ScaleType.CENTER_CROP
-                wallView.setImageBitmap(bmp)
-            } else {
+            // 先放极光占位，图片在后台解码好再换上（大图解码在电视上要几百毫秒）
+            if (wallView.drawable !is android.graphics.drawable.BitmapDrawable) {
                 wallView.scaleType = ImageView.ScaleType.FIT_XY
-                wallView.setImageDrawable(AuroraDrawable(P)) // 图片还没下载好时先用极光
+                wallView.setImageDrawable(AuroraDrawable(P))
+            }
+            io.execute {
+                val bmp = try { Wallpaper.loadImage(this, id) } catch (_: Throwable) { null }
+                handler.post {
+                    if (isFinishing || wallKey != key) return@post
+                    if (bmp != null) {
+                        wallView.scaleType = ImageView.ScaleType.CENTER_CROP
+                        wallView.setImageBitmap(bmp)
+                    } else {
+                        wallView.scaleType = ImageView.ScaleType.FIT_XY
+                        wallView.setImageDrawable(AuroraDrawable(P)) // 图片还没下载好时先用极光
+                    }
+                    backdrop.post { frost?.capture() }
+                }
             }
             val base = if (P.light) 0xFFFFFF else 0x000000
             val a = (Layout.dim * 255 / 100).coerceIn(0, 230)
@@ -370,7 +415,7 @@ class HomeActivity : TvActivity() {
         val target = allFocusables(window.decorView).firstOrNull { focusTag != null && it.tag == focusTag }
             ?: firstTile() ?: allFocusables(topBar).firstOrNull()
         target?.requestFocus()
-        if (rows.isEmpty()) showEmptyHero(parent)
+        if (rows.isEmpty() && !loadingApps) showEmptyHero(parent) // 应用还在后台读的时候不显示"没有应用"
     }
 
     private fun pill(iconRes: Int?, label: String, tag: String? = null, onClick: (() -> Unit)? = null): LinearLayout =
@@ -572,8 +617,7 @@ class HomeActivity : TvActivity() {
             clipChildren = false
             clipToPadding = false
         }
-        val avail = resources.displayMetrics.widthPixels - dp(60) - dp(72)
-        val w = if (grid) (avail - dp(22) * 4) / 5 else dp(180)
+        val w = tileWidth(grid)
         items.forEachIndexed { i, e ->
             strip.addView(tile(e, w, row, parent, kid), lp(WRAP, WRAP).apply { if (i > 0) leftMargin = dp(22) })
         }

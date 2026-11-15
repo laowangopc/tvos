@@ -66,9 +66,14 @@ class SettingsActivity : TvActivity() {
         }
         toggle("boot", "开机后先答题", { Prefs.lockOnBoot }) { Prefs.lockOnBoot = it }
 
-        val bank = QuestionBank.get(this@SettingsActivity)
-        val subjects = bank.subjectsFor(Prefs.grade)
+        val bank = QuestionBank.peek()
         header("出题科目（${gradeName(Prefs.grade)}）")
+        if (bank == null) {
+            // 题库还在后台读：先显示别的设置，读好后刷新
+            info("正在读取题库…")
+            QuestionBank.preload(this@SettingsActivity) { runOnUiThread { if (!isFinishing) render() } }
+        }
+        val subjects = bank?.subjectsFor(Prefs.grade).orEmpty()
         for (s in subjects) {
             toggle("sub:$s", s, { s !in Prefs.disabledSubjects }) { on ->
                 val d = Prefs.disabledSubjects.toMutableSet()
@@ -105,7 +110,7 @@ class SettingsActivity : TvActivity() {
 
         header("统计")
         info("今天答对 ${Prefs.todayCorrect} 题，答错 ${Prefs.todayWrong} 题\n累计答对 ${Prefs.totalCorrect} 题，答错 ${Prefs.totalWrong} 题")
-        info("题库共 ${bank.all.size} 道题（含在线题 ${Prefs.syncCount} 道，与内置重复的只算一次），另有数学题按年级自动生成")
+        if (bank != null) info("题库共 ${bank.all.size} 道题（含在线题 ${Prefs.syncCount} 道，与内置重复的只算一次），另有数学题按年级自动生成")
     }
 
     private fun syncSummary(): String {

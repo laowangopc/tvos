@@ -67,6 +67,24 @@ class AppEntry(
 
 object Apps {
     /** 所有可启动的应用（电视应用优先，并取它们的横幅图），不含调用者自己 */
+    /** 只要包名和名字（不加载图标、横幅，快很多）：判断"有没有应用市场"之类的场合用 */
+    fun labels(ctx: Context): List<Pair<String, String>> {
+        val pm = ctx.packageManager
+        val out = LinkedHashMap<String, String>()
+        for (cat in listOf(Intent.CATEGORY_LEANBACK_LAUNCHER, Intent.CATEGORY_LAUNCHER)) {
+            val list = try {
+                pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(cat), 0)
+            } catch (_: Exception) {
+                emptyList()
+            }
+            for (ri in list) {
+                val pkg = ri.activityInfo?.packageName ?: continue
+                if (!out.containsKey(pkg)) out[pkg] = ri.loadLabel(pm)?.toString() ?: pkg
+            }
+        }
+        return out.toList()
+    }
+
     fun launchable(ctx: Context): List<AppEntry> {
         val pm = ctx.packageManager
         val map = LinkedHashMap<String, AppEntry>()
