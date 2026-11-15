@@ -40,4 +40,12 @@ class NetTest {
         assertTrue(steps[0].ok)
         assertFalse(steps[1].ok)
     }
+
+    @Test
+    fun managerMayUseTheNetwork() {
+        // 电视管家里有会员、远程管理、应用更新：曾经漏了联网权限，所有联网功能都被系统拦下
+        val app = org.robolectric.RuntimeEnvironment.getApplication()
+        val info = app.packageManager.getPackageInfo(app.packageName, android.content.pm.PackageManager.GET_PERMISSIONS)
+        assertTrue(info.requestedPermissions.orEmpty().contains(android.Manifest.permission.INTERNET))
+    }
 }
