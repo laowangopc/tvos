@@ -185,6 +185,6 @@ class FlowView(ctx: Context, palette: IntArray = Flow.palette(P)) : View(ctx) {
         val b = small ?: return
         dst.set(0, 0, width, height)
         c.drawBitmap(b, null, dst, blit)
-        c.drawRect(dst, grain)
+        // 不再叠全屏噪点：在放大到 4K 的大屏上，噪点会让整个画面看起来像蒙了一层雾
     }
 }

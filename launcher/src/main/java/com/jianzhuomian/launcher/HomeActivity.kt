@@ -225,10 +225,7 @@ class HomeActivity : TvActivity() {
             if (list != null) for (e in list) {
                 try {
                     val color = Art.dominant(e.pkg, e.banner ?: e.icon, P.accent)
-                    for (grid in listOf(false, true)) {
-                        val w = tileWidth(grid)
-                        Art.banner(e.pkg, e.banner, e.icon, color, w, w * 9 / 16, dpf(14f))
-                    }
+                    for (grid in listOf(false, true)) tileArt(e, color, tileWidth(grid))
                 } catch (_: Throwable) {
                 }
             }
@@ -250,6 +247,13 @@ class HomeActivity : TvActivity() {
         Motion.enter(topBar, 0, -12f)
         Motion.enter(hero, 80, 0f, -24f)
         rows.forEachIndexed { i, r -> Motion.enter(r, 160L + i * 70L, 36f) }
+    }
+
+    /** 卡片图：按焦点放大后的像素生成（再加一点余量），显示时只缩小不放大，任何时候都是清晰的 */
+    private fun tileArt(e: AppEntry, color: Int, w: Int): Bitmap {
+        val k = 1.15f
+        val bw = (w * k).toInt()
+        return Art.banner(e.pkg, e.banner, e.icon, color, bw, bw * 9 / 16, dpf(14f) * k)
     }
 
     /** 卡片宽度：分组横排固定宽度，网格按屏幕宽度五等分（和 addRow 一致） */
@@ -498,7 +502,8 @@ class HomeActivity : TvActivity() {
         heroClockMin = null
         if (Layout.clockStyle == "big") {
             fun clockText(s: String) = text(s, 76f).apply {
-                typeface = Typeface.create("sans-serif-thin", Typeface.NORMAL)
+                // 不用最细的字重：电视把 1080p 画面放大到 4K 后，太细的笔画会断断续续、看着发虚
+                typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
                 includeFontPadding = false
                 letterSpacing = -0.02f
                 tabularDigits()
@@ -636,7 +641,8 @@ class HomeActivity : TvActivity() {
             clipToOutline = true
         }
         card.addView(ImageView(this).apply {
-            setImageBitmap(Art.banner(e.pkg, e.banner, e.icon, color, w, h, dpf(14f)))
+            // 图按放大后的尺寸生成：卡片获得焦点会放大 10%，图如果只按原尺寸生成，放大后就发虚
+            setImageBitmap(tileArt(e, color, w))
             scaleType = ImageView.ScaleType.CENTER_CROP
         }, FrameLayout.LayoutParams(MATCH, MATCH))
 
@@ -683,7 +689,8 @@ class HomeActivity : TvActivity() {
     private fun onTileFocused(e: AppEntry, row: View) {
         // 焦点行固定在锚点位置，其他行变暗
         rowsScroll.smoothScrollTo(0, row.top - rowsBox.paddingTop)
-        for (r in rows) r.animate().alpha(if (r === row) 1f else 0.45f).setDuration(220).start()
+        // 其他行只稍微压暗：压得太暗（之前 45%）文字看起来是糊的
+        for (r in rows) r.animate().alpha(if (r === row) 1f else 0.72f).setDuration(220).start()
         // 快速连按方向键时不必每一格都换大图
         pendingHero = e
         handler.removeCallbacks(heroRunnable)

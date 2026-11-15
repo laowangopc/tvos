@@ -85,6 +85,19 @@ object Apps {
         return out.toList()
     }
 
+    /**
+     * 尽量取应用横幅的高清版本。系统默认按电视的屏幕密度给（多数是 320×180），
+     * 桌面上的卡片比这大，放大后发虚；很多应用同时带了更高清的横幅，直接取那一份
+     */
+    private fun sharpBanner(pm: android.content.pm.PackageManager, ai: android.content.pm.ActivityInfo): android.graphics.drawable.Drawable? = try {
+        val id = if (ai.banner != 0) ai.banner else ai.applicationInfo.banner
+        if (id == 0) null
+        else pm.getResourcesForApplication(ai.applicationInfo)
+            .getDrawableForDensity(id, android.util.DisplayMetrics.DENSITY_XXHIGH, null)
+    } catch (_: Throwable) {
+        null
+    }
+
     fun launchable(ctx: Context): List<AppEntry> {
         val pm = ctx.packageManager
         val map = LinkedHashMap<String, AppEntry>()
@@ -99,7 +112,7 @@ object Apps {
                 val pkg = ai.packageName
                 if (pkg == ctx.packageName || map.containsKey(pkg)) continue
                 val banner = if (cat == Intent.CATEGORY_LEANBACK_LAUNCHER) {
-                    try {
+                    sharpBanner(pm, ai) ?: try {
                         ai.loadBanner(pm) ?: ai.applicationInfo.loadBanner(pm)
                     } catch (_: Exception) {
                         null
