@@ -46,7 +46,8 @@ object Layout {
         get() = sp.getString("clock", "big")!!
         set(v) = sp.edit().putString("clock", v).apply()
     var wallpaper: String
-        get() = sp.getString("wallpaper", null) ?: if (lowEnd) "aurora" else "flow" // 低配电视默认用静态壁纸
+        // 默认用静止的主题渐变：流光在大屏上会显得发雾、光在飘。想要的家长可以在桌面设置里换成流光
+        get() = sp.getString("wallpaper", null) ?: "theme"
         set(v) = sp.edit().putString("wallpaper", v).apply()
     var dim: Int
         get() = sp.getInt("dim", 35)

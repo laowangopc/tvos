@@ -61,13 +61,10 @@ class HomeActivity : TvActivity() {
     private lateinit var backdrop: FrameLayout
     private lateinit var shelf: FrameLayout
     private lateinit var shelfShadow: ShadowView
-    private lateinit var spot: SpotlightView
     private var frostAnim: android.animation.ValueAnimator? = null
     private lateinit var wallView: ImageView
     private lateinit var flowView: FlowView
     private lateinit var scrim: View
-    private val ambient = arrayOfNulls<ImageView>(2)
-    private var front = 0
     private lateinit var topBar: LinearLayout
     private lateinit var hero: LinearLayout
     private lateinit var heroGreet: TextView
@@ -277,10 +274,6 @@ class HomeActivity : TvActivity() {
         // 流光：缓慢流动的同色系渐变，颜色随焦点应用平滑过渡
         flowView = FlowView(this)
         backdrop.addView(flowView, FrameLayout.LayoutParams(MATCH, MATCH))
-        for (i in 0..1) {
-            ambient[i] = ImageView(this).apply { scaleType = ImageView.ScaleType.FIT_XY; alpha = 0f }
-            backdrop.addView(ambient[i], FrameLayout.LayoutParams(MATCH, MATCH))
-        }
         backdrop.addView(View(this).apply {
             background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
                 intArrayOf(Art.withAlpha(P.bg2, 0x78), Art.withAlpha(P.bg2, 0x18), 0))
@@ -300,8 +293,6 @@ class HomeActivity : TvActivity() {
         glassView.background = glassView.frostBg(30, P.glass(if (P.light) 0x70 else 0x48))
         shelf.addView(glassView, FrameLayout.LayoutParams(MATCH, MATCH))
         // 聚光：焦点卡片背后的一团光，像玻璃被它照亮
-        spot = SpotlightView(this)
-        shelf.addView(spot, FrameLayout.LayoutParams(MATCH, MATCH))
         rowsScroll = AnchorScroll(this).apply {
             isVerticalScrollBarEnabled = false
             clipChildren = false
@@ -559,24 +550,9 @@ class HomeActivity : TvActivity() {
             v.animate().alpha(1f).translationY(0f).setDuration(260).setInterpolator(Motion.ease).start()
         }
 
-        // 大图与氛围色交叉淡化
-        val color = Art.dominant(e.pkg, e.banner ?: e.icon, P.accent)
-        val src: Bitmap = Art.banner(e.pkg, e.banner, e.icon, color, 640, 360)
-        val back = 1 - front
-        // 不再把应用横幅放大铺在右上角：真实应用的横幅带文字和标志，放大淡化后像一块脏印子，和壁纸打架。
-        // 只保留从横幅里取出的颜色，做成整屏柔和的氛围光
-        ambient[back]!!.setImageBitmap(Art.ambient(src))
-        // 背景是照片（必应、自定义）时不叠大图和氛围色：两张图叠在一起会打架。
-        // 只有图标、没有电视横幅的应用也不显示大图：图标放大成整块会很粗糙
-        val photo = Wallpaper.isImage(Layout.wallpaper)
-        val flowing = Layout.wallpaper == "flow"
-        if (flowing) flowView.setPalette(Flow.palette(P, color))
-        // 流光模式下氛围图只做点缀，主要的颜色变化交给流光
-        val ambA = if (photo) 0f else if (flowing) (if (P.light) 0.14f else 0.22f) else (if (P.light) 0.32f else 0.45f)
-        ambient[back]!!.animate().alpha(ambA).setDuration(520).start()
-        ambient[front]!!.animate().alpha(0f).setDuration(520).start()
-        front = back
-        refreshFrost(560)
+        // 背景保持静止：不再放大应用横幅、不再叠整屏氛围色（大屏上会发雾、和壁纸打架）。
+        // 只有家长主动选了「流光」壁纸时，流光颜色跟着焦点应用缓慢变化
+        if (Layout.wallpaper == "flow") flowView.setPalette(Flow.palette(P, Art.dominant(e.pkg, e.banner ?: e.icon, P.accent)))
     }
 
     private fun showEmptyHero(parent: Boolean) {
@@ -647,19 +623,6 @@ class HomeActivity : TvActivity() {
             setOnLongClickListener { appMenu(e); true }
         }
         val holder = FrameLayout(this).apply { clipChildren = false; clipToPadding = false }
-        // 焦点光晕：应用主色的柔光，落在卡片下方
-        // 光晕视图的半径取宽高较小值的一半，保证渐变在边缘完全透明，不会出现硬边
-        val gw = (w * 1.35f).toInt()
-        val gh = (w * 0.95f).toInt()
-        val glow = View(this).apply {
-            background = GradientDrawable().apply {
-                gradientType = GradientDrawable.RADIAL_GRADIENT
-                gradientRadius = minOf(gw, gh) / 2f
-                colors = intArrayOf(Art.withAlpha(color, 0xA0), Art.withAlpha(color, 0x40), Art.withAlpha(color, 0))
-            }
-            alpha = 0f
-        }
-        holder.addView(glow, FrameLayout.LayoutParams(gw, gh, Gravity.CENTER).apply { topMargin = dp(16) })
         // 投影：卡片"浮"在托盘上；获得焦点时抬起，阴影变大、下移
         val sb = dp(16)
         val shadow = ShadowView(this, 14f, 16f, 6f).apply { alpha = 0.55f }
@@ -676,8 +639,7 @@ class HomeActivity : TvActivity() {
             setImageBitmap(Art.banner(e.pkg, e.banner, e.icon, color, w, h, dpf(14f)))
             scaleType = ImageView.ScaleType.CENTER_CROP
         }, FrameLayout.LayoutParams(MATCH, MATCH))
-        val sheen = SheenView(this)
-        card.addView(sheen, FrameLayout.LayoutParams(MATCH, MATCH))
+
         val border = RimView(this, 14f).apply { alpha = 0f }
         card.addView(border, FrameLayout.LayoutParams(MATCH, MATCH))
         if (parent) {
@@ -705,41 +667,17 @@ class HomeActivity : TvActivity() {
             Motion.focus(holder, has, 1.1f)
             shadow.animate().alpha(if (has) 1f else 0.55f).translationY(if (has) dpf(12f) else 0f)
                 .scaleX(if (has) 1.05f else 1f).scaleY(if (has) 1.05f else 1f).setDuration(280).start()
-            Breath.detach(glow)
-            glow.animate().alpha(if (has) 1f else 0f).setDuration(if (has) 320 else 160).withEndAction {
-                // 停稳后光晕跟着呼吸一明一暗
-                if (has && outer.isFocused) Breath.attach(glow) { b -> glow.alpha = 0.68f + 0.32f * b }
-            }.start()
+
             border.animate().alpha(if (has) 1f else 0f).setDuration(160).start()
             label.setTextColor(if (has) P.text else P.dim)
             // 卡片放大后会压到名字：名字整像素下移让开（不做缩放，文字保持清晰）
             label.animate().translationY(if (has) dp(6).toFloat() else 0f).setDuration(200).setInterpolator(Motion.ease).start()
             if (has) {
-                sheen.play()
                 onTileFocused(e, row)
-                lightUp(outer, holder, color)
+
             }
         }
         return outer
-    }
-
-    /** 把聚光移到焦点卡片背后（行会滚动到锚点，所以按滚动后的位置估算，稍后再校正一次） */
-    private fun lightUp(tile: View, card: View, color: Int) {
-        fun place(afterScroll: Boolean) {
-            val tl = IntArray(2)
-            val sl = IntArray(2)
-            card.getLocationInWindow(tl)
-            spot.getLocationInWindow(sl)
-            var y = tl[1] - sl[1] + card.height / 2f
-            if (afterScroll) {
-                val row = rows.firstOrNull { r -> generateSequence(tile.parent) { it.parent }.any { it === r } }
-                if (row != null) y += rowsScroll.scrollY - (row.top - rowsBox.paddingTop)
-            }
-            val x = tl[0] - sl[0] + card.width / 2f
-            spot.moveTo(x, y + dpf(6f), card.width * 1.3f, color)
-        }
-        place(true)
-        handler.postDelayed({ if (tile.isFocused) place(false) }, 360)
     }
 
     private fun onTileFocused(e: AppEntry, row: View) {

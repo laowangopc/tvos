@@ -181,10 +181,12 @@ fun Context.rowFocusBg(radiusDp: Int) = StateListDrawable().apply {
     addState(intArrayOf(), android.graphics.drawable.ColorDrawable(0))
 }
 
-/** 流光背景 + 毛玻璃联动：返回背景 View，同时作为本界面毛玻璃的取样源 */
-fun TvActivity.flowBackdrop(seed: Int? = null): FlowView = FlowView(this, Flow.palette(P, seed)).also { fv ->
-    val f = installFrost(fv)
-    fv.onFrame = { f.captureThrottled() }
+/**
+ * 页面背景：静止的深色渐变（上浅下深），没有任何流动的光。
+ * 以前用会流动的彩色光团 + 毛玻璃，在大屏上看像蒙了一层雾、光在飘，已经去掉。
+ */
+fun TvActivity.flowBackdrop(@Suppress("UNUSED_PARAMETER") seed: Int? = null): View = View(this).apply {
+    background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(P.bg1, P.bg2))
 }
 
 /** 半透明玻璃底 + 一圈极细的高光描边（比纯色块更有层次） */
