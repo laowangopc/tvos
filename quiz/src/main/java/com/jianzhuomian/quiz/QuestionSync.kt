@@ -1,5 +1,6 @@
 package com.jianzhuomian.quiz
 
+import com.jianzhuomian.core.Net
 import android.content.Context
 import android.util.Log
 import org.json.JSONArray
@@ -103,7 +104,7 @@ object QuestionSync {
         Prefs.syncVersionUrl = url
         Prefs.syncCount = total
         Prefs.syncUpdatedAt = System.currentTimeMillis()
-        QuestionBank.reload()
+        QuestionBank.reloadNow(ctx)
         return Result(true, true, "已更新 $total 题" + if (skipped > 0) "，跳过 $skipped 道格式不对的题" else "")
     }
 
@@ -114,10 +115,11 @@ object QuestionSync {
         Prefs.syncCount = 0
         Prefs.syncStatus = ""
         QuestionBank.reload()
+        QuestionBank.preload(ctx)
     }
 
     private fun fetch(u: URL, max: Int): String {
-        val c = u.openConnection() as HttpURLConnection
+        val c = Net.open(u)
         c.connectTimeout = 10_000
         c.readTimeout = 15_000
         c.instanceFollowRedirects = true

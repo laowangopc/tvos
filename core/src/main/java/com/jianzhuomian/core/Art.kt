@@ -18,8 +18,9 @@ import kotlin.math.max
 /** 视觉素材的生成与处理：主色提取、自动横幅、渐隐大图、氛围模糊。全部在本地完成，结果带缓存。 */
 object Art {
 
-    private val colors = HashMap<String, Int>()
-    private val banners = HashMap<String, Bitmap>()
+    // 后台线程预先生成、界面线程读取：用加锁的表
+    private val colors: MutableMap<String, Int> = java.util.Collections.synchronizedMap(HashMap())
+    private val banners: MutableMap<String, Bitmap> = java.util.Collections.synchronizedMap(HashMap())
 
     fun clearCache() {
         colors.clear(); banners.clear()
@@ -82,6 +83,13 @@ object Art {
         Color.HSVToColor(hsv)
     }
 
+    /** 横幅能不能直接铺满做成大图（标志型横幅和只有图标的应用不适合放大成整块背景） */
+    fun fullBleed(banner: Drawable?): Boolean = banner != null && try {
+        !logoLike(banner, draw(banner, 64, 36))
+    } catch (_: Throwable) {
+        false
+    }
+
     /** 应用的横幅：有电视横幅就用它；只有图标的应用自动生成"主色渐变 + 图标"的横幅 */
     fun banner(key: String, banner: Drawable?, icon: Drawable?, color: Int, w: Int, h: Int, radius: Float = 0f): Bitmap =
         banners.getOrPut("$key@$w@$radius") { rounded(rawBanner(banner, icon, color, w, h), radius) }
@@ -96,34 +104,71 @@ object Art {
         return out
     }
 
+    /** 横幅是不是"标志"型：比例和 16:9 差很多，或者四角透明（只有文字/标志，没有底图） */
+    private fun logoLike(d: Drawable, full: Bitmap?): Boolean {
+        val iw = d.intrinsicWidth
+        val ih = d.intrinsicHeight
+        // 没有固定尺寸的（矢量、渐变）可以任意缩放铺满，只看四角是否透明
+        if (iw > 0 && ih > 0) {
+            val r = iw.toFloat() / ih
+            if (r < 1.45f || r > 2.2f) return true
+        }
+        val b = full ?: return false
+        val pts = listOf(2 to 2, b.width - 3 to 2, 2 to b.height - 3, b.width - 3 to b.height - 3)
+        return pts.count { (x, y) -> Color.alpha(b.getPixel(x, y)) < 200 } >= 2
+    }
+
     private fun rawBanner(banner: Drawable?, icon: Drawable?, color: Int, w: Int, h: Int): Bitmap =
         run {
             if (banner != null) try {
-                return@run draw(banner, w, h)
+                val full = draw(banner, w, h)
+                if (!logoLike(banner, full)) return@run full
+                // 标志型横幅：铺满会被拉变形或裁掉，改成主色底 + 标志完整居中
+                val out = background(color, w, h)
+                val iw = banner.intrinsicWidth.takeIf { it > 0 } ?: w
+                val ih = banner.intrinsicHeight.takeIf { it > 0 } ?: h
+                val s = minOf(w * 0.78f / iw, h * 0.62f / ih)
+                val dw = (iw * s).toInt()
+                val dh = (ih * s).toInt()
+                banner.setBounds((w - dw) / 2, (h - dh) / 2, (w + dw) / 2, (h + dh) / 2)
+                banner.draw(Canvas(out))
+                return@run out
             } catch (_: Throwable) {
             }
-            val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            val bmp = background(color, w, h)
             val c = Canvas(bmp)
-            val p = Paint(Paint.ANTI_ALIAS_FLAG)
-            p.shader = LinearGradient(0f, 0f, w.toFloat(), h.toFloat(), darken(color, 0.62f), darken(color, 0.28f), Shader.TileMode.CLAMP)
-            c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), p)
-            p.shader = RadialGradient(w * 0.25f, h * 0.1f, w * 0.7f, withAlpha(Color.WHITE, 0x30), 0, Shader.TileMode.CLAMP)
-            c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), p)
-            p.shader = RadialGradient(w * 0.9f, h * 1.1f, w * 0.6f, withAlpha(color, 0x70), 0, Shader.TileMode.CLAMP)
-            c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), p)
             if (icon != null) {
-                val s = (h * 0.5f).toInt()
                 try {
-                    // 图标下的柔和投影
-                    p.shader = RadialGradient(w / 2f, h / 2f + s * 0.12f, s * 0.75f, withAlpha(Color.BLACK, 0x55), 0, Shader.TileMode.CLAMP)
-                    c.drawCircle(w / 2f, h / 2f + s * 0.12f, s * 0.75f, p)
-                    icon.setBounds((w - s) / 2, (h - s) / 2, (w + s) / 2, (h + s) / 2)
+                    // 图标按自己的比例完整放进去（不拉伸）；太小的图标不放大太多，免得发虚
+                    val box = h * 0.46f
+                    val iw = icon.intrinsicWidth.takeIf { it > 0 } ?: box.toInt()
+                    val ih = icon.intrinsicHeight.takeIf { it > 0 } ?: box.toInt()
+                    val s = minOf(box / iw, box / ih, 3f)
+                    val dw = (iw * s).toInt()
+                    val dh = (ih * s).toInt()
+                    val p = Paint(Paint.ANTI_ALIAS_FLAG)
+                    p.shader = RadialGradient(w / 2f, h / 2f + dh * 0.12f, maxOf(dw, dh) * 0.75f, withAlpha(Color.BLACK, 0x40), 0, Shader.TileMode.CLAMP)
+                    c.drawCircle(w / 2f, h / 2f + dh * 0.12f, maxOf(dw, dh) * 0.75f, p)
+                    icon.setBounds((w - dw) / 2, (h - dh) / 2, (w + dw) / 2, (h + dh) / 2)
                     icon.draw(c)
                 } catch (_: Throwable) {
                 }
             }
             bmp
         }
+
+    /** 自动横幅的底：应用主色的柔和渐变（压暗、降饱和，在电视上不刺眼） */
+    private fun background(color: Int, w: Int, h: Int): Bitmap {
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        val base = mix(color, Color.rgb(40, 42, 48), 0.35f)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        p.shader = LinearGradient(0f, 0f, 0f, h.toFloat(), darken(base, 0.62f), darken(base, 0.38f), Shader.TileMode.CLAMP)
+        c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), p)
+        p.shader = RadialGradient(w * 0.3f, 0f, w * 0.8f, withAlpha(Color.WHITE, 0x1C), 0, Shader.TileMode.CLAMP)
+        c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), p)
+        return bmp
+    }
 
     /** 首页右上角的大图：左侧和底部渐隐到透明，叠在任何背景上都自然 */
     fun heroArt(src: Bitmap, w: Int, h: Int): Bitmap {

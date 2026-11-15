@@ -30,7 +30,36 @@ class QuestionBank(val all: List<Question>) {
         fun get(ctx: Context): QuestionBank =
             inst ?: synchronized(this) { inst ?: QuestionBank(load(ctx)).also { inst = it } }
 
-        /** 在线题库更新后调用：下次出题时重新加载 */
+        /** 已经加载好的题库；还没加载时返回 null（界面上不要等它，见 [preload]） */
+        fun peek(): QuestionBank? = inst
+
+        /**
+         * 在后台线程把题库读进内存。一千多道题解析要几百毫秒，放在界面线程里，
+         * 慢一点的电视上点开每日一练会黑屏、卡住。应用启动时就调用一次。
+         */
+        fun preload(ctx: Context, then: (() -> Unit)? = null) {
+            val app = ctx.applicationContext
+            if (inst != null) { then?.invoke(); return }
+            Thread {
+                try {
+                    get(app)
+                } catch (e: Throwable) {
+                    Log.e("QuestionBank", "题库加载失败", e)
+                }
+                then?.invoke()
+            }.start()
+        }
+
+        /**
+         * 在线题库更新后调用（题库同步本来就在后台线程里）：就地读好新题库再替换，
+         * 读好之前答题界面继续用旧的，不会出现"正在准备题目"。
+         */
+        fun reloadNow(ctx: Context) {
+            val fresh = try { QuestionBank(load(ctx.applicationContext)) } catch (e: Throwable) { null }
+            synchronized(this) { inst = fresh }
+        }
+
+        /** 清掉缓存：下次出题时在后台重新读 */
         fun reload() = synchronized(this) { inst = null }
 
         /** 内置题库 + 在线题库。题干相同的题以在线版本为准（可以远程修正错题）。 */
@@ -41,14 +70,16 @@ class QuestionBank(val all: List<Question>) {
             } catch (e: Exception) {
                 Log.e("QuestionBank", "题库文件格式错误：$tag", e)
             }
+            val online = QuestionSync.dir(ctx).listFiles()?.filter { it.name.endsWith(".json") }?.sortedBy { it.name }.orEmpty()
+            val onlineNames = online.map { it.name }.toSet()
             val am = ctx.assets
             for (f in (am.list("questions") ?: emptyArray()).sorted()) {
                 if (!f.endsWith(".json") || f == MANIFEST) continue
+                // 在线题库里有同名文件（同一份题的更新版本）：内置的那份不用再解析，省一半时间
+                if (f in onlineNames) continue
                 add(am.open("questions/$f").bufferedReader(Charsets.UTF_8).use { it.readText() }, f)
             }
-            QuestionSync.dir(ctx).listFiles()?.filter { it.name.endsWith(".json") }?.sortedBy { it.name }?.forEach {
-                add(it.readText(Charsets.UTF_8), "online/${it.name}")
-            }
+            online.forEach { add(it.readText(Charsets.UTF_8), "online/${it.name}") }
             return byKey.values.toList()
         }
     }

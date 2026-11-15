@@ -1,5 +1,6 @@
 package com.jianzhuomian.core
 
+import com.jianzhuomian.core.Net
 import android.content.Context
 import org.json.JSONObject
 import java.net.HttpURLConnection
@@ -45,7 +46,7 @@ object Remote {
         if (!enabled) return Result(0, null)
         val b = base ?: return Result(0, null)
         return try {
-            val c = URL(b.trimEnd('/') + path).openConnection() as HttpURLConnection
+            val c = Net.open(URL(b.trimEnd('/') + path))
             try {
                 c.requestMethod = "POST"
                 c.connectTimeout = 8000

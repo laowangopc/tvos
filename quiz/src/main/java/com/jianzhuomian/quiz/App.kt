@@ -37,5 +37,6 @@ class App : Application() {
             Bundle()
         }
         GuardService.start(this)
+        QuestionBank.preload(this) // 提前在后台读好题库，点开答题时不用等
     }
 }

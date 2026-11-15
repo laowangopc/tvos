@@ -15,6 +15,34 @@ import java.io.File
  * 适配方案来自 [DeviceProfile]（可在线更新），未收录的型号用通用指引，并可导出设备信息。
  */
 class DeviceActivity : TvActivity() {
+    private var diagnosing = false
+
+    /** 网络诊断：一步步检查到服务器的连接，把结果用大白话列出来 */
+    private fun diagnose() {
+        val base = Remote.base ?: return
+        if (diagnosing) return
+        diagnosing = true
+        ui.render("netdiag")
+        Thread {
+            val steps = try {
+                Net.diagnose(base)
+            } catch (e: Exception) {
+                listOf(Net.Step("检查", false, e.toString().take(120)))
+            }
+            val now = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.CHINA).format(java.util.Date())
+            val text = steps.joinToString("\n") { (if (it.ok) "✓ " else "✗ ") + it.name + "：" + it.detail } +
+                "\n\n电视时间：$now\n安卓版本：${Build.VERSION.RELEASE}（API ${Build.VERSION.SDK_INT}）" +
+                (if (!Legal.accepted()) "\n\n注意：还没有同意隐私政策，联网功能不会工作。在「关于与帮助」里同意。" else "") +
+                (if (steps.all { it.ok }) "\n\n连接正常。" else "\n\n可以把这一页拍照发给客服。")
+            runOnUiThread {
+                diagnosing = false
+                if (isFinishing) return@runOnUiThread
+                ui.render("netdiag")
+                Ui.info(this, "网络诊断", text)
+            }
+        }.start()
+    }
+
 
     private lateinit var ui: SettingsList
     private lateinit var info: Device.Info
@@ -35,9 +63,17 @@ class DeviceActivity : TvActivity() {
     }
 
     private fun refresh() {
-        caps = Device.capabilities(this)
-        profile = DeviceProfile.match(this, info)
-        ui.render()
+        // 检测要查询系统里的应用和设置，放到后台做，界面先显示出来
+        Thread {
+            val c = try { Device.capabilities(this) } catch (_: Exception) { null }
+            val p = try { DeviceProfile.match(this, info) } catch (_: Exception) { null }
+            runOnUiThread {
+                if (isFinishing) return@runOnUiThread
+                if (c != null) caps = c
+                profile = p
+                ui.render()
+            }
+        }.start()
     }
 
     private fun steps(key: String): List<String> =
@@ -61,7 +97,7 @@ class DeviceActivity : TvActivity() {
     }
 
     private fun SettingsList.build() {
-        val c = caps ?: return
+        val c = caps ?: run { header("这台电视"); info("正在检测…"); return }
         val p = profile
 
         header("这台电视")
@@ -71,6 +107,8 @@ class DeviceActivity : TvActivity() {
                 (p?.notes?.ifBlank { null } ?: "还没有为这个型号收录专门的适配方案，正在使用通用指引。") +
                     (p?.knownIssues?.takeIf { it.isNotEmpty() }?.joinToString("\n• ", "\n\n已知问题：\n• ") ?: ""))
         }
+        if (Remote.configured) action("netdiag", "网络诊断", if (diagnosing) "检查中…" else "▶",
+            sub = "页面提示「连不上服务器」时，用它找出卡在哪一步") { diagnose() }
         if (!info.isTv) info("提示：本机未报告「电视模式」，若是手机/平板，部分电视特性可能不适用。")
         if (info.lowEnd || p?.forceLowEnd == true)
             info("检测到低配设备：已自动降低动效帧率，桌面默认使用静态壁纸。如果仍觉得卡，可在桌面设置里把壁纸换成「纯色」。")

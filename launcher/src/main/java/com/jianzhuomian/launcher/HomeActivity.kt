@@ -63,12 +63,10 @@ class HomeActivity : TvActivity() {
     private lateinit var shelfShadow: ShadowView
     private lateinit var spot: SpotlightView
     private var frostAnim: android.animation.ValueAnimator? = null
-    private var kenBurns: android.animation.ValueAnimator? = null
     private lateinit var wallView: ImageView
     private lateinit var flowView: FlowView
     private lateinit var scrim: View
     private val ambient = arrayOfNulls<ImageView>(2)
-    private val heroArt = arrayOfNulls<ImageView>(2)
     private var front = 0
     private lateinit var topBar: LinearLayout
     private lateinit var hero: LinearLayout
@@ -109,9 +107,7 @@ class HomeActivity : TvActivity() {
         override fun onReceive(c: Context, i: Intent) {
             appsDirty = true
             Art.clearCache()
-            if (resumed) {
-                reloadApps(); render()
-            }
+            if (resumed) reloadApps()
         }
     }
 
@@ -153,18 +149,11 @@ class HomeActivity : TvActivity() {
     override fun onResume() {
         super.onResume()
         resumed = true
-        if (appsDirty) reloadApps()
         applyWallpaper()
-        render()
-        if (firstShow) {
-            firstShow = false
-            Motion.enter(topBar, 0, -12f)
-            Motion.enter(hero, 80, 0f, -24f)
-            rows.forEachIndexed { i, r -> Motion.enter(r, 160L + i * 70L, 36f) }
-        }
+        render() // 外框、时钟、顶栏马上显示；应用行等后台读好再补上
+        if (appsDirty) reloadApps() else showFirst()
         handler.removeCallbacks(tick)
         handler.post(tick)
-        kenBurns?.resume()
         refreshOnline()
         if (!Layout.setupDone && !setupShown) {
             // 第一次打开：进设置向导。每次开机只自动弹一次，家长按返回可以以后再设置
@@ -200,7 +189,6 @@ class HomeActivity : TvActivity() {
 
     override fun onPause() {
         resumed = false
-        kenBurns?.pause()
         handler.removeCallbacks(tick)
         super.onPause()
     }
@@ -225,10 +213,52 @@ class HomeActivity : TvActivity() {
         return super.onKeyDown(keyCode, event)
     }
 
+    private var loadingApps = false
+
+    /**
+     * 在后台读应用列表并提前生成卡片图：电视上装了几十个应用时，图标、横幅加载要好几百毫秒，
+     * 放在界面线程里会让按主页键回桌面时卡一下、黑一下。读好之后再刷新界面。
+     */
     private fun reloadApps() {
-        apps = Apps.launchable(this)
-        Layout.sync(apps)
+        if (loadingApps) return
+        loadingApps = true
         appsDirty = false
+        io.execute {
+            val list = try { Apps.launchable(this) } catch (_: Exception) { null }
+            if (list != null) for (e in list) {
+                try {
+                    val color = Art.dominant(e.pkg, e.banner ?: e.icon, P.accent)
+                    for (grid in listOf(false, true)) {
+                        val w = tileWidth(grid)
+                        Art.banner(e.pkg, e.banner, e.icon, color, w, w * 9 / 16, dpf(14f))
+                    }
+                } catch (_: Throwable) {
+                }
+            }
+            handler.post {
+                loadingApps = false
+                if (isFinishing || list == null) return@post
+                apps = list
+                Layout.sync(apps)
+                if (appsDirty) reloadApps() // 读的过程中又装卸了应用
+                if (resumed) { render(); showFirst() }
+            }
+        }
+    }
+
+    /** 第一次显示时的进场动画（等应用读好、行都建好以后） */
+    private fun showFirst() {
+        if (!firstShow || (apps.isEmpty() && loadingApps)) return
+        firstShow = false
+        Motion.enter(topBar, 0, -12f)
+        Motion.enter(hero, 80, 0f, -24f)
+        rows.forEachIndexed { i, r -> Motion.enter(r, 160L + i * 70L, 36f) }
+    }
+
+    /** 卡片宽度：分组横排固定宽度，网格按屏幕宽度五等分（和 addRow 一致） */
+    private fun tileWidth(grid: Boolean): Int {
+        val avail = resources.displayMetrics.widthPixels - dp(60) - dp(72)
+        return if (grid) (avail - dp(22) * 4) / 5 else dp(180)
     }
 
     // ------------------------------------------------------------ 外框
@@ -251,11 +281,6 @@ class HomeActivity : TvActivity() {
             ambient[i] = ImageView(this).apply { scaleType = ImageView.ScaleType.FIT_XY; alpha = 0f }
             backdrop.addView(ambient[i], FrameLayout.LayoutParams(MATCH, MATCH))
         }
-        val artW = (sw * 0.72f).toInt() // 大图延伸到托盘下方，透过毛玻璃形成柔和光斑
-        for (i in 0..1) {
-            heroArt[i] = ImageView(this).apply { scaleType = ImageView.ScaleType.FIT_XY; alpha = 0f }
-            backdrop.addView(heroArt[i], FrameLayout.LayoutParams(artW, artW * 9 / 16, Gravity.TOP or Gravity.END))
-        }
         backdrop.addView(View(this).apply {
             background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
                 intArrayOf(Art.withAlpha(P.bg2, 0x78), Art.withAlpha(P.bg2, 0x18), 0))
@@ -264,22 +289,6 @@ class HomeActivity : TvActivity() {
             background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
                 intArrayOf(0, 0, Art.withAlpha(P.bg2, 0x20), Art.withAlpha(P.bg2, 0x60)))
         }, FrameLayout.LayoutParams(MATCH, MATCH))
-        // 大图极慢地推近、拉远（约 22 秒往返）。只动图片，不动任何文字；低配电视上不做，省下每一帧的重绘
-        if (!com.jianzhuomian.core.Device.isLowEnd(this)) kenBurns = android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = 11_000
-            repeatCount = android.animation.ValueAnimator.INFINITE
-            repeatMode = android.animation.ValueAnimator.REVERSE
-            interpolator = android.view.animation.AccelerateDecelerateInterpolator()
-            addUpdateListener {
-                val v = it.animatedValue as Float
-                for (iv in heroArt) iv?.apply {
-                    pivotX = width.toFloat(); pivotY = 0f
-                    scaleX = 1f + 0.05f * v; scaleY = 1f + 0.05f * v
-                    translationX = -dpf(12f) * v
-                }
-            }
-            start()
-        }
         installFrost(backdrop)
         flowView.onFrame = { if (flowView.visibility == View.VISIBLE) frost?.captureThrottled() }
 
@@ -355,13 +364,24 @@ class HomeActivity : TvActivity() {
             wallView.setImageDrawable(d)
             scrim.background = null
         } else {
-            val bmp = Wallpaper.loadImage(this, id)
-            if (bmp != null) {
-                wallView.scaleType = ImageView.ScaleType.CENTER_CROP
-                wallView.setImageBitmap(bmp)
-            } else {
+            // 先放极光占位，图片在后台解码好再换上（大图解码在电视上要几百毫秒）
+            if (wallView.drawable !is android.graphics.drawable.BitmapDrawable) {
                 wallView.scaleType = ImageView.ScaleType.FIT_XY
-                wallView.setImageDrawable(AuroraDrawable(P)) // 图片还没下载好时先用极光
+                wallView.setImageDrawable(AuroraDrawable(P))
+            }
+            io.execute {
+                val bmp = try { Wallpaper.loadImage(this, id) } catch (_: Throwable) { null }
+                handler.post {
+                    if (isFinishing || wallKey != key) return@post
+                    if (bmp != null) {
+                        wallView.scaleType = ImageView.ScaleType.CENTER_CROP
+                        wallView.setImageBitmap(bmp)
+                    } else {
+                        wallView.scaleType = ImageView.ScaleType.FIT_XY
+                        wallView.setImageDrawable(AuroraDrawable(P)) // 图片还没下载好时先用极光
+                    }
+                    backdrop.post { frost?.capture() }
+                }
             }
             val base = if (P.light) 0xFFFFFF else 0x000000
             val a = (Layout.dim * 255 / 100).coerceIn(0, 230)
@@ -395,7 +415,7 @@ class HomeActivity : TvActivity() {
         val target = allFocusables(window.decorView).firstOrNull { focusTag != null && it.tag == focusTag }
             ?: firstTile() ?: allFocusables(topBar).firstOrNull()
         target?.requestFocus()
-        if (rows.isEmpty()) showEmptyHero(parent)
+        if (rows.isEmpty() && !loadingApps) showEmptyHero(parent) // 应用还在后台读的时候不显示"没有应用"
     }
 
     private fun pill(iconRes: Int?, label: String, tag: String? = null, onClick: (() -> Unit)? = null): LinearLayout =
@@ -543,17 +563,17 @@ class HomeActivity : TvActivity() {
         val color = Art.dominant(e.pkg, e.banner ?: e.icon, P.accent)
         val src: Bitmap = Art.banner(e.pkg, e.banner, e.icon, color, 640, 360)
         val back = 1 - front
-        val artW = heroArt[back]!!.layoutParams.width
-        heroArt[back]!!.setImageBitmap(Art.heroArt(src, artW.coerceAtMost(960), artW.coerceAtMost(960) * 9 / 16))
+        // 不再把应用横幅放大铺在右上角：真实应用的横幅带文字和标志，放大淡化后像一块脏印子，和壁纸打架。
+        // 只保留从横幅里取出的颜色，做成整屏柔和的氛围光
         ambient[back]!!.setImageBitmap(Art.ambient(src))
-        val artA = if (P.light) 0.75f else 0.9f
+        // 背景是照片（必应、自定义）时不叠大图和氛围色：两张图叠在一起会打架。
+        // 只有图标、没有电视横幅的应用也不显示大图：图标放大成整块会很粗糙
+        val photo = Wallpaper.isImage(Layout.wallpaper)
         val flowing = Layout.wallpaper == "flow"
         if (flowing) flowView.setPalette(Flow.palette(P, color))
         // 流光模式下氛围图只做点缀，主要的颜色变化交给流光
-        val ambA = if (flowing) (if (P.light) 0.14f else 0.22f) else (if (P.light) 0.32f else 0.55f)
-        heroArt[back]!!.animate().alpha(artA).setDuration(420).start()
+        val ambA = if (photo) 0f else if (flowing) (if (P.light) 0.14f else 0.22f) else (if (P.light) 0.32f else 0.45f)
         ambient[back]!!.animate().alpha(ambA).setDuration(520).start()
-        heroArt[front]!!.animate().alpha(0f).setDuration(420).start()
         ambient[front]!!.animate().alpha(0f).setDuration(520).start()
         front = back
         refreshFrost(560)
@@ -597,8 +617,7 @@ class HomeActivity : TvActivity() {
             clipChildren = false
             clipToPadding = false
         }
-        val avail = resources.displayMetrics.widthPixels - dp(60) - dp(72)
-        val w = if (grid) (avail - dp(22) * 4) / 5 else dp(180)
+        val w = tileWidth(grid)
         items.forEachIndexed { i, e ->
             strip.addView(tile(e, w, row, parent, kid), lp(WRAP, WRAP).apply { if (i > 0) leftMargin = dp(22) })
         }

@@ -98,7 +98,7 @@ class RemoteActivity : TvActivity() {
                     error = null
                 } else {
                     qr = null
-                    error = r.message ?: "连不上服务器，请检查电视的网络。稍后会自动重试。"
+                    error = r.message ?: "连不上服务器，稍后会自动重试。可以在「电视管家 → 设备检测 → 网络诊断」里查看原因。"
                     expiresAt = 0L
                 }
                 ui.render()

@@ -324,6 +324,13 @@ class QuizActivity : TvActivity() {
 
     private fun nextQuestion() {
         handler.removeCallbacksAndMessages(null)
+        // 题库还没读进内存（刚开机、应用刚启动）：先把界面显示出来，后台读完再出题，不让屏幕黑着等
+        if (!reviewOnly && QuestionBank.peek() == null) {
+            question.text = "正在准备题目…"
+            opts.forEach { it.root.visibility = View.INVISIBLE }
+            QuestionBank.preload(this) { runOnUiThread { if (!isFinishing) nextQuestion() } }
+            return
+        }
         val recent = Prefs.recent()
         val review = if (reviewOnly) {
             val left = Study.mistakes().filter { it.q.id != q?.let(Study::keyOf) }

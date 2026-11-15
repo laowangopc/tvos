@@ -1,5 +1,6 @@
 package com.jianzhuomian.core
 
+import com.jianzhuomian.core.Net
 import android.annotation.SuppressLint
 import android.content.Context
 import android.provider.Settings
@@ -222,7 +223,7 @@ object License {
         val u = url(ctx) ?: return false
         Family.put(KEY_CHECKED, System.currentTimeMillis().toString())
         return try {
-            val c = URL(u).openConnection() as HttpURLConnection
+            val c = Net.open(URL(u))
             c.connectTimeout = 8000
             c.readTimeout = 8000
             c.instanceFollowRedirects = true

@@ -55,17 +55,15 @@ class ManagerActivity : TvActivity() {
         Pin.verify(this, onCancel = { finish() }) {
             Family.enterParentMode() // 家长在操作电视，期间不出题
             ready = true
-            reload()
             ui.render(null)
-            handleIntent(intent)
+            pendingIntent = intent // 应用列表读好之后再处理（比如桌面长按「卸载」跳过来）
+            reload(null)
         }
     }
 
     private val pkgReceiver = object : android.content.BroadcastReceiver() {
         override fun onReceive(c: android.content.Context, i: Intent) {
-            if (ready) {
-                reload(); ui.render()
-            }
+            if (ready) reload()
         }
     }
 
@@ -89,14 +87,12 @@ class ManagerActivity : TvActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (ready) handleIntent(intent)
+        if (ready && !loading && pkgs.isNotEmpty()) handleIntent(intent) else pendingIntent = intent
     }
 
     override fun onResume() {
         super.onResume()
-        if (ready) {
-            reload(); ui.render()
-        }
+        if (ready) reload()
     }
 
     /** 桌面长按"卸载"时会带着包名跳过来 */
@@ -110,7 +106,28 @@ class ManagerActivity : TvActivity() {
 
     // ------------------------------------------------------------ 数据
 
-    private fun reload() {
+    private var loading = false
+    private var pendingIntent: Intent? = null
+    private var reloadAgain = false
+
+    /** 在后台读应用列表（应用多的电视上要好几百毫秒），读完再刷新界面 */
+    private fun reload(focus: String? = currentFocus?.tag as? String) {
+        if (loading) { reloadAgain = true; return }
+        loading = true
+        Thread {
+            val list = try { readPackages() } catch (e: Exception) { null }
+            runOnUiThread {
+                loading = false
+                if (isFinishing) return@runOnUiThread
+                if (list != null) pkgs = list
+                ui.render(focus)
+                pendingIntent?.let { pendingIntent = null; handleIntent(it) }
+                if (reloadAgain) { reloadAgain = false; reload() }
+            }
+        }.start()
+    }
+
+    private fun readPackages(): List<Pkg> {
         val pm = packageManager
         val launch = Apps.launchable(this).associateBy { it.pkg }
         val hiddenSet = if (Owner.isOwner(this)) Owner.hiddenApps(this) else emptySet()
@@ -140,7 +157,7 @@ class ManagerActivity : TvActivity() {
             } catch (_: Exception) {
             }
         }
-        pkgs = out.sortedBy { it.label }
+        return out.sortedBy { it.label }
     }
 
     private fun safeIcon(ai: ApplicationInfo): Drawable? = try {
@@ -152,9 +169,9 @@ class ManagerActivity : TvActivity() {
     private fun markets(): List<Pair<String, String>> {
         val found = LinkedHashMap<String, String>()
         for ((p, n) in MARKETS) if (Peers.installed(this, p)) found[p] = n
-        for (a in Apps.launchable(this)) {
-            val l = a.label.lowercase()
-            if (listOf("市场", "商店", "store", "market").any { it in l }) found.putIfAbsent(a.pkg, a.label)
+        for ((pkg, label) in Apps.labels(this)) {
+            val l = label.lowercase()
+            if (listOf("市场", "商店", "store", "market").any { it in l }) found.putIfAbsent(pkg, label)
         }
         return found.toList()
     }
@@ -217,6 +234,11 @@ class ManagerActivity : TvActivity() {
         }
 
         val user = pkgs.filter { !it.system && !it.hidden }
+        if (pkgs.isEmpty() && loading) {
+            header("我安装的应用")
+            info("正在读取应用列表…")
+            return
+        }
         header("我安装的应用（${user.size}）")
         for (p in user) appRow(p)
 
@@ -230,7 +252,7 @@ class ManagerActivity : TvActivity() {
         toggle("show_system", "显示系统预装应用", { showSystem }) { showSystem = it; render("show_system") }
         if (showSystem) {
             toggle("all_system", "包括没有图标的系统组件", { showAllSystem },
-                sub = "厂商的广告、推送服务通常在这里（谨慎操作）") { showAllSystem = it; reload(); render("all_system") }
+                sub = "厂商的广告、推送服务通常在这里（谨慎操作）") { showAllSystem = it; reload("all_system") }
             for (p in pkgs.filter { it.system && !it.hidden }) appRow(p)
         }
     }
