@@ -61,6 +61,34 @@ sealed class Step {
     ) : Step()
 }
 
+/** 课程里固定会说的话（表扬、鼓励、学完） */
+object Phrases {
+    val PRAISE = listOf("真棒！", "答对啦！", "你真厉害！", "太好了！")
+    const val AGAIN = "再想想"
+    fun done(stars: Int) = "学完啦，你得了 $stars 颗星！"
+
+    /**
+     * 应用可能说的每一句话。tools/gen_audio.py 按这个清单用 ElevenLabs 生成录音，
+     * 打包进 assets/audio；清单以外的话（以后新加的）用电视自带的朗读。
+     */
+    fun all(hanzi: List<Hanzi>): List<String> {
+        val out = LinkedHashSet<String>()
+        for (h in hanzi) {
+            out += h.say
+            out += "找一找，哪个是“${h.c}”？"
+            out += "这是${h.w}，它是哪个字？"
+            out += "这个字读“${h.c}”，它是哪张图？"
+        }
+        for (n in 1..10) { out += n.toString(); out += "找一找，哪个是 $n？" }
+        for (s in Shape.values()) { out += "数一数，有几个${s.thing}？"; out += "哪个是${s.label}？" }
+        out += "哪边多？"; out += "哪边少？"
+        for (a in 1..9) for (b in 1..(10 - a)) out += "$a 加 $b 等于几？"
+        out += PRAISE; out += AGAIN
+        for (s in 1..3) out += done(s)
+        return out.toList()
+    }
+}
+
 class Lesson(val id: String, val title: String, val sub: String, val build: (Random) -> List<Step>)
 
 class Course(val id: String, val name: String, val desc: String, val color: Int, val lessons: List<Lesson>)

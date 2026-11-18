@@ -21,7 +21,6 @@ class LessonActivity : TvActivity() {
     companion object {
         const val EXTRA_COURSE = "course"
         const val EXTRA_LESSON = "lesson"
-        private val PRAISE = listOf("真棒！", "答对啦！", "你真厉害！", "太好了！")
     }
 
     private val handler = Handler(Looper.getMainLooper())
@@ -57,7 +56,7 @@ class LessonActivity : TvActivity() {
         top.addView(View(this), lp(0, 1, 1f))
         dots = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         top.addView(dots)
-        listenBtn = pill("再听一遍") { Speech.speak(currentSpeech) }
+        listenBtn = pill("再听一遍") { Voice.say(currentSpeech) }
         top.addView(listenBtn, lp(WRAP, WRAP).apply { leftMargin = dp(28) })
         root.addView(top, lp(MATCH, WRAP))
         stage = FrameLayout(this).apply { clipChildren = false; clipToPadding = false }
@@ -68,12 +67,12 @@ class LessonActivity : TvActivity() {
     }
 
     override fun onResume() { super.onResume(); learning.start() }
-    override fun onPause() { super.onPause(); learning.stop(); Speech.stop() }
+    override fun onPause() { super.onPause(); learning.stop(); Voice.stop() }
     override fun onDestroy() { super.onDestroy(); handler.removeCallbacksAndMessages(null) }
 
     private fun say(s: String, delay: Long = 300) {
         currentSpeech = s
-        handler.postDelayed({ Speech.speak(s) }, delay)
+        handler.postDelayed({ Voice.say(s) }, delay)
     }
 
     private fun pill(label: String, onClick: () -> Unit) = text(label, 20f, K.INK, bold = true).apply {
@@ -125,7 +124,7 @@ class LessonActivity : TvActivity() {
         right.addView(text(h.c, 140f, K.INK, bold = true).apply { typeface = Typeface.DEFAULT_BOLD; includeFontPadding = false })
         right.addView(text(h.w, 26f, K.SUB).apply { setPadding(0, dp(2), 0, dp(20)) })
         val btns = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        btns.addView(pill("听一听") { Speech.speak(h.say) })
+        btns.addView(pill("听一听") { Voice.say(h.say) })
         val nextBtn = pill("下一个 ▶") { next() }.apply { tag = "next" }
         btns.addView(nextBtn, lp(WRAP, WRAP).apply { leftMargin = dp(20) })
         right.addView(btns)
@@ -154,7 +153,7 @@ class LessonActivity : TvActivity() {
                 card.setOnClickListener { choose(s, i, card) }
                 if (s.readOnFocus) card.setOnFocusChangeListener { v, has ->
                     v.animate().scaleX(if (has) 1.08f else 1f).scaleY(if (has) 1.08f else 1f).setDuration(160).start()
-                    if (has && !busy) Speech.speak(o.spoken)
+                    if (has && !busy) Voice.say(o.spoken)
                 } else card.scaleOnFocus(1.08f)
                 opts.addView(card, lp(size, size).apply { leftMargin = dp(22); rightMargin = dp(22) })
             }
@@ -210,14 +209,14 @@ class LessonActivity : TvActivity() {
             busy = true
             card.background = kidCard(32, 0xFFE6F6EA.toInt())
             Motion.pulse(card)
-            Speech.speak(PRAISE.random())
+            Voice.say(Phrases.PRAISE.random())
             handler.postDelayed({ next() }, 1300)
         } else {
             mistakes++
             Motion.shake(card)
-            Speech.speak("再想想")
+            Voice.say(Phrases.AGAIN)
             // 听音题：再说一遍题目，提醒要找的是什么
-            if (s.prompt is Prompt.Listen) handler.postDelayed({ Speech.speak(s.speech) }, 900)
+            if (s.prompt is Prompt.Listen) handler.postDelayed({ Voice.say(s.speech) }, 900)
         }
     }
 
@@ -241,7 +240,7 @@ class LessonActivity : TvActivity() {
         stage.addView(col, FrameLayout.LayoutParams(MATCH, MATCH))
         Motion.enter(col, 0, 30f)
         back.requestFocus()
-        Speech.speak("学完啦，你得了 $stars 颗星！")
+        Voice.say(Phrases.done(stars))
         // 学完一课算答完一轮题
         Learning.io.execute {
             val m = Peers.lessonDone()

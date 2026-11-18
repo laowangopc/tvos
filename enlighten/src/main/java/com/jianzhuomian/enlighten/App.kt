@@ -11,5 +11,6 @@ class App : Application() {
         Family.init(this)
         Family.watchScreenOff(this)
         Speech.init(this)
+        Voice.init(this)
     }
 }

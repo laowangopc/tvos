@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""用 OpenAI 图片接口批量生成「启蒙乐园」的插图，放到 enlighten/src/main/assets/img/<名字>.png。
+"""用 OpenAI 图片接口批量生成「启蒙乐园」的插图，放到 enlighten/src/main/assets/img/<名字>.webp。
 
   python3 tools/gen_images.py --only ri,yue      # 先生成几张看画风
   python3 tools/gen_images.py                    # 生成所有还没有图的
@@ -14,6 +14,8 @@ import io
 import json
 import os
 import sys
+import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -76,7 +78,7 @@ def shrink(png: bytes) -> bytes:
     from PIL import Image
     im = Image.open(io.BytesIO(png)).convert("RGB").resize((SIZE, SIZE), Image.LANCZOS)
     out = io.BytesIO()
-    im.save(out, "PNG", optimize=True)
+    im.save(out, "WEBP", quality=86, method=6)  # WebP：比 PNG 小近 10 倍，安卓 5 起都支持
     return out.getvalue()
 
 
@@ -94,14 +96,23 @@ def main():
         names = [n for n in names if n in a.only.split(",")]
     OUT.mkdir(parents=True, exist_ok=True)
     for n in names:
-        dest = OUT / f"{n}.png"
+        dest = OUT / f"{n}.webp"
         if dest.exists() and not a.force:
             continue
-        try:
-            dest.write_bytes(shrink(generate(f"{SUBJECTS[n]}. {STYLE}")))
-            print(f"✓ {n}")
-        except urllib.error.HTTPError as e:
-            sys.exit(f"✗ {n}：{e.code} {e.read().decode(errors='replace')[:300]}")
+        for attempt in range(3):
+            try:
+                dest.write_bytes(shrink(generate(f"{SUBJECTS[n]}. {STYLE}")))
+                print(f"✓ {n}", flush=True)
+                break
+            except urllib.error.HTTPError as e:
+                if e.code < 500:
+                    sys.exit(f"✗ {n}：{e.code} {e.read().decode(errors='replace')[:300]}")
+                print(f"… {n} 服务器错误 {e.code}，重试", flush=True)
+            except (OSError, TimeoutError) as e:  # 网络中断：等一下再试
+                print(f"… {n} 网络中断（{e}），重试", flush=True)
+            time.sleep(10)
+        else:
+            sys.exit(f"✗ {n}：重试 3 次都失败")
 
 
 if __name__ == "__main__":

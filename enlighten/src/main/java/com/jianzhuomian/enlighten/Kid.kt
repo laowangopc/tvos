@@ -44,14 +44,14 @@ fun Context.kidCard(radiusDp: Int = 28, fill: Int = K.CARD) = StateListDrawable(
 }
 
 /**
- * 插图：assets/img/<名字>.png（AI 生成后放进去）。
+ * 插图：assets/img/<名字>.webp（AI 生成后放进去）。
  * 还没有图的先画一张占位卡（彩色底 + 词），上线前换成正式插图。
  */
 object Pics {
     private val cache = LruCache<String, Bitmap>(24)
 
     fun has(ctx: Context, img: String) = try {
-        ctx.assets.open("img/$img.png").close(); true
+        ctx.assets.open("img/$img.webp").close(); true
     } catch (_: Exception) {
         false
     }
@@ -66,10 +66,10 @@ object Pics {
 
     private fun load(ctx: Context, img: String, size: Int): Bitmap? = try {
         val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        ctx.assets.open("img/$img.png").use { BitmapFactory.decodeStream(it, null, o) }
+        ctx.assets.open("img/$img.webp").use { BitmapFactory.decodeStream(it, null, o) }
         var s = 1
         while (o.outWidth / (s * 2) >= size) s *= 2
-        ctx.assets.open("img/$img.png").use {
+        ctx.assets.open("img/$img.webp").use {
             BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = s })
         }?.let { Bitmap.createScaledBitmap(it, size, size, true) }
     } catch (_: Exception) {
