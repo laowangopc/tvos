@@ -56,7 +56,10 @@ class ManagerActivity : TvActivity() {
             Family.enterParentMode() // 家长在操作电视，期间不出题
             ready = true
             ui.render(null)
-            if (!openMemberIfAsked(intent)) pendingIntent = intent // 应用列表读好之后再处理（比如桌面长按「卸载」跳过来）
+            if (!openMemberIfAsked(intent)) {
+                pendingIntent = intent
+                Pro.remindExpiring(this)
+            } // 应用列表读好之后再处理（比如桌面长按「卸载」跳过来）
             reload(null)
         }
     }

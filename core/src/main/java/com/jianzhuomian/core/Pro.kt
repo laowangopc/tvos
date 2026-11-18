@@ -55,6 +55,44 @@ object Pro {
         }
     }
 
+    /**
+     * 到期提醒：会员（含试用）剩 3 天以内，或者到期 7 天以内，家长进入家长模式时提醒一次。
+     * 一天最多一次，三个应用共用（记在 Family 里）。
+     */
+    fun remindExpiring(act: Activity) {
+        if (!License.enabled || override != null) return
+        val now = System.currentTimeMillis()
+        val day = now / 86400_000L
+        if (Family.getLong(KEY_REMINDED) == day) return
+        val msg = expiryMessage(License.check(act), now) ?: return
+        Family.put(KEY_REMINDED, day.toString())
+        TvDialog.confirm(act, msg.first, msg.second, "去续费") {
+            if (!Peers.openMember(act)) Ui.info(act, "打不开电视管家", "请先安装「电视管家」，在里面续费。")
+        }
+    }
+
+    private const val KEY_REMINDED = "expiry_reminded_day"
+
+    /** 纯函数，便于测试：要不要提醒、提醒什么。返回 (标题, 内容) */
+    fun expiryMessage(c: License.Check, now: Long): Pair<String, String>? {
+        val day = 86400_000L
+        return when (c) {
+            is License.Check.Valid -> {
+                if (c.info.revoked) return null
+                val left = c.info.expiresAt - now
+                if (left > 3 * day) return null
+                val d = ((left + day - 1) / day).coerceAtLeast(1)
+                (if (d <= 1) "会员明天到期" else "会员还剩 $d 天") to
+                    "到期后，出题占比、拼音专项、自动读题、手机远程管理、学习报告等会员功能会停止，已有的设置会保留，续费后自动恢复。\n\n现在续费，时间会接着累加。"
+            }
+            is License.Check.Expired -> {
+                if (c.info.revoked || now - c.info.expiresAt > 7 * day) return null
+                "会员已到期" to "出题占比、拼音专项、自动读题、手机远程管理、学习报告等会员功能已经停止。之前的设置都还在，续费后马上恢复。"
+            }
+            else -> null
+        }
+    }
+
     /** 设置列表里会员功能的标记 */
     const val BADGE = "会员"
 }

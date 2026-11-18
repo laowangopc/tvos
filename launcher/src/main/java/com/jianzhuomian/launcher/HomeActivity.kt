@@ -489,7 +489,7 @@ class HomeActivity : TvActivity() {
         topBar.addView(pill(if (parent) com.jianzhuomian.core.R.drawable.tv_ic_person else com.jianzhuomian.core.R.drawable.tv_ic_lock, modeLabel, "chip:mode") {
             if (Family.isParentMode()) {
                 Family.enterKidMode(); render()
-            } else Pin.verify(this, skipIfParent = false) { Family.enterParentMode(); render() }
+            } else Pin.verify(this, skipIfParent = false) { Family.enterParentMode(); render(); Pro.remindExpiring(this) }
         })
         topBar.addView(View(this), lp(0, 1, 1f))
 

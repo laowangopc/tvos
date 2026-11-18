@@ -163,6 +163,7 @@
     </div>
 
     <section class="card">
+      <div class="locked-note" id="expNote" hidden></div>
       <div class="locked-note" id="memberNote" hidden>
         远程操作需要开通家长会员：在电视上打开「电视管家 → 家长会员」，用微信扫码开通。
       </div>
@@ -320,6 +321,14 @@
     $("guardText").textContent = `电视上的「${off.join("」和「")}」现在是关闭的，定时答题可能不会弹出。请在电视「电视管家 → 设备检测」里重新开启。`;
 
     $("memberNote").hidden = d.member;
+    // 会员（含试用）快到期：提前 3 天提醒续费
+    const left = d.member && d.member_exp ? d.member_exp - Date.now() / 1000 : Infinity;
+    $("expNote").hidden = !(left < 3 * 86400);
+    if (left < 3 * 86400) {
+      const days = Math.max(1, Math.ceil(left / 86400));
+      const dt = new Date(d.member_exp * 1000);
+      $("expNote").textContent = `会员还剩 ${days} 天（${dt.getMonth() + 1} 月 ${dt.getDate()} 日到期）。到期后远程操作和学习报告会停止。续费：在电视上打开「电视管家 → 家长会员」扫码，时间会接着累加。`;
+    }
     document.querySelectorAll("button[data-cmd]").forEach((b) => (b.disabled = !d.member || busy));
 
     const ul = $("recent");
