@@ -6,7 +6,7 @@
   python3 tools/gen_images.py --force --only ri  # 重新生成某一张
 
 需要环境变量 OPENAI_API_KEY（云端会话里由网络代理代填，设成任意值即可）。
-已经有图的会跳过，所以可以分几次跑。每张约 0.04 美元（medium 质量）。
+已经有图的会跳过，所以可以分几次跑。模型默认 gpt-image-2（可用环境变量 IMAGE_MODEL 换）。
 """
 import argparse
 import base64
@@ -20,6 +20,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "enlighten/src/main/assets/img"
 SIZE = 512  # 电视上最大显示约 270dp，512 像素足够清楚
+MODEL = os.environ.get("IMAGE_MODEL", "gpt-image-2")
 
 # 统一画风：所有图都带上这段，保证几百张看起来是一套
 STYLE = ("Children's picture-book illustration for a preschool learning app on TV. "
@@ -63,7 +64,7 @@ SUBJECTS = {
 
 
 def generate(prompt: str) -> bytes:
-    body = json.dumps({"model": "gpt-image-1", "prompt": prompt, "size": "1024x1024", "quality": "medium", "n": 1}).encode()
+    body = json.dumps({"model": MODEL, "prompt": prompt, "size": "1024x1024", "quality": "medium", "n": 1}).encode()
     req = urllib.request.Request("https://api.openai.com/v1/images/generations", data=body, headers={
         "Content-Type": "application/json", "Authorization": "Bearer " + os.environ.get("OPENAI_API_KEY", "proxy-injected")})
     with urllib.request.urlopen(req, timeout=180) as r:
