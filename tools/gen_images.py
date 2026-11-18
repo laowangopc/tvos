@@ -1,26 +1,34 @@
 #!/usr/bin/env python3
-"""用 OpenAI 图片接口批量生成「启蒙乐园」的插图，放到 enlighten/src/main/assets/img/<名字>.webp。
+"""用 OpenAI 图片接口批量生成插图。
 
-  python3 tools/gen_images.py --only ri,yue      # 先生成几张看画风
-  python3 tools/gen_images.py                    # 生成所有还没有图的
-  python3 tools/gen_images.py --force --only ri  # 重新生成某一张
+插图清单在 art/catalog.json（名字、中文、英文、用在哪些课、画什么）。生成的图存在 art/library/（素材库，
+不进应用）；课程用到的图（course/*.json 里的 img）自动复制到 enlighten/src/main/assets/img/ 打包进应用。
+
+  python3 tools/gen_images.py                    # 生成素材库里还没有的图，并更新应用里用到的图
+  python3 tools/gen_images.py --only cat,dog     # 只生成这几张
+  python3 tools/gen_images.py --force --only cat # 重新生成某一张
+  python3 tools/gen_images.py --sync             # 不生成，只把课程用到的图复制进应用
 
 需要环境变量 OPENAI_API_KEY（云端会话里由网络代理代填，设成任意值即可）。
-已经有图的会跳过，所以可以分几次跑。模型默认 gpt-image-2.6-flare（可用环境变量 IMAGE_MODEL 换）。
 """
 import argparse
 import base64
 import io
 import json
 import os
+import shutil
 import sys
 import time
 import urllib.error
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "enlighten/src/main/assets/img"
+CATALOG = ROOT / "art/catalog.json"
+LIBRARY = ROOT / "art/library"
+APP_IMG = ROOT / "enlighten/src/main/assets/img"
+COURSES = ROOT / "enlighten/src/main/assets/course"
 SIZE = 512  # 电视上最大显示约 270dp，512 像素足够清楚
 MODEL = os.environ.get("IMAGE_MODEL", "gpt-image-2.6-flare")
 
@@ -30,46 +38,12 @@ STYLE = ("Children's picture-book illustration for a preschool learning app on T
          "simple and instantly recognizable, a single subject centered with generous margin, "
          "plain warm cream background (#FFF6E8), no text, no letters, no numbers, no watermark.")
 
-# 每张图画什么（英文描述更稳定）。键是 hanzi1.json 里的 img
-SUBJECTS = {
-    "ri": "a smiling bright sun with short rays",
-    "yue": "a crescent moon with a few small stars",
-    "shan": "three green mountains, the middle one tallest",
-    "shui": "a clear blue water drop splashing into small waves",
-    "huo": "a friendly campfire flame on a few logs",
-    "mu": "a big leafy tree with a brown trunk",
-    "ren": "a cheerful child standing with arms open",
-    "kou": "a smiling open mouth with lips, close-up",
-    "shou": "an open child's hand waving, palm facing viewer",
-    "eye": "one big friendly eye with eyelashes",
-    "er": "a child's ear, side view, cute and simple",
-    "tian": "a square farm field divided into four green plots",
-    "tu": "a mound of brown soil with a tiny sprout",
-    "shi": "a few smooth grey stones piled together",
-    "yun": "a fluffy white cloud on a light blue patch of sky",
-    "yu_rain": "a grey cloud with rain drops falling",
-    "hua": "a red flower with a green stem and two leaves",
-    "cao": "a tuft of green grass",
-    "niao": "a little bird perched on a branch",
-    "yu_fish": "a cute orange fish swimming",
-    "niu": "a friendly cow with spots",
-    "yang": "a fluffy white sheep",
-    "ma": "a brown horse standing",
-    "chong": "a cute green caterpillar on a leaf",
-    "zhu": "green bamboo stalks with leaves",
-    "mi": "a bowl of white cooked rice",
-    "men": "a wooden front door, closed",
-    "che": "a red toy car, side view",
-    "xing": "a few shining yellow stars",
-    "guo": "a basket of fruit: an apple, a banana and grapes",
-}
-
 
 def generate(prompt: str) -> bytes:
     body = json.dumps({"model": MODEL, "prompt": prompt, "size": "1024x1024", "quality": "medium", "n": 1}).encode()
     req = urllib.request.Request("https://api.openai.com/v1/images/generations", data=body, headers={
         "Content-Type": "application/json", "Authorization": "Bearer " + os.environ.get("OPENAI_API_KEY", "proxy-injected")})
-    with urllib.request.urlopen(req, timeout=180) as r:
+    with urllib.request.urlopen(req, timeout=240) as r:
         d = json.load(r)
     return base64.b64decode(d["data"][0]["b64_json"])
 
@@ -82,37 +56,71 @@ def shrink(png: bytes) -> bytes:
     return out.getvalue()
 
 
+class Fatal(Exception):
+    pass
+
+
+def make(item: dict) -> str:
+    dest = LIBRARY / f"{item['name']}.webp"
+    for _ in range(3):
+        try:
+            dest.write_bytes(shrink(generate(f"{item['subject']}. {STYLE}")))
+            return f"✓ {item['name']}（{item['zh']}）"
+        except urllib.error.HTTPError as e:
+            msg = e.read().decode(errors="replace")[:300]
+            if e.code < 500 and e.code != 429:
+                raise Fatal(f"✗ {item['name']}：{e.code} {msg}")
+            time.sleep(20)
+        except (OSError, TimeoutError):
+            time.sleep(10)
+    return f"✗ {item['name']}：重试 3 次都失败（下次运行会再试）"
+
+
+def sync():
+    """把课程用到的图复制进应用；应用里不再用到的图删掉"""
+    used = set()
+    for f in COURSES.glob("*.json"):
+        for x in json.loads(f.read_text(encoding="utf-8")):
+            if isinstance(x, dict) and x.get("img"):
+                used.add(x["img"])
+    APP_IMG.mkdir(parents=True, exist_ok=True)
+    missing = []
+    for n in sorted(used):
+        src = LIBRARY / f"{n}.webp"
+        if not src.exists():
+            missing.append(n)
+            continue
+        dst = APP_IMG / src.name
+        if not dst.exists() or dst.read_bytes() != src.read_bytes():
+            shutil.copyfile(src, dst)
+    for f in APP_IMG.glob("*.webp"):
+        if f.stem not in used:
+            f.unlink()
+    print(f"应用里的插图：{len(used) - len(missing)} 张" + (f"；素材库还缺 {missing}" if missing else ""))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--only", default="", help="只生成这些（逗号分隔的图片名）")
     ap.add_argument("--force", action="store_true", help="已经有图也重新生成")
+    ap.add_argument("--sync", action="store_true", help="不生成，只更新应用里的图")
+    ap.add_argument("--workers", type=int, default=4, help="同时生成几张")
     a = ap.parse_args()
-    hanzi = json.loads((ROOT / "enlighten/src/main/assets/course/hanzi1.json").read_text(encoding="utf-8"))
-    names = [h["img"] for h in hanzi]
-    missing = [n for n in names if n not in SUBJECTS]
-    if missing:
-        sys.exit(f"这些图还没写画什么：{missing}")
-    if a.only:
-        names = [n for n in names if n in a.only.split(",")]
-    OUT.mkdir(parents=True, exist_ok=True)
-    for n in names:
-        dest = OUT / f"{n}.webp"
-        if dest.exists() and not a.force:
-            continue
-        for attempt in range(3):
-            try:
-                dest.write_bytes(shrink(generate(f"{SUBJECTS[n]}. {STYLE}")))
-                print(f"✓ {n}", flush=True)
-                break
-            except urllib.error.HTTPError as e:
-                if e.code < 500:
-                    sys.exit(f"✗ {n}：{e.code} {e.read().decode(errors='replace')[:300]}")
-                print(f"… {n} 服务器错误 {e.code}，重试", flush=True)
-            except (OSError, TimeoutError) as e:  # 网络中断：等一下再试
-                print(f"… {n} 网络中断（{e}），重试", flush=True)
-            time.sleep(10)
-        else:
-            sys.exit(f"✗ {n}：重试 3 次都失败")
+    if not a.sync:
+        items = json.loads(CATALOG.read_text(encoding="utf-8"))
+        if a.only:
+            want = set(a.only.split(","))
+            items = [i for i in items if i["name"] in want]
+        LIBRARY.mkdir(parents=True, exist_ok=True)
+        todo = [i for i in items if a.force or not (LIBRARY / f"{i['name']}.webp").exists()]
+        print(f"要生成 {len(todo)} 张（素材库共 {len(items)} 张）", flush=True)
+        try:
+            with ThreadPoolExecutor(a.workers) as ex:
+                for line in ex.map(make, todo):
+                    print(line, flush=True)
+        except Fatal as e:
+            sys.exit(str(e))
+    sync()
 
 
 if __name__ == "__main__":
