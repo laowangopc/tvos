@@ -393,7 +393,7 @@ class HomeActivity : TvActivity() {
     }
 
     private fun applyWallpaper() {
-        val id = Layout.wallpaper
+        val id = Layout.wallpaperShown
         val key = "$id|${P.id}|${Layout.dim}|${Layout.cache("bing_day")}|${Wallpaper.customFile(this).lastModified()}"
         if (key == wallKey) return
         wallKey = key
@@ -433,7 +433,7 @@ class HomeActivity : TvActivity() {
     }
 
     private fun refreshOnline() {
-        if (Layout.showWeather && Weather.needsUpdate()) {
+        if (Layout.weatherShown && Weather.needsUpdate()) {
             io.execute { if (Weather.fetch()) handler.post { if (resumed) renderTopBar(Family.isParentMode()) } }
         }
         if (Layout.wallpaper == "bing" && Wallpaper.bingNeedsUpdate()) {
@@ -494,7 +494,7 @@ class HomeActivity : TvActivity() {
         topBar.addView(View(this), lp(0, 1, 1f))
 
         fun gap() = lp(WRAP, WRAP).apply { leftMargin = dp(10) }
-        if (Layout.showSchedule) {
+        if (Layout.scheduleShown) {
             Layout.nextSchedule(timeFmt.format(Date()))?.let {
                 topBar.addView(pill(com.jianzhuomian.core.R.drawable.tv_ic_calendar, "${it.time}  ${it.text}"), gap())
             }
@@ -517,7 +517,7 @@ class HomeActivity : TvActivity() {
             p.addView(studyText)
             topBar.addView(p, gap())
         }
-        if (Layout.showWeather) {
+        if (Layout.weatherShown) {
             val w = Weather.cached()
             topBar.addView(pill(weatherIcon(w?.code), if (w == null) Layout.city else "${w.temp}°  ${w.text}"), gap())
         }
@@ -604,7 +604,7 @@ class HomeActivity : TvActivity() {
 
         // 背景保持静止：不再放大应用横幅、不再叠整屏氛围色（大屏上会发雾、和壁纸打架）。
         // 只有家长主动选了「流光」壁纸时，流光颜色跟着焦点应用缓慢变化
-        if (Layout.wallpaper == "flow") flowView.setPalette(Flow.palette(P, Art.dominant(e.pkg, e.banner ?: e.icon, P.accent)))
+        if (Layout.wallpaperShown == "flow") flowView.setPalette(Flow.palette(P, Art.dominant(e.pkg, e.banner ?: e.icon, P.accent)))
     }
 
     private fun showEmptyHero(parent: Boolean) {

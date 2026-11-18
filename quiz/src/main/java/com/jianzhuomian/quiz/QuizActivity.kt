@@ -144,7 +144,7 @@ class QuizActivity : TvActivity() {
             runOnUiThread {
                 if (isFinishing) return@runOnUiThread
                 readBtn.visibility = if (ok) View.VISIBLE else View.GONE
-                if (ok && Prefs.autoRead && !answered) readCurrent()
+                if (ok && autoRead() && !answered) readCurrent()
             }
         }
         updateHeader()
@@ -172,6 +172,9 @@ class QuizActivity : TvActivity() {
     }
 
     /** 把当前题目和选项读一遍 */
+    /** 自动读题是会员功能；手动按「读题」免费 */
+    private fun autoRead() = Prefs.autoRead && Pro.on(this)
+
     private fun readCurrent() {
         val qq = q ?: return
         Speech.speak(Speech.script(qq.text, options))
@@ -359,7 +362,9 @@ class QuizActivity : TvActivity() {
             left[rnd.nextInt(left.size)].q
         } else Study.pickReview(License.has(this, Study.FEATURE), recent, rnd)
         isReview = review != null
-        val qq = review ?: QuestionBank.get(this).next(Prefs.grade, Prefs::weight, Prefs.mathCalcPct, recent.toHashSet(), rnd)
+        val qq = review ?: Pro.on(this).let { pro ->
+            QuestionBank.get(this).next(Prefs.grade, { Prefs.effectiveWeight(it, pro) }, Prefs.effectiveCalcPct(pro), recent.toHashSet(), rnd)
+        }
         if (qq.id != "gen") Prefs.pushRecent(qq.id)
         q = qq
         options = (qq.wrongs.take(3) + qq.answer).shuffled(rnd)
@@ -385,7 +390,7 @@ class QuizActivity : TvActivity() {
             v.translationY = dpf(14f)
             v.animate().alpha(1f).translationY(0f).setStartDelay(k * 40L).setDuration(300).setInterpolator(Motion.ease).start()
         }
-        if (Prefs.autoRead && Speech.available) handler.postDelayed({ if (!answered) readCurrent() }, 400)
+        if (autoRead() && Speech.available) handler.postDelayed({ if (!answered) readCurrent() }, 400)
         opts[0].root.requestFocus()
     }
 
@@ -413,7 +418,7 @@ class QuizActivity : TvActivity() {
             burst.fire(ol[0] - bl[0] + opts[correctIdx].root.width / 2f, ol[1] - bl[1] + opts[correctIdx].root.height / 2f, P.good)
             feedback.setTextColor(P.good)
             feedback.text = if (qq.explain.isNotEmpty()) "答对啦！${qq.explain}" else "答对啦！"
-            if (Prefs.autoRead) Speech.speak(Speech.say(feedback.text.toString()))
+            if (autoRead()) Speech.speak(Speech.say(feedback.text.toString()))
             if (!practice && got >= need) {
                 handler.postDelayed({ showDone() }, 1300)
             } else {
@@ -426,7 +431,7 @@ class QuizActivity : TvActivity() {
             feedback.setTextColor(P.text)
             feedback.text = "正确答案是 ${LETTERS[correctIdx]}：${qq.answer}" +
                 if (qq.explain.isNotEmpty()) "\n${qq.explain}" else ""
-            if (Prefs.autoRead) Speech.speak(Speech.say(feedback.text.toString()))
+            if (autoRead()) Speech.speak(Speech.say(feedback.text.toString()))
             nextBtn.visibility = View.VISIBLE
             nextBtn.requestFocus()
             opts.forEach { it.root.isFocusable = false }

@@ -57,6 +57,9 @@ object Family {
     }
 
     fun get(k: String): String? = sp.getString(k, null)
+
+    /** init 之后才有；给不方便传 Context 的地方（比如主题）用 */
+    internal fun appOrNull(): Context? = if (::app.isInitialized) app else null
     fun getLong(k: String, def: Long = 0L) = get(k)?.toLongOrNull() ?: def
     fun getInt(k: String, def: Int) = get(k)?.toIntOrNull() ?: def
     fun getBool(k: String, def: Boolean) = get(k)?.let { it == "1" } ?: def

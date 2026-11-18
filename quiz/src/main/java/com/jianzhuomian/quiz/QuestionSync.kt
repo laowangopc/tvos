@@ -41,7 +41,8 @@ object QuestionSync {
 
     /** 定时调用（每次都很便宜）：开着自动更新、距上次检查超过 12 小时才真的去联网 */
     fun maybeSync(ctx: Context) {
-        if (!Prefs.syncEnabled || running || Prefs.syncUrl.isBlank()) return
+        // 在线题库自动更新是会员功能；免费版用应用自带的题库（升级应用时一起更新）
+        if (!Prefs.syncEnabled || running || Prefs.syncUrl.isBlank() || !com.jianzhuomian.core.Pro.on(ctx)) return
         if (System.currentTimeMillis() - Prefs.syncCheckedAt < CHECK_EVERY_MS) return
         val app = ctx.applicationContext
         Thread { sync(app) }.start()

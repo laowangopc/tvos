@@ -55,5 +55,9 @@ object Themes {
     )
 
     fun byId(id: String?) = all.firstOrNull { it.id == id } ?: all[0]
-    fun current() = byId(Family.get(Family.THEME))
+    /** 当前主题。会员主题在会员到期后回到默认主题（设置不会被清掉，续费后自动恢复） */
+    fun current(): Palette {
+        val p = byId(Family.get(Family.THEME))
+        return if (p.id in Pro.FREE_THEMES || Pro.onOrTrue()) p else all[0]
+    }
 }

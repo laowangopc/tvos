@@ -8,6 +8,7 @@ import android.os.Bundle
 import android.provider.Settings
 import android.widget.Toast
 import com.jianzhuomian.core.Pin
+import com.jianzhuomian.core.Pro
 import com.jianzhuomian.core.SettingsList
 import com.jianzhuomian.core.TvActivity
 import com.jianzhuomian.core.Ui
@@ -77,25 +78,40 @@ class SettingsActivity : TvActivity() {
             QuestionBank.preload(this@SettingsActivity) { runOnUiThread { if (!isFinishing) render() } }
         }
         val subjects = bank?.subjectsFor(Prefs.grade).orEmpty()
-        val total = subjects.sumOf { Prefs.weight(it) }.coerceAtLeast(1)
-        val names = mapOf(0 to "不出", 1 to "少", 2 to "正常", 4 to "多")
-        for (s in subjects) {
-            choice("w:$s", s, Prefs.WEIGHTS, { w ->
-                if (w == 0) "不出" else "${names[w]} · 约 ${Math.round(w * 100f / (total - Prefs.weight(s) + w))}%"
-            }, { Prefs.weight(s) }) { w ->
-                if (w == 0 && subjects.all { it == s || Prefs.weight(it) == 0 }) {
-                    Toast.makeText(this@SettingsActivity, "至少保留一门科目", Toast.LENGTH_SHORT).show()
-                } else {
-                    Prefs.setWeight(s, w)
-                    render("w:$s") // 其他科目的百分比跟着变
+        val act = this@SettingsActivity
+        if (!Pro.on(act)) {
+            // 免费版：各科平均出题，不出会员专项
+            val free = subjects.filter { it !in Prefs.PRO_SUBJECTS }
+            if (free.isNotEmpty()) info("现在每门科目平均出题：${free.joinToString("、")}，各约 ${100 / free.size}%。")
+            action("weights", "调整每门科目的占比", "${Pro.BADGE} ▶", sub = "比如语文多出、英语少出，数学多出应用题") {
+                Pro.ask(act, "出题占比", "可以按孩子的情况调整：每门科目选「不出 / 少 / 正常 / 多」，数学可以选计算为主或多出应用题。")
+            }
+            for (s in subjects.filter { it in Prefs.PRO_SUBJECTS }) {
+                action("w:$s", "$s 专项", "${Pro.BADGE} ▶", sub = "幼小衔接：听字找拼音、声调、声母韵母，共 120 题") {
+                    Pro.ask(act, "$s 专项", "学龄前拼音专项 120 题：听字找拼音、分辨四个声调、找声母和韵母、b d p q 不再混。开通后默认多出。")
                 }
             }
-        }
-        if (QuestionBank.MATH in subjects && Prefs.weight(QuestionBank.MATH) > 0) {
-            choice("math_mix", "数学题型", listOf(85, 65, 35), {
-                when (it) { 85 -> "计算为主"; 65 -> "均衡"; else -> "多出应用题" }
-            }, { listOf(85, 65, 35).minByOrNull { v -> kotlin.math.abs(v - Prefs.mathCalcPct) }!! },
-                sub = "计算题按年级自动出，应用题、概念题来自题库") { Prefs.mathCalcPct = it }
+        } else {
+            val total = subjects.sumOf { Prefs.weight(it) }.coerceAtLeast(1)
+            val names = mapOf(0 to "不出", 1 to "少", 2 to "正常", 4 to "多")
+            for (s in subjects) {
+                choice("w:$s", s, Prefs.WEIGHTS, { w ->
+                    if (w == 0) "不出" else "${names[w]} · 约 ${Math.round(w * 100f / (total - Prefs.weight(s) + w))}%"
+                }, { Prefs.weight(s) }) { w ->
+                    if (w == 0 && subjects.all { it == s || Prefs.weight(it) == 0 }) {
+                        Toast.makeText(act, "至少保留一门科目", Toast.LENGTH_SHORT).show()
+                    } else {
+                        Prefs.setWeight(s, w)
+                        render("w:$s") // 其他科目的百分比跟着变
+                    }
+                }
+            }
+            if (QuestionBank.MATH in subjects && Prefs.weight(QuestionBank.MATH) > 0) {
+                choice("math_mix", "数学题型", listOf(85, 65, 35), {
+                    when (it) { 85 -> "计算为主"; 65 -> "均衡"; else -> "多出应用题" }
+                }, { listOf(85, 65, 35).minByOrNull { v -> kotlin.math.abs(v - Prefs.mathCalcPct) }!! },
+                    sub = "计算题按年级自动出，应用题、概念题来自题库") { Prefs.mathCalcPct = it }
+            }
         }
 
         header("快捷操作")
@@ -105,8 +121,11 @@ class SettingsActivity : TvActivity() {
         header("读题")
         when {
             !speechChecked -> info("正在检查这台电视能不能朗读…")
-            Speech.available -> toggle("auto_read", "自动读题", { Prefs.autoRead },
+            Speech.available && Pro.on(this@SettingsActivity) -> toggle("auto_read", "自动读题", { Prefs.autoRead },
                 sub = "每道新题自动读一遍题目和选项；不打开时，可以在答题界面按「读题」") { Prefs.autoRead = it }
+            Speech.available -> action("auto_read", "自动读题", "${Pro.BADGE} ▶", sub = "现在可以在答题界面按「读题」，读一遍题目和选项") {
+                Pro.ask(this@SettingsActivity, "自动读题", "每道新题自动读一遍，答对答错也会说出来。孩子还不识字时，不用家长陪着读。")
+            }
             else -> info("这台电视没有自带中文朗读功能，暂时不能读题。")
         }
 
@@ -117,11 +136,17 @@ class SettingsActivity : TvActivity() {
 
         // 题库：家长只需要知道「会自动更新、现在多少题」。地址、内置/在线之分这些对家长没有意义，不再显示
         header("题库")
-        toggle("sync", "自动更新题库", { Prefs.syncEnabled }, sub = "有新题时自动下载") {
-            Prefs.syncEnabled = it
-            if (it) Prefs.syncCheckedAt = 0L
+        if (Pro.on(this@SettingsActivity)) {
+            toggle("sync", "自动更新题库", { Prefs.syncEnabled }, sub = "有新题时自动下载") {
+                Prefs.syncEnabled = it
+                if (it) Prefs.syncCheckedAt = 0L
+            }
+            action("sync_now", "立即检查更新", syncSummary()) { syncNow() }
+        } else {
+            action("sync", "在线更新题库", "${Pro.BADGE} ▶", sub = "现在用的是应用自带的题库，升级应用时一起更新") {
+                Pro.ask(this@SettingsActivity, "在线更新题库", "题库会持续加新题，开通后电视自动下载，不用等应用升级。")
+            }
         }
-        action("sync_now", "立即检查更新", syncSummary()) { syncNow() }
 
         header("统计")
         info("今天答对 ${Prefs.todayCorrect} 题，答错 ${Prefs.todayWrong} 题\n累计答对 ${Prefs.totalCorrect} 题，答错 ${Prefs.totalWrong} 题")

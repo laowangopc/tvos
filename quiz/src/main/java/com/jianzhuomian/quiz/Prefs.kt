@@ -79,6 +79,15 @@ object Prefs {
         if (p.size == 2) p[0] to (p[1].toIntOrNull() ?: NORMAL) else null
     }.toMap()
 
+    /** 会员专项科目：免费版不出 */
+    val PRO_SUBJECTS = setOf("拼音")
+
+    /** 实际出题用的占比：免费版各科平均，不出会员专项 */
+    fun effectiveWeight(subject: String, pro: Boolean): Int =
+        if (pro) weight(subject) else if (subject in PRO_SUBJECTS) 0 else NORMAL
+
+    fun effectiveCalcPct(pro: Boolean) = if (pro) mathCalcPct else 65
+
     /** 数学题里，自动出的计算题占多少（其余是题库里的概念题、应用题）。默认 65% */
     var mathCalcPct: Int
         get() = sp.getInt("math_calc_pct", 65)
