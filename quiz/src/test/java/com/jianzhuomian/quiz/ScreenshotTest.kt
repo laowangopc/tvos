@@ -103,6 +103,7 @@ class ScreenshotTest {
 
     @Test
     fun settingsOnline() {
+        com.jianzhuomian.core.Pro.override = true
         Prefs.syncCount = 52
         Prefs.syncOk = true
         Prefs.syncUpdatedAt = System.currentTimeMillis()
@@ -126,4 +127,53 @@ class ScreenshotTest {
         ).setup().get()
         snap(a, "6-settings")
     }
+
+    @Test
+    fun settingsWeights() {
+        com.jianzhuomian.core.Pro.override = true
+        Prefs.setWeight("语文", 4)
+        Prefs.setWeight("英语", 1)
+        val a = Robolectric.buildActivity(
+            SettingsActivity::class.java,
+            Intent(RuntimeEnvironment.getApplication(), SettingsActivity::class.java)
+                .putExtra(SettingsActivity.EXTRA_VERIFIED, true)
+        ).setup().get()
+        shadowOf(Looper.getMainLooper()).idle()
+        a.window.decorView.findViewWithTag<android.view.View>("math_mix")?.requestFocus()
+        shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(1))
+        snap(a, "9-settings-weights")
+    }
+
+    @Test
+    fun settingsPreschool() {
+        com.jianzhuomian.core.Pro.override = true
+        Prefs.grade = 0
+        val a = Robolectric.buildActivity(
+            SettingsActivity::class.java,
+            Intent(RuntimeEnvironment.getApplication(), SettingsActivity::class.java)
+                .putExtra(SettingsActivity.EXTRA_VERIFIED, true)
+        ).setup().get()
+        shadowOf(Looper.getMainLooper()).idle()
+        a.window.decorView.findViewWithTag<android.view.View>("w:拼音")?.requestFocus()
+        shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(1))
+        snap(a, "9-settings-preschool")
+    }
+
+    @Test
+    fun settingsFree() {
+        com.jianzhuomian.core.Pro.override = false
+        Prefs.grade = 0
+        val a = Robolectric.buildActivity(
+            SettingsActivity::class.java,
+            Intent(RuntimeEnvironment.getApplication(), SettingsActivity::class.java)
+                .putExtra(SettingsActivity.EXTRA_VERIFIED, true)
+        ).setup().get()
+        shadowOf(Looper.getMainLooper()).idle()
+        a.window.decorView.findViewWithTag<android.view.View>("weights")?.requestFocus()
+        shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(1))
+        snap(a, "9-settings-free")
+    }
+
+    @org.junit.After
+    fun resetPro() { com.jianzhuomian.core.Pro.override = null }
 }

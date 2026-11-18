@@ -17,7 +17,7 @@ class QuestionBank(val all: List<Question>) {
 
     companion object {
         val SUBJECT_ORDER = listOf(
-            "语文", "数学", "英语", "常识", "科学", "物理", "化学", "生物", "历史", "地理", "道德与法治", "思想政治"
+            "语文", "拼音", "数学", "英语", "常识", "科学", "物理", "化学", "生物", "历史", "地理", "道德与法治", "思想政治"
         )
         const val MATH = "数学"
 
@@ -94,12 +94,18 @@ class QuestionBank(val all: List<Question>) {
         return s.sortedBy { SUBJECT_ORDER.indexOf(it).let { i -> if (i < 0) 99 else i } }
     }
 
-    fun next(grade: Int, disabled: Set<String>, recent: Set<String>, rnd: Random): Question {
-        val subjects = subjectsFor(grade).filter { it !in disabled }.ifEmpty { listOf(MATH) }
-        val subject = subjects[rnd.nextInt(subjects.size)]
+    /**
+     * 出一道题。weight(科目) 是家长设置的占比档位（0 = 不出），科目按档位加权随机；
+     * 数学里 calcPct% 是自动出的计算题，其余从题库里的概念题、应用题里出。
+     */
+    fun next(grade: Int, weight: (String) -> Int, calcPct: Int, recent: Set<String>, rnd: Random): Question {
+        val subjects = subjectsFor(grade).map { it to weight(it).coerceAtLeast(0) }.filter { it.second > 0 }
+            .ifEmpty { listOf(MATH to 1) }
+        var r = rnd.nextInt(subjects.sumOf { it.second })
+        val subject = subjects.first { (_, w) -> r -= w; r < 0 }.first
         val w = window(grade)
         val pool = all.filter { it.subject == subject && it.grade in w }
-        if (pool.isEmpty() || (subject == MATH && rnd.nextInt(100) < 65)) {
+        if (pool.isEmpty() || (subject == MATH && rnd.nextInt(100) < calcPct)) {
             return MathGen.generate(grade, rnd)
         }
         val fresh = pool.filter { it.id !in recent }.ifEmpty { pool }

@@ -73,6 +73,12 @@ object Layout {
     var showSchedule: Boolean
         get() = sp.getBoolean("w_schedule", true)
         set(v) = sp.edit().putBoolean("w_schedule", v).apply()
+    // ---- 会员功能到期后实际显示的样子（设置本身不清掉，续费后自动恢复）
+    val wallpaperShown: String
+        get() = wallpaper.let { if (it in Wallpaper.PRO && !com.jianzhuomian.core.Pro.onOrTrue()) "theme" else it }
+    val weatherShown get() = showWeather && com.jianzhuomian.core.Pro.onOrTrue()
+    val scheduleShown get() = showSchedule && com.jianzhuomian.core.Pro.onOrTrue()
+
     var city: String
         get() = sp.getString("city", "北京")!!
         set(v) = sp.edit().putString("city", v).remove("weather_json").remove("weather_at").apply()

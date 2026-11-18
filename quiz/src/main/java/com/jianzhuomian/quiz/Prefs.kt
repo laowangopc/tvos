@@ -49,6 +49,50 @@ object Prefs {
         get() = sp.getLong("pause_until", 0L)
         set(v) = sp.edit().putLong("pause_until", v).apply()
 
+    /** 每道新题自动读一遍（电视有朗读功能时）。没设置过：学龄前默认打开，其他年级默认关闭 */
+    var autoRead: Boolean
+        get() = if (sp.contains("auto_read")) sp.getBoolean("auto_read", false) else grade == 0
+        set(v) = sp.edit().putBoolean("auto_read", v).apply()
+
+    // ---- 出题占比
+
+    /** 档位：不出 / 少 / 正常 / 多 */
+    val WEIGHTS = listOf(0, 1, 2, 4)
+    const val NORMAL = 2
+    /** 默认就多出的科目：学龄前的拼音（幼小衔接最要紧的） */
+    private val DEFAULT_WEIGHT = mapOf("拼音" to 4)
+
+    /** 每门科目的出题占比档位。没设置过的科目是「正常」；以前关掉的科目算「不出」 */
+    fun weight(subject: String): Int {
+        val m = weights()
+        return m[subject] ?: if (subject in disabledSubjects) 0 else DEFAULT_WEIGHT[subject] ?: NORMAL
+    }
+
+    fun setWeight(subject: String, w: Int) {
+        val m = weights().toMutableMap()
+        m[subject] = w
+        sp.edit().putString("weights", m.entries.joinToString(",") { "${it.key}:${it.value}" }).apply()
+    }
+
+    private fun weights(): Map<String, Int> = (sp.getString("weights", "") ?: "").split(',').mapNotNull {
+        val p = it.split(':')
+        if (p.size == 2) p[0] to (p[1].toIntOrNull() ?: NORMAL) else null
+    }.toMap()
+
+    /** 会员专项科目：免费版不出 */
+    val PRO_SUBJECTS = setOf("拼音")
+
+    /** 实际出题用的占比：免费版各科平均，不出会员专项 */
+    fun effectiveWeight(subject: String, pro: Boolean): Int =
+        if (pro) weight(subject) else if (subject in PRO_SUBJECTS) 0 else NORMAL
+
+    fun effectiveCalcPct(pro: Boolean) = if (pro) mathCalcPct else 65
+
+    /** 数学题里，自动出的计算题占多少（其余是题库里的概念题、应用题）。默认 65% */
+    var mathCalcPct: Int
+        get() = sp.getInt("math_calc_pct", 65)
+        set(v) = sp.edit().putInt("math_calc_pct", v.coerceIn(0, 100)).apply()
+
     var disabledSubjects: Set<String>
         get() = HashSet(sp.getStringSet("disabled_subjects", emptySet()) ?: emptySet())
         set(v) = sp.edit().putStringSet("disabled_subjects", HashSet(v)).apply()

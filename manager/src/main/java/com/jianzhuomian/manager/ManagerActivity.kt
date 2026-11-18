@@ -56,7 +56,10 @@ class ManagerActivity : TvActivity() {
             Family.enterParentMode() // 家长在操作电视，期间不出题
             ready = true
             ui.render(null)
-            pendingIntent = intent // 应用列表读好之后再处理（比如桌面长按「卸载」跳过来）
+            if (!openMemberIfAsked(intent)) {
+                pendingIntent = intent
+                Pro.remindExpiring(this)
+            } // 应用列表读好之后再处理（比如桌面长按「卸载」跳过来）
             reload(null)
         }
     }
@@ -87,12 +90,21 @@ class ManagerActivity : TvActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (ready && openMemberIfAsked(intent)) return
         if (ready && !loading && pkgs.isNotEmpty()) handleIntent(intent) else pendingIntent = intent
     }
 
     override fun onResume() {
         super.onResume()
         if (ready) reload()
+    }
+
+    /** 其他应用里点了会员功能，跳过来开通 */
+    private fun openMemberIfAsked(i: Intent?): Boolean {
+        if (i?.getBooleanExtra(Peers.EXTRA_MEMBER, false) != true) return false
+        i.removeExtra(Peers.EXTRA_MEMBER)
+        Legal.ensure(this) { startActivity(Intent(this, MemberActivity::class.java)) }
+        return true
     }
 
     /** 桌面长按"卸载"时会带着包名跳过来 */
@@ -219,10 +231,20 @@ class ManagerActivity : TvActivity() {
         if (owner) {
             info("已开启：卸载应用免确认，可以隐藏系统预装应用，可以锁定默认桌面。")
             val home = Owner.lockedHome(act)
-            action("lock_home", "锁定默认桌面", if (home != null) labelOf(home) else "未锁定 ▶",
-                sub = "防止被改回电视原来的桌面") { chooseLockHome() }
+            val pro = Pro.on(act)
+            // 会员功能：开启要会员；已经开着的随时可以关
+            action("lock_home", "锁定默认桌面", if (home != null) labelOf(home) else if (pro) "未锁定 ▶" else "${Pro.BADGE} ▶",
+                sub = "防止被改回电视原来的桌面") {
+                if (home == null && !pro) Pro.ask(act, "锁定默认桌面", "锁定后，电视的系统更新或其他应用都改不掉默认桌面，孩子也切不回原来的桌面。")
+                else chooseLockHome()
+            }
             toggle("protect", "防止在系统设置里卸载本套应用", { Owner.protectOn(act) },
-                sub = "桌面、每日一练、电视管家；在管家里卸载不受影响") { Owner.setProtect(act, it) }
+                sub = if (pro || Owner.protectOn(act)) "桌面、每日一练、电视管家；在管家里卸载不受影响" else "会员功能") {
+                if (it && !pro) {
+                    Pro.ask(act, "防卸载", "开启后，孩子在系统设置里卸载不了桌面、每日一练和电视管家。")
+                    render("protect")
+                } else Owner.setProtect(act, it)
+            }
             action("release", "解除高级管理模式", "▶", sub = "会先恢复所有隐藏的应用和桌面锁定") {
                 Ui.confirm(act, "解除高级管理模式？", "隐藏的应用会全部恢复，默认桌面锁定和防卸载保护也会取消。") {
                     Owner.release(act); reload(); render()

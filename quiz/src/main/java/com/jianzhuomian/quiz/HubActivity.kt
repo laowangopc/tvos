@@ -68,9 +68,9 @@ class HubActivity : TvActivity() {
     private fun openReview() {
         val n = Study.mistakes().size
         when {
-            !License.has(this, Study.FEATURE) -> Ui.info(this, "错题本",
-                (if (n > 0) "已经记下了 $n 道答错的题。\n\n" else "孩子答错的题会自动记下来。\n\n") +
-                    "开通家长会员后：\n· 错题会在之后的答题里再出现，连续答对 2 次才算掌握\n· 可以在这里专门练错题\n· 家长在手机上能看到错题和每周学习报告\n\n开通：电视管家 → 家长会员")
+            !License.has(this, Study.FEATURE) -> Pro.ask(this, "错题本",
+                (if (n > 0) "已经记下了 $n 道答错的题。" else "孩子答错的题会自动记下来。") +
+                    "开通后，错题会在之后的答题里再出现，连续答对 2 次才算掌握；也可以在这里专门练错题，家长在手机上能看到错题和学习报告。")
             n == 0 -> Ui.info(this, "错题本", "现在没有错题，继续保持！\n\n答错的题会自动记到这里。")
             else -> startActivity(Intent(this, QuizActivity::class.java)
                 .putExtra(QuizActivity.EXTRA_PRACTICE, true).putExtra(QuizActivity.EXTRA_REVIEW, true))

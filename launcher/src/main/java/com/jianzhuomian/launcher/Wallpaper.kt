@@ -22,6 +22,8 @@ import java.util.Locale
 object Wallpaper {
 
     val CHOICES = listOf("flow", "aurora", "theme", "solid", "bing", "custom")
+    /** 会员壁纸：自定义图片 */
+    val PRO = setOf("custom")
     fun name(id: String) = when (id) {
         "flow" -> "流光（动态渐变）"
         "theme" -> "主题渐变"

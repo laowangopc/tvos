@@ -17,6 +17,7 @@ object Peers {
     val ALL = listOf(LAUNCHER, QUIZ, MANAGER)
 
     const val EXTRA_UNINSTALL = "com.jianzhuomian.extra.UNINSTALL"
+    const val EXTRA_MEMBER = "com.jianzhuomian.extra.MEMBER"
 
     fun installed(ctx: Context, pkg: String) = try {
         ctx.packageManager.getPackageInfo(pkg, 0); true
@@ -35,6 +36,11 @@ object Peers {
     fun openManager(ctx: Context, uninstall: String? = null) = start(ctx, MANAGER, "$MANAGER.ManagerActivity") {
         if (uninstall != null) putExtra(EXTRA_UNINSTALL, uninstall)
     }
+
+    /** 打开「家长会员」页（在电视管家里） */
+    fun openMember(ctx: Context): Boolean =
+        if (ctx.packageName == MANAGER) start(ctx, MANAGER, "$MANAGER.MemberActivity")
+        else start(ctx, MANAGER, "$MANAGER.ManagerActivity") { putExtra(EXTRA_MEMBER, true) }
 
     private fun start(ctx: Context, pkg: String, cls: String, cfg: Intent.() -> Unit = {}): Boolean = try {
         ctx.startActivity(Intent().setComponent(ComponentName(pkg, cls)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).apply(cfg))

@@ -48,23 +48,33 @@ class LauncherSettingsActivity : TvActivity() {
     private fun SettingsList.build() {
         val act = this@LauncherSettingsActivity
 
+        val pro = Pro.on(act)
         header("外观")
-        choice("theme", "主题配色", Themes.all, { it.name }, { Themes.current() },
-            sub = "桌面、答题、管家同时生效") {
+        choice("theme", "主题配色", Themes.all, { if (pro || it.id in Pro.FREE_THEMES) it.name else "${it.name} · ${Pro.BADGE}" },
+            { Themes.current() }, sub = "桌面、答题、管家同时生效") {
+            if (!pro && it.id !in Pro.FREE_THEMES) {
+                Pro.ask(act, "${it.name}主题", "免费版可以用夜空蓝和石墨黑，开通后可以用全部 ${Themes.all.size} 套配色。")
+                return@choice
+            }
             Family.put(Family.THEME, it.id)
             recreate()
         }
-        choice("wallpaper", "壁纸", Wallpaper.CHOICES, Wallpaper::name, { Layout.wallpaper },
-            sub = if (Layout.wallpaper == "flow") "颜色会随焦点应用缓慢流动；如果觉得卡，可以换成静态的极光" else null) {
+        choice("wallpaper", "壁纸", Wallpaper.CHOICES, { if (pro || it !in Wallpaper.PRO) Wallpaper.name(it) else "${Wallpaper.name(it)} · ${Pro.BADGE}" },
+            { Layout.wallpaperShown },
+            sub = if (Layout.wallpaperShown == "flow") "颜色会随焦点应用缓慢流动；如果觉得卡，可以换成静态的极光" else null) {
+            if (!pro && it in Wallpaper.PRO) {
+                Pro.ask(act, "自定义壁纸", "可以用自己的照片做桌面壁纸，比如全家福。")
+                return@choice
+            }
             Layout.wallpaper = it
             if (it == "bing" && Wallpaper.bingNeedsUpdate()) Thread { Wallpaper.fetchBing(act) }.start()
             render("wallpaper")
         }
-        if (Layout.wallpaper == "custom") {
+        if (Layout.wallpaperShown == "custom") {
             val has = Wallpaper.customFile(act).exists()
             action("pick", "选择壁纸图片", if (has) "已设置 ▶" else "未设置 ▶", sub = "从 U 盘或下载目录选一张图片") { pickImage() }
         }
-        if (Wallpaper.isImage(Layout.wallpaper)) {
+        if (Wallpaper.isImage(Layout.wallpaperShown)) {
             choice("dim", "壁纸暗化", listOf(0, 15, 25, 35, 45, 55, 65), { "$it%" }, { Layout.dim },
                 sub = "让文字在图片上更清楚") { Layout.dim = it }
         }
@@ -74,13 +84,19 @@ class LauncherSettingsActivity : TvActivity() {
             { if (it == "rows") "分组横排" else "网格" }, { Layout.layoutMode }) { Layout.layoutMode = it }
 
         header("小组件")
-        toggle("w_weather", "天气", { Layout.showWeather }, sub = "需要联网") { Layout.showWeather = it }
-        if (Layout.showWeather) {
+        if (pro) toggle("w_weather", "天气", { Layout.showWeather }, sub = "需要联网") { Layout.showWeather = it }
+        else action("w_weather", "天气", "${Pro.BADGE} ▶") {
+            Pro.ask(act, "天气小组件", "桌面上显示所在城市今天的天气和气温，出门前看一眼。")
+        }
+        if (pro && Layout.showWeather) {
             choice("city", "所在城市", Weather.CITIES.map { it.first }, { it }, { Layout.city }) { Layout.city = it }
         }
         toggle("w_study", "每日一练（剩余时间、今日答题）", { Layout.showStudy }) { Layout.showStudy = it }
-        toggle("w_schedule", "今日安排", { Layout.showSchedule }) { Layout.showSchedule = it }
-        if (Layout.showSchedule) {
+        if (pro) toggle("w_schedule", "今日安排", { Layout.showSchedule }) { Layout.showSchedule = it }
+        else action("w_schedule", "今日安排", "${Pro.BADGE} ▶") {
+            Pro.ask(act, "今日安排", "在桌面上提醒孩子每天的安排，比如 19:30 洗澡、20:30 睡觉。")
+        }
+        if (pro && Layout.showSchedule) {
             action("schedule", "编辑今日安排", "${Layout.schedule.size} 项 ▶", sub = "每天重复，比如 19:30 洗澡") { editSchedule() }
         }
 
@@ -89,7 +105,8 @@ class LauncherSettingsActivity : TvActivity() {
             val n = g.apps.size
             action("group:${g.id}", g.name, "$n 个应用 ▶") { groupMenu(g) }
         }
-        action("group_add", "新建分组", "＋") {
+        action("group_add", "新建分组", if (pro) "＋" else "${Pro.BADGE} ▶") {
+            if (!pro) { Pro.ask(act, "应用分组", "按自己的习惯建分组、改名、调顺序，比如「动画片」「学习」。"); return@action }
             Ui.input(act, "新建分组", "", "比如：动画片") { if (it.isNotEmpty()) { Layout.addGroup(it); render("group_add") } }
         }
 
@@ -136,6 +153,7 @@ class LauncherSettingsActivity : TvActivity() {
     }
 
     private fun groupMenu(g: Group) {
+        if (!Pro.on(this)) { Pro.ask(this, "应用分组", "按自己的习惯建分组、改名、调顺序，比如「动画片」「学习」。"); return }
         val items = mutableListOf("重命名", "上移", "下移")
         if (g.id != Layout.OTHER) items += "删除分组（应用移到「其他」）"
         Ui.choose(this, g.name, items) { w ->
