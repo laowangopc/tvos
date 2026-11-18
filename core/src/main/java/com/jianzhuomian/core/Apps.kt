@@ -14,7 +14,8 @@ object Peers {
     const val LAUNCHER = "com.jianzhuomian.launcher"
     const val QUIZ = "com.jianzhuomian.quiz"
     const val MANAGER = "com.jianzhuomian.manager"
-    val ALL = listOf(LAUNCHER, QUIZ, MANAGER)
+    const val ENLIGHTEN = "com.jianzhuomian.enlighten"
+    val ALL = listOf(LAUNCHER, QUIZ, MANAGER, ENLIGHTEN)
 
     const val EXTRA_UNINSTALL = "com.jianzhuomian.extra.UNINSTALL"
     const val EXTRA_MEMBER = "com.jianzhuomian.extra.MEMBER"
@@ -32,6 +33,14 @@ object Peers {
     fun quizConfig(cfg: Bundle): Boolean = Family.call(QUIZ, "quiz_config", cfg) != null
 
     fun openQuiz(ctx: Context) = start(ctx, QUIZ, "$QUIZ.QuizActivity")
+
+    fun openEnlighten(ctx: Context) = start(ctx, ENLIGHTEN, "$ENLIGHTEN.HomeActivity")
+
+    /** 启蒙乐园正在上课：这段时间答题守护不弹题（每 30 秒续一次，停下 90 秒后失效） */
+    fun learning(): Boolean = Family.call(QUIZ, "learning") != null
+
+    /** 启蒙乐园学完一课：算答完一轮题，可以看电视。返回解锁的分钟数，没装答题应用时返回 null */
+    fun lessonDone(): Int? = Family.call(QUIZ, "lesson_done")?.getInt("minutes")
 
     fun openManager(ctx: Context, uninstall: String? = null) = start(ctx, MANAGER, "$MANAGER.ManagerActivity") {
         if (uninstall != null) putExtra(EXTRA_UNINSTALL, uninstall)

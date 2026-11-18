@@ -1,5 +1,6 @@
 package com.jianzhuomian.quiz
 
+import com.jianzhuomian.core.Speech
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
