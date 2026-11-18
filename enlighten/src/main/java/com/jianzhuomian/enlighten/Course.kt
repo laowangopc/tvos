@@ -130,7 +130,12 @@ object Courses {
         // 每个字至少练一次，再多练一个；三种题型轮流
         val targets = five.shuffled(rnd) + five[rnd.nextInt(five.size)]
         targets.forEachIndexed { i, h ->
-            val others = pool.filter { it.c != h.c }.shuffled(rnd).take(2)
+            // 同音字（比如「木」和「目」都读 mù）不放在一起：只听声音分不出来
+            val others = ArrayList<Hanzi>()
+            for (x in pool.shuffled(rnd)) {
+                if (others.size == 2) break
+                if (x.py != h.py && others.none { it.py == x.py }) others += x
+            }
             val group = (others + h).shuffled(rnd)
             val ans = group.indexOf(h)
             out += when (i % 3) {

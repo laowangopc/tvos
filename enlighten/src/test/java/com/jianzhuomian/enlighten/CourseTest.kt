@@ -57,4 +57,12 @@ class CourseTest {
         assertEquals(3, Progress.starsFor(0)); assertEquals(3, Progress.starsFor(1))
         assertEquals(2, Progress.starsFor(3)); assertEquals(1, Progress.starsFor(6))
     }
+
+    @Test fun homophonesNeverTogether() {
+        val py = hanzi.associate { it.c to it.py }
+        for (seed in 0 until 300) for (l in Courses.hanzi(hanzi).lessons) for (s in l.build(Random(seed))) if (s is Step.Choice) {
+            val chars = s.options.map { o -> when (o) { is Opt.Char -> o.c; is Opt.Pic -> hanzi.first { it.img == o.img }.c; else -> "" } }
+            assertEquals("${l.id} $chars", chars.size, chars.map { py[it] }.toSet().size)
+        }
+    }
 }
