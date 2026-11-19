@@ -2181,5 +2181,1370 @@
    "节日"
   ],
   "subject": "a red envelope with a gold flower pattern, no text"
+ },
+ {
+  "name": "happy",
+  "zh": "开心",
+  "en": "happy",
+  "tags": [
+   "情绪",
+   "英语"
+  ],
+  "subject": "a child with a big happy smile and sparkles around"
+ },
+ {
+  "name": "sad",
+  "zh": "难过",
+  "en": "sad",
+  "tags": [
+   "情绪",
+   "英语"
+  ],
+  "subject": "a child looking sad with a small frown and a tear"
+ },
+ {
+  "name": "angry",
+  "zh": "生气",
+  "en": "angry",
+  "tags": [
+   "情绪",
+   "英语"
+  ],
+  "subject": "a child looking angry with crossed arms and puffed cheeks"
+ },
+ {
+  "name": "scared",
+  "zh": "害怕",
+  "en": "scared",
+  "tags": [
+   "情绪",
+   "英语"
+  ],
+  "subject": "a child looking scared, hiding behind a teddy bear"
+ },
+ {
+  "name": "surprised",
+  "zh": "惊讶",
+  "en": "surprised",
+  "tags": [
+   "情绪",
+   "英语"
+  ],
+  "subject": "a child looking surprised with wide eyes and open mouth"
+ },
+ {
+  "name": "shy",
+  "zh": "害羞",
+  "en": "shy",
+  "tags": [
+   "情绪"
+  ],
+  "subject": "a child looking shy with rosy cheeks, hands behind back"
+ },
+ {
+  "name": "tired",
+  "zh": "累",
+  "en": "tired",
+  "tags": [
+   "情绪",
+   "英语"
+  ],
+  "subject": "a child yawning and rubbing eyes, tired"
+ },
+ {
+  "name": "proud",
+  "zh": "骄傲",
+  "en": "proud",
+  "tags": [
+   "情绪"
+  ],
+  "subject": "a child proudly holding up a gold star medal"
+ },
+ {
+  "name": "brush_teeth",
+  "zh": "刷牙",
+  "en": "brush teeth",
+  "tags": [
+   "生活习惯"
+  ],
+  "subject": "a child brushing teeth in front of a mirror"
+ },
+ {
+  "name": "wash_face",
+  "zh": "洗脸",
+  "en": "wash face",
+  "tags": [
+   "生活习惯"
+  ],
+  "subject": "a child washing face with water at a sink"
+ },
+ {
+  "name": "get_dressed",
+  "zh": "穿衣服",
+  "en": "get dressed",
+  "tags": [
+   "生活习惯"
+  ],
+  "subject": "a child putting on a sweater"
+ },
+ {
+  "name": "bath",
+  "zh": "洗澡",
+  "en": "take a bath",
+  "tags": [
+   "生活习惯"
+  ],
+  "subject": "a child in a bathtub with bubbles and a rubber duck"
+ },
+ {
+  "name": "breakfast",
+  "zh": "吃早饭",
+  "en": "breakfast",
+  "tags": [
+   "生活习惯"
+  ],
+  "subject": "a child eating breakfast: milk, egg and bread on the table"
+ },
+ {
+  "name": "go_school",
+  "zh": "上学",
+  "en": "go to school",
+  "tags": [
+   "生活习惯"
+  ],
+  "subject": "a child with a backpack waving goodbye walking to school"
+ },
+ {
+  "name": "tidy_up",
+  "zh": "收拾玩具",
+  "en": "tidy up",
+  "tags": [
+   "生活习惯"
+  ],
+  "subject": "a child putting toys into a toy box"
+ },
+ {
+  "name": "help_cook",
+  "zh": "帮忙做家务",
+  "en": "help with chores",
+  "tags": [
+   "生活习惯"
+  ],
+  "subject": "a child helping sweep the floor with a small broom"
+ },
+ {
+  "name": "water_plants",
+  "zh": "浇花",
+  "en": "water the plants",
+  "tags": [
+   "生活习惯"
+  ],
+  "subject": "a child watering flowers with a watering can"
+ },
+ {
+  "name": "say_thanks",
+  "zh": "说谢谢",
+  "en": "say thank you",
+  "tags": [
+   "礼貌"
+  ],
+  "subject": "a child receiving a gift and bowing politely"
+ },
+ {
+  "name": "share",
+  "zh": "分享",
+  "en": "share",
+  "tags": [
+   "礼貌"
+  ],
+  "subject": "two children sharing a box of cookies"
+ },
+ {
+  "name": "queue",
+  "zh": "排队",
+  "en": "line up",
+  "tags": [
+   "礼貌"
+  ],
+  "subject": "three children standing in a line, waiting their turn"
+ },
+ {
+  "name": "football",
+  "zh": "足球",
+  "en": "football",
+  "tags": [
+   "运动",
+   "英语"
+  ],
+  "subject": "a black and white soccer ball on grass"
+ },
+ {
+  "name": "basketball",
+  "zh": "篮球",
+  "en": "basketball",
+  "tags": [
+   "运动",
+   "英语"
+  ],
+  "subject": "an orange basketball near a hoop"
+ },
+ {
+  "name": "badminton",
+  "zh": "羽毛球",
+  "en": "badminton",
+  "tags": [
+   "运动"
+  ],
+  "subject": "a badminton racket and shuttlecock"
+ },
+ {
+  "name": "ping_pong",
+  "zh": "乒乓球",
+  "en": "table tennis",
+  "tags": [
+   "运动"
+  ],
+  "subject": "a table tennis paddle and a white ball"
+ },
+ {
+  "name": "skipping",
+  "zh": "跳绳",
+  "en": "jump rope",
+  "tags": [
+   "运动"
+  ],
+  "subject": "a child jumping rope"
+ },
+ {
+  "name": "skating",
+  "zh": "滑冰",
+  "en": "skating",
+  "tags": [
+   "运动"
+  ],
+  "subject": "a child ice skating"
+ },
+ {
+  "name": "skiing",
+  "zh": "滑雪",
+  "en": "skiing",
+  "tags": [
+   "运动"
+  ],
+  "subject": "a child skiing down a snowy hill"
+ },
+ {
+  "name": "running_race",
+  "zh": "赛跑",
+  "en": "race",
+  "tags": [
+   "运动"
+  ],
+  "subject": "two children racing on a running track"
+ },
+ {
+  "name": "piano",
+  "zh": "钢琴",
+  "en": "piano",
+  "tags": [
+   "乐器",
+   "英语"
+  ],
+  "subject": "a black upright piano"
+ },
+ {
+  "name": "guitar",
+  "zh": "吉他",
+  "en": "guitar",
+  "tags": [
+   "乐器",
+   "英语"
+  ],
+  "subject": "an acoustic guitar"
+ },
+ {
+  "name": "drum",
+  "zh": "鼓",
+  "en": "drum",
+  "tags": [
+   "乐器",
+   "英语"
+  ],
+  "subject": "a red drum with two drumsticks"
+ },
+ {
+  "name": "violin",
+  "zh": "小提琴",
+  "en": "violin",
+  "tags": [
+   "乐器",
+   "英语"
+  ],
+  "subject": "a violin with a bow"
+ },
+ {
+  "name": "trumpet",
+  "zh": "小号",
+  "en": "trumpet",
+  "tags": [
+   "乐器",
+   "英语"
+  ],
+  "subject": "a shiny golden trumpet"
+ },
+ {
+  "name": "erhu",
+  "zh": "二胡",
+  "en": "erhu",
+  "tags": [
+   "乐器",
+   "中国文化"
+  ],
+  "subject": "a Chinese erhu two-stringed fiddle with its bow"
+ },
+ {
+  "name": "teddy_bear",
+  "zh": "玩具熊",
+  "en": "teddy bear",
+  "tags": [
+   "玩具",
+   "英语"
+  ],
+  "subject": "a soft brown teddy bear"
+ },
+ {
+  "name": "doll",
+  "zh": "洋娃娃",
+  "en": "doll",
+  "tags": [
+   "玩具",
+   "英语"
+  ],
+  "subject": "a cute rag doll with braids"
+ },
+ {
+  "name": "blocks",
+  "zh": "积木",
+  "en": "blocks",
+  "tags": [
+   "玩具",
+   "英语"
+  ],
+  "subject": "a small tower of colorful building blocks"
+ },
+ {
+  "name": "puzzle",
+  "zh": "拼图",
+  "en": "puzzle",
+  "tags": [
+   "玩具",
+   "英语"
+  ],
+  "subject": "colorful jigsaw puzzle pieces fitting together"
+ },
+ {
+  "name": "toy_car",
+  "zh": "玩具车",
+  "en": "toy car",
+  "tags": [
+   "玩具"
+  ],
+  "subject": "a small blue toy car"
+ },
+ {
+  "name": "yo_yo",
+  "zh": "悠悠球",
+  "en": "yo-yo",
+  "tags": [
+   "玩具"
+  ],
+  "subject": "a red yo-yo on a string"
+ },
+ {
+  "name": "slide",
+  "zh": "滑梯",
+  "en": "slide",
+  "tags": [
+   "玩具"
+  ],
+  "subject": "a colorful playground slide"
+ },
+ {
+  "name": "swing",
+  "zh": "秋千",
+  "en": "swing",
+  "tags": [
+   "玩具"
+  ],
+  "subject": "a playground swing hanging from a frame"
+ },
+ {
+  "name": "spinning_top",
+  "zh": "陀螺",
+  "en": "spinning top",
+  "tags": [
+   "玩具",
+   "中国文化"
+  ],
+  "subject": "a colorful spinning top"
+ },
+ {
+  "name": "ladybug",
+  "zh": "瓢虫",
+  "en": "ladybug",
+  "tags": [
+   "昆虫",
+   "英语"
+  ],
+  "subject": "a red ladybug with black spots on a leaf"
+ },
+ {
+  "name": "dragonfly",
+  "zh": "蜻蜓",
+  "en": "dragonfly",
+  "tags": [
+   "昆虫"
+  ],
+  "subject": "a blue dragonfly"
+ },
+ {
+  "name": "cicada",
+  "zh": "知了",
+  "en": "cicada",
+  "tags": [
+   "昆虫"
+  ],
+  "subject": "a cicada on a tree branch"
+ },
+ {
+  "name": "grasshopper",
+  "zh": "蚂蚱",
+  "en": "grasshopper",
+  "tags": [
+   "昆虫",
+   "英语"
+  ],
+  "subject": "a green grasshopper"
+ },
+ {
+  "name": "firefly",
+  "zh": "萤火虫",
+  "en": "firefly",
+  "tags": [
+   "昆虫"
+  ],
+  "subject": "a firefly glowing at dusk"
+ },
+ {
+  "name": "spider",
+  "zh": "蜘蛛",
+  "en": "spider",
+  "tags": [
+   "昆虫",
+   "英语"
+  ],
+  "subject": "a friendly cartoon spider on its web"
+ },
+ {
+  "name": "shark",
+  "zh": "鲨鱼",
+  "en": "shark",
+  "tags": [
+   "海洋",
+   "英语"
+  ],
+  "subject": "a friendly cartoon shark"
+ },
+ {
+  "name": "starfish",
+  "zh": "海星",
+  "en": "starfish",
+  "tags": [
+   "海洋",
+   "英语"
+  ],
+  "subject": "an orange starfish on sand"
+ },
+ {
+  "name": "seahorse",
+  "zh": "海马",
+  "en": "seahorse",
+  "tags": [
+   "海洋",
+   "英语"
+  ],
+  "subject": "a yellow seahorse"
+ },
+ {
+  "name": "jellyfish",
+  "zh": "水母",
+  "en": "jellyfish",
+  "tags": [
+   "海洋",
+   "英语"
+  ],
+  "subject": "a pink jellyfish"
+ },
+ {
+  "name": "shell",
+  "zh": "贝壳",
+  "en": "shell",
+  "tags": [
+   "海洋",
+   "英语"
+  ],
+  "subject": "a pretty seashell on the beach"
+ },
+ {
+  "name": "sea_turtle",
+  "zh": "海龟",
+  "en": "sea turtle",
+  "tags": [
+   "海洋"
+  ],
+  "subject": "a green sea turtle swimming"
+ },
+ {
+  "name": "sunflower",
+  "zh": "向日葵",
+  "en": "sunflower",
+  "tags": [
+   "植物",
+   "英语"
+  ],
+  "subject": "a tall yellow sunflower"
+ },
+ {
+  "name": "lotus",
+  "zh": "荷花",
+  "en": "lotus",
+  "tags": [
+   "植物",
+   "中国文化"
+  ],
+  "subject": "a pink lotus flower on a lily pad"
+ },
+ {
+  "name": "cactus",
+  "zh": "仙人掌",
+  "en": "cactus",
+  "tags": [
+   "植物",
+   "英语"
+  ],
+  "subject": "a green cactus in a pot"
+ },
+ {
+  "name": "rose",
+  "zh": "玫瑰",
+  "en": "rose",
+  "tags": [
+   "植物",
+   "英语"
+  ],
+  "subject": "a red rose"
+ },
+ {
+  "name": "tulip",
+  "zh": "郁金香",
+  "en": "tulip",
+  "tags": [
+   "植物"
+  ],
+  "subject": "a few colorful tulips"
+ },
+ {
+  "name": "pine",
+  "zh": "松树",
+  "en": "pine tree",
+  "tags": [
+   "植物"
+  ],
+  "subject": "a green pine tree"
+ },
+ {
+  "name": "willow",
+  "zh": "柳树",
+  "en": "willow",
+  "tags": [
+   "植物",
+   "中国文化"
+  ],
+  "subject": "a willow tree with drooping branches by a pond"
+ },
+ {
+  "name": "maple_leaf",
+  "zh": "枫叶",
+  "en": "maple leaf",
+  "tags": [
+   "植物"
+  ],
+  "subject": "a red maple leaf"
+ },
+ {
+  "name": "seed",
+  "zh": "种子",
+  "en": "seed",
+  "tags": [
+   "植物"
+  ],
+  "subject": "a seed in soil sprouting with roots and a tiny leaf"
+ },
+ {
+  "name": "apple_tree",
+  "zh": "苹果树",
+  "en": "apple tree",
+  "tags": [
+   "植物"
+  ],
+  "subject": "an apple tree full of red apples"
+ },
+ {
+  "name": "earth_planet",
+  "zh": "地球",
+  "en": "Earth",
+  "tags": [
+   "太空",
+   "英语"
+  ],
+  "subject": "planet Earth showing blue oceans and green continents"
+ },
+ {
+  "name": "sun_space",
+  "zh": "太阳（太空）",
+  "en": "the Sun",
+  "tags": [
+   "太空"
+  ],
+  "subject": "the bright Sun in space with glowing rays, no face"
+ },
+ {
+  "name": "moon_surface",
+  "zh": "月球",
+  "en": "the Moon",
+  "tags": [
+   "太空"
+  ],
+  "subject": "the grey Moon with craters in space"
+ },
+ {
+  "name": "astronaut",
+  "zh": "宇航员",
+  "en": "astronaut",
+  "tags": [
+   "太空",
+   "职业"
+  ],
+  "subject": "a friendly astronaut in a white spacesuit floating"
+ },
+ {
+  "name": "planet_ring",
+  "zh": "土星",
+  "en": "Saturn",
+  "tags": [
+   "太空"
+  ],
+  "subject": "planet Saturn with its rings"
+ },
+ {
+  "name": "spaceship",
+  "zh": "宇宙飞船",
+  "en": "spaceship",
+  "tags": [
+   "太空"
+  ],
+  "subject": "a space station with solar panels orbiting"
+ },
+ {
+  "name": "telescope",
+  "zh": "望远镜",
+  "en": "telescope",
+  "tags": [
+   "太空",
+   "英语"
+  ],
+  "subject": "a telescope on a tripod pointing at stars"
+ },
+ {
+  "name": "scientist",
+  "zh": "科学家",
+  "en": "scientist",
+  "tags": [
+   "职业",
+   "英语"
+  ],
+  "subject": "a friendly scientist in a lab coat holding a test tube"
+ },
+ {
+  "name": "artist",
+  "zh": "画家",
+  "en": "artist",
+  "tags": [
+   "职业",
+   "英语"
+  ],
+  "subject": "an artist painting at an easel with a palette"
+ },
+ {
+  "name": "musician",
+  "zh": "音乐家",
+  "en": "musician",
+  "tags": [
+   "职业"
+  ],
+  "subject": "a musician playing the violin"
+ },
+ {
+  "name": "dentist",
+  "zh": "牙医",
+  "en": "dentist",
+  "tags": [
+   "职业",
+   "英语"
+  ],
+  "subject": "a friendly dentist holding a giant toothbrush"
+ },
+ {
+  "name": "vet",
+  "zh": "兽医",
+  "en": "vet",
+  "tags": [
+   "职业"
+  ],
+  "subject": "a vet examining a puppy with a stethoscope"
+ },
+ {
+  "name": "barber",
+  "zh": "理发师",
+  "en": "hairdresser",
+  "tags": [
+   "职业"
+  ],
+  "subject": "a hairdresser cutting a child's hair"
+ },
+ {
+  "name": "driver",
+  "zh": "司机",
+  "en": "driver",
+  "tags": [
+   "职业",
+   "英语"
+  ],
+  "subject": "a bus driver at the steering wheel"
+ },
+ {
+  "name": "waiter",
+  "zh": "服务员",
+  "en": "waiter",
+  "tags": [
+   "职业"
+  ],
+  "subject": "a waiter carrying a tray with drinks"
+ },
+ {
+  "name": "cleaner",
+  "zh": "清洁工",
+  "en": "cleaner",
+  "tags": [
+   "职业"
+  ],
+  "subject": "a street cleaner sweeping with a big broom"
+ },
+ {
+  "name": "fisherman",
+  "zh": "渔民",
+  "en": "fisherman",
+  "tags": [
+   "职业"
+  ],
+  "subject": "a fisherman on a boat holding a fish"
+ },
+ {
+  "name": "tv",
+  "zh": "电视",
+  "en": "TV",
+  "tags": [
+   "生活用品",
+   "英语"
+  ],
+  "subject": "a television showing a cartoon landscape"
+ },
+ {
+  "name": "phone",
+  "zh": "电话",
+  "en": "phone",
+  "tags": [
+   "生活用品",
+   "英语"
+  ],
+  "subject": "a smartphone, screen showing simple app icons, no text"
+ },
+ {
+  "name": "computer",
+  "zh": "电脑",
+  "en": "computer",
+  "tags": [
+   "生活用品",
+   "英语"
+  ],
+  "subject": "a laptop computer"
+ },
+ {
+  "name": "fridge",
+  "zh": "冰箱",
+  "en": "fridge",
+  "tags": [
+   "生活用品",
+   "英语"
+  ],
+  "subject": "a white refrigerator"
+ },
+ {
+  "name": "washing_machine",
+  "zh": "洗衣机",
+  "en": "washing machine",
+  "tags": [
+   "生活用品"
+  ],
+  "subject": "a washing machine with clothes inside"
+ },
+ {
+  "name": "fan",
+  "zh": "电风扇",
+  "en": "fan",
+  "tags": [
+   "生活用品",
+   "英语"
+  ],
+  "subject": "an electric fan"
+ },
+ {
+  "name": "key",
+  "zh": "钥匙",
+  "en": "key",
+  "tags": [
+   "生活用品",
+   "英语"
+  ],
+  "subject": "a golden key"
+ },
+ {
+  "name": "scissors",
+  "zh": "剪刀",
+  "en": "scissors",
+  "tags": [
+   "生活用品",
+   "英语"
+  ],
+  "subject": "a pair of children's safety scissors"
+ },
+ {
+  "name": "glue",
+  "zh": "胶水",
+  "en": "glue",
+  "tags": [
+   "生活用品"
+  ],
+  "subject": "a bottle of glue"
+ },
+ {
+  "name": "eraser",
+  "zh": "橡皮",
+  "en": "eraser",
+  "tags": [
+   "学习用品",
+   "英语"
+  ],
+  "subject": "a pink eraser"
+ },
+ {
+  "name": "ruler",
+  "zh": "尺子",
+  "en": "ruler",
+  "tags": [
+   "学习用品",
+   "英语"
+  ],
+  "subject": "a wooden ruler"
+ },
+ {
+  "name": "crayons",
+  "zh": "蜡笔",
+  "en": "crayons",
+  "tags": [
+   "学习用品",
+   "英语"
+  ],
+  "subject": "a box of colorful crayons"
+ },
+ {
+  "name": "pencil_case",
+  "zh": "铅笔盒",
+  "en": "pencil case",
+  "tags": [
+   "学习用品"
+  ],
+  "subject": "a pencil case with pencils"
+ },
+ {
+  "name": "towel",
+  "zh": "毛巾",
+  "en": "towel",
+  "tags": [
+   "生活用品",
+   "英语"
+  ],
+  "subject": "a folded blue towel"
+ },
+ {
+  "name": "soap",
+  "zh": "肥皂",
+  "en": "soap",
+  "tags": [
+   "生活用品",
+   "英语"
+  ],
+  "subject": "a bar of soap with bubbles"
+ },
+ {
+  "name": "pillow",
+  "zh": "枕头",
+  "en": "pillow",
+  "tags": [
+   "生活用品",
+   "英语"
+  ],
+  "subject": "a fluffy white pillow"
+ },
+ {
+  "name": "blanket",
+  "zh": "被子",
+  "en": "blanket",
+  "tags": [
+   "生活用品"
+  ],
+  "subject": "a folded colorful quilt"
+ },
+ {
+  "name": "basket",
+  "zh": "篮子",
+  "en": "basket",
+  "tags": [
+   "生活用品",
+   "英语"
+  ],
+  "subject": "a woven basket"
+ },
+ {
+  "name": "bucket",
+  "zh": "水桶",
+  "en": "bucket",
+  "tags": [
+   "生活用品",
+   "英语"
+  ],
+  "subject": "a red bucket"
+ },
+ {
+  "name": "scarf",
+  "zh": "围巾",
+  "en": "scarf",
+  "tags": [
+   "服装",
+   "英语"
+  ],
+  "subject": "a red knitted scarf"
+ },
+ {
+  "name": "gloves",
+  "zh": "手套",
+  "en": "gloves",
+  "tags": [
+   "服装",
+   "英语"
+  ],
+  "subject": "a pair of blue mittens"
+ },
+ {
+  "name": "coat",
+  "zh": "外套",
+  "en": "coat",
+  "tags": [
+   "服装",
+   "英语"
+  ],
+  "subject": "a warm winter coat"
+ },
+ {
+  "name": "dress",
+  "zh": "裙子",
+  "en": "dress",
+  "tags": [
+   "服装",
+   "英语"
+  ],
+  "subject": "a pink dress"
+ },
+ {
+  "name": "pants",
+  "zh": "裤子",
+  "en": "pants",
+  "tags": [
+   "服装",
+   "英语"
+  ],
+  "subject": "a pair of blue jeans"
+ },
+ {
+  "name": "boots",
+  "zh": "靴子",
+  "en": "boots",
+  "tags": [
+   "服装",
+   "英语"
+  ],
+  "subject": "a pair of yellow rain boots"
+ },
+ {
+  "name": "glasses",
+  "zh": "眼镜",
+  "en": "glasses",
+  "tags": [
+   "服装",
+   "英语"
+  ],
+  "subject": "a pair of glasses"
+ },
+ {
+  "name": "dumpling_making",
+  "zh": "包饺子",
+  "en": "making dumplings",
+  "tags": [
+   "中国文化",
+   "节日"
+  ],
+  "subject": "a family making dumplings together at a table"
+ },
+ {
+  "name": "spring_couplets",
+  "zh": "春联",
+  "en": "spring couplets",
+  "tags": [
+   "中国文化",
+   "节日"
+  ],
+  "subject": "red spring couplets on both sides of a door, with only simple decorative patterns, no readable text"
+ },
+ {
+  "name": "dragon_dance",
+  "zh": "舞龙",
+  "en": "dragon dance",
+  "tags": [
+   "中国文化",
+   "节日"
+  ],
+  "subject": "people performing a colorful dragon dance"
+ },
+ {
+  "name": "lion_dance",
+  "zh": "舞狮",
+  "en": "lion dance",
+  "tags": [
+   "中国文化",
+   "节日"
+  ],
+  "subject": "a colorful lion dance costume performing"
+ },
+ {
+  "name": "zongzi",
+  "zh": "粽子",
+  "en": "zongzi",
+  "tags": [
+   "中国文化",
+   "节日"
+  ],
+  "subject": "zongzi rice dumplings wrapped in bamboo leaves"
+ },
+ {
+  "name": "tangyuan_lantern",
+  "zh": "元宵灯会",
+  "en": "lantern festival",
+  "tags": [
+   "中国文化",
+   "节日"
+  ],
+  "subject": "many glowing lanterns at night for the lantern festival"
+ },
+ {
+  "name": "moon_festival",
+  "zh": "中秋赏月",
+  "en": "Mid-Autumn",
+  "tags": [
+   "中国文化",
+   "节日"
+  ],
+  "subject": "a family looking at a full moon with mooncakes on the table"
+ },
+ {
+  "name": "great_wall",
+  "zh": "长城",
+  "en": "Great Wall",
+  "tags": [
+   "中国文化"
+  ],
+  "subject": "the Great Wall winding over green mountains"
+ },
+ {
+  "name": "tea",
+  "zh": "茶",
+  "en": "tea",
+  "tags": [
+   "中国文化",
+   "英语"
+  ],
+  "subject": "a Chinese teapot and a small tea cup"
+ },
+ {
+  "name": "brush_pen",
+  "zh": "毛笔",
+  "en": "writing brush",
+  "tags": [
+   "中国文化"
+  ],
+  "subject": "a Chinese calligraphy brush with an ink stone"
+ },
+ {
+  "name": "tangram",
+  "zh": "七巧板",
+  "en": "tangram",
+  "tags": [
+   "中国文化",
+   "玩具"
+  ],
+  "subject": "colorful tangram pieces arranged as a cat"
+ },
+ {
+  "name": "abacus",
+  "zh": "算盘",
+  "en": "abacus",
+  "tags": [
+   "中国文化"
+  ],
+  "subject": "a wooden abacus"
+ },
+ {
+  "name": "seat_belt",
+  "zh": "系安全带",
+  "en": "seat belt",
+  "tags": [
+   "安全"
+  ],
+  "subject": "a child sitting in a car seat wearing a seat belt"
+ },
+ {
+  "name": "no_socket",
+  "zh": "不碰插座",
+  "en": "don't touch sockets",
+  "tags": [
+   "安全"
+  ],
+  "subject": "a wall socket with a big red cross sign, a child stepping back"
+ },
+ {
+  "name": "helmet",
+  "zh": "戴头盔",
+  "en": "helmet",
+  "tags": [
+   "安全"
+  ],
+  "subject": "a child wearing a bicycle helmet riding a bike"
+ },
+ {
+  "name": "stranger",
+  "zh": "不跟陌生人走",
+  "en": "stranger safety",
+  "tags": [
+   "安全"
+  ],
+  "subject": "a child shaking head and holding mother's hand, refusing a stranger offering candy"
+ },
+ {
+  "name": "fire_exit",
+  "zh": "安全出口",
+  "en": "emergency exit",
+  "tags": [
+   "安全"
+  ],
+  "subject": "a green emergency exit sign with a running figure, no text"
+ },
+ {
+  "name": "swim_safe",
+  "zh": "不独自玩水",
+  "en": "water safety",
+  "tags": [
+   "安全"
+  ],
+  "subject": "a child stopping at the edge of a river beside a warning sign with a red cross, no text"
+ },
+ {
+  "name": "hot_stove",
+  "zh": "小心烫",
+  "en": "hot warning",
+  "tags": [
+   "安全"
+  ],
+  "subject": "a child pulling hand away from a hot steaming pot"
+ },
+ {
+  "name": "medicine",
+  "zh": "药不能乱吃",
+  "en": "medicine safety",
+  "tags": [
+   "安全"
+  ],
+  "subject": "a bottle of pills on a shelf with a red cross warning sign, no text"
+ },
+ {
+  "name": "desert",
+  "zh": "沙漠",
+  "en": "desert",
+  "tags": [
+   "自然",
+   "英语"
+  ],
+  "subject": "a desert with sand dunes and a camel"
+ },
+ {
+  "name": "island",
+  "zh": "小岛",
+  "en": "island",
+  "tags": [
+   "自然",
+   "英语"
+  ],
+  "subject": "a small island with a palm tree in the sea"
+ },
+ {
+  "name": "volcano",
+  "zh": "火山",
+  "en": "volcano",
+  "tags": [
+   "自然"
+  ],
+  "subject": "a volcano with gentle smoke"
+ },
+ {
+  "name": "waterfall",
+  "zh": "瀑布",
+  "en": "waterfall",
+  "tags": [
+   "自然",
+   "英语"
+  ],
+  "subject": "a waterfall flowing into a pool"
+ },
+ {
+  "name": "cave",
+  "zh": "山洞",
+  "en": "cave",
+  "tags": [
+   "自然"
+  ],
+  "subject": "a cave entrance in a rocky hill"
+ },
+ {
+  "name": "camel",
+  "zh": "骆驼",
+  "en": "camel",
+  "tags": [
+   "动物",
+   "英语"
+  ],
+  "subject": "a camel with two humps"
+ },
+ {
+  "name": "koala",
+  "zh": "考拉",
+  "en": "koala",
+  "tags": [
+   "动物",
+   "英语"
+  ],
+  "subject": "a koala hugging a tree branch"
+ },
+ {
+  "name": "hippo",
+  "zh": "河马",
+  "en": "hippo",
+  "tags": [
+   "动物",
+   "英语"
+  ],
+  "subject": "a grey hippo in the water"
+ },
+ {
+  "name": "rhino",
+  "zh": "犀牛",
+  "en": "rhino",
+  "tags": [
+   "动物"
+  ],
+  "subject": "a grey rhino"
+ },
+ {
+  "name": "polar_bear",
+  "zh": "北极熊",
+  "en": "polar bear",
+  "tags": [
+   "动物",
+   "英语"
+  ],
+  "subject": "a white polar bear on ice"
+ },
+ {
+  "name": "wolf",
+  "zh": "狼",
+  "en": "wolf",
+  "tags": [
+   "动物"
+  ],
+  "subject": "a grey wolf"
+ },
+ {
+  "name": "goose",
+  "zh": "大鹅",
+  "en": "goose",
+  "tags": [
+   "动物"
+  ],
+  "subject": "a white goose"
+ },
+ {
+  "name": "swallow",
+  "zh": "燕子",
+  "en": "swallow",
+  "tags": [
+   "动物"
+  ],
+  "subject": "a swallow flying"
+ },
+ {
+  "name": "eagle",
+  "zh": "老鹰",
+  "en": "eagle",
+  "tags": [
+   "动物",
+   "英语"
+  ],
+  "subject": "an eagle flying with spread wings"
+ },
+ {
+  "name": "hedgehog",
+  "zh": "刺猬",
+  "en": "hedgehog",
+  "tags": [
+   "动物"
+  ],
+  "subject": "a hedgehog with an apple on its spines"
  }
 ]
