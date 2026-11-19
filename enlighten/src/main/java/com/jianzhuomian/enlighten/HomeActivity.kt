@@ -97,13 +97,14 @@ class HomeActivity : TvActivity() {
             scaleOnFocus(1.08f)
         }
         card.addView(text(l.title, 18f, if (locked) K.LOCK else course.color, bold = true))
-        card.addView(text(l.sub, if (course.id == Courses.HANZI) 30f else 24f, if (locked) K.LOCK else K.INK, bold = true).apply {
+        card.addView(text(l.sub, if (l.sub.length <= 10) 28f else 18f, if (locked) K.LOCK else K.INK, bold = true).apply {
             gravity = Gravity.CENTER; setPadding(0, dp(8), 0, dp(8)); typeface = Typeface.DEFAULT_BOLD
+            maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END
         })
         card.addView(text(if (locked) Pro.BADGE else "★".repeat(stars) + "☆".repeat(3 - stars), 22f, if (locked) K.LOCK else K.STAR))
         card.setOnClickListener {
             if (locked) {
-                Pro.ask(this, "完整课程", "每门课的第 1 课免费。开通后可以学全部课程：识字 ${Learning.hanzi(this).size} 个字、数学启蒙 6 课，以后上新的课也都能学。")
+                Pro.ask(this, "完整课程", "每门课的第 1 课免费。开通后可以学全部 ${Learning.courses(this).sumOf { it.lessons.size }} 课：识字、数学启蒙、英语启蒙、认识世界，以后上新的课也都能学。")
             } else {
                 startActivity(Intent(this, LessonActivity::class.java)
                     .putExtra(LessonActivity.EXTRA_COURSE, course.id).putExtra(LessonActivity.EXTRA_LESSON, i))

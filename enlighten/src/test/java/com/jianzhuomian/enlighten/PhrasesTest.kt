@@ -10,21 +10,24 @@ import kotlin.random.Random
 /** 课程里说的每句话都在清单里（这样才会有录音）；并把清单写到 build/phrases.txt 给 tools/gen_audio.py 用 */
 @RunWith(RobolectricTestRunner::class)
 class PhrasesTest {
-    private val hanzi = Courses.parseHanzi(File("src/main/assets/course/hanzi1.json").readText())
+    private val content = Content(
+        (1..3).map { Courses.parseHanzi(File("src/main/assets/course/hanzi$it.json").readText()) },
+        listOf("english", "world").map { Courses.parseWords(File("src/main/assets/course/$it.json").readText()) })
+    private val courses = Courses.all(content)
 
     @Test fun everySpokenLineIsListed() {
-        val all = Phrases.all(hanzi).toSet()
-        for (seed in 0 until 100) for (c in Courses.all(hanzi)) for (l in c.lessons) for (s in l.build(Random(seed))) {
+        val all = Phrases.all(courses).toSet()
+        for (seed in 0 until 100) for (c in courses) for (l in c.lessons) for (s in l.build(Random(seed))) {
             when (s) {
-                is Step.Learn -> assertTrue(s.h.say, s.h.say in all)
+                is Step.Learn -> s.card.speak.forEach { assertTrue(it, it in all) }
                 is Step.Choice -> {
-                    assertTrue(s.speech, s.speech in all)
+                    s.speak.forEach { assertTrue(it, it in all) }
                     if (s.readOnFocus) s.options.forEach { assertTrue(it.spoken, it.spoken in all) }
                 }
             }
         }
         File("build").mkdirs()
-        File("build/phrases.txt").writeText(Phrases.all(hanzi).joinToString("\n") { Voice.file(it) + "\t" + it } + "\n")
+        File("build/phrases.txt").writeText(Phrases.all(courses).joinToString("\n") { Voice.file(it) + "\t" + it } + "\n")
     }
 
     /** 录音文件名只由文字决定：和 tools/gen_audio.py 算法一致（SHA-1 前 16 位十六进制） */

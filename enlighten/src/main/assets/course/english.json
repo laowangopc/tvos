@@ -1,0 +1,256 @@
+{
+ "id": "english",
+ "name": "英语启蒙",
+ "desc": "听单词、认图片",
+ "lang": "en",
+ "lessons": [
+  {
+   "title": "小动物",
+   "items": [
+    {
+     "img": "cat",
+     "word": "cat",
+     "zh": "猫"
+    },
+    {
+     "img": "dog",
+     "word": "dog",
+     "zh": "狗"
+    },
+    {
+     "img": "duck",
+     "word": "duck",
+     "zh": "鸭子"
+    },
+    {
+     "img": "pig",
+     "word": "pig",
+     "zh": "猪"
+    },
+    {
+     "img": "rabbit",
+     "word": "rabbit",
+     "zh": "兔子"
+    }
+   ],
+   "quiz": []
+  },
+  {
+   "title": "动物园",
+   "items": [
+    {
+     "img": "lion",
+     "word": "lion",
+     "zh": "狮子"
+    },
+    {
+     "img": "tiger",
+     "word": "tiger",
+     "zh": "老虎"
+    },
+    {
+     "img": "monkey",
+     "word": "monkey",
+     "zh": "猴子"
+    },
+    {
+     "img": "panda",
+     "word": "panda",
+     "zh": "熊猫"
+    },
+    {
+     "img": "elephant",
+     "word": "elephant",
+     "zh": "大象"
+    }
+   ],
+   "quiz": []
+  },
+  {
+   "title": "水果",
+   "items": [
+    {
+     "img": "apple",
+     "word": "apple",
+     "zh": "苹果"
+    },
+    {
+     "img": "banana",
+     "word": "banana",
+     "zh": "香蕉"
+    },
+    {
+     "img": "orange",
+     "word": "orange",
+     "zh": "橙子"
+    },
+    {
+     "img": "grape",
+     "word": "grapes",
+     "zh": "葡萄"
+    },
+    {
+     "img": "pear",
+     "word": "pear",
+     "zh": "梨"
+    }
+   ],
+   "quiz": []
+  },
+  {
+   "title": "好吃的",
+   "items": [
+    {
+     "img": "cake",
+     "word": "cake",
+     "zh": "蛋糕"
+    },
+    {
+     "img": "bread",
+     "word": "bread",
+     "zh": "面包"
+    },
+    {
+     "img": "milk",
+     "word": "milk",
+     "zh": "牛奶"
+    },
+    {
+     "img": "egg",
+     "word": "egg",
+     "zh": "鸡蛋"
+    },
+    {
+     "img": "noodles",
+     "word": "noodles",
+     "zh": "面条"
+    }
+   ],
+   "quiz": []
+  },
+  {
+   "title": "我的家",
+   "items": [
+    {
+     "img": "dad",
+     "word": "dad",
+     "zh": "爸爸"
+    },
+    {
+     "img": "mom",
+     "word": "mom",
+     "zh": "妈妈"
+    },
+    {
+     "img": "brother",
+     "word": "brother",
+     "zh": "哥哥"
+    },
+    {
+     "img": "sister",
+     "word": "sister",
+     "zh": "姐姐"
+    },
+    {
+     "img": "baby",
+     "word": "baby",
+     "zh": "宝宝"
+    }
+   ],
+   "quiz": []
+  },
+  {
+   "title": "我的身体",
+   "items": [
+    {
+     "img": "head",
+     "word": "head",
+     "zh": "头"
+    },
+    {
+     "img": "eye",
+     "word": "eye",
+     "zh": "眼睛"
+    },
+    {
+     "img": "er",
+     "word": "ear",
+     "zh": "耳朵"
+    },
+    {
+     "img": "nose",
+     "word": "nose",
+     "zh": "鼻子"
+    },
+    {
+     "img": "shou",
+     "word": "hand",
+     "zh": "手"
+    }
+   ],
+   "quiz": []
+  },
+  {
+   "title": "出行",
+   "items": [
+    {
+     "img": "bus",
+     "word": "bus",
+     "zh": "公交车"
+    },
+    {
+     "img": "che",
+     "word": "car",
+     "zh": "汽车"
+    },
+    {
+     "img": "train",
+     "word": "train",
+     "zh": "火车"
+    },
+    {
+     "img": "plane",
+     "word": "plane",
+     "zh": "飞机"
+    },
+    {
+     "img": "boat",
+     "word": "boat",
+     "zh": "小船"
+    }
+   ],
+   "quiz": []
+  },
+  {
+   "title": "我的东西",
+   "items": [
+    {
+     "img": "book",
+     "word": "book",
+     "zh": "书"
+    },
+    {
+     "img": "pencil",
+     "word": "pencil",
+     "zh": "铅笔"
+    },
+    {
+     "img": "cup",
+     "word": "cup",
+     "zh": "杯子"
+    },
+    {
+     "img": "ball",
+     "word": "ball",
+     "zh": "球"
+    },
+    {
+     "img": "hat",
+     "word": "hat",
+     "zh": "帽子"
+    }
+   ],
+   "quiz": []
+  }
+ ]
+}

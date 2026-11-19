@@ -11,6 +11,10 @@ import kotlin.random.Random
 @RunWith(RobolectricTestRunner::class)
 class CourseTest {
     private val hanzi = Courses.parseHanzi(File("src/main/assets/course/hanzi1.json").readText())
+    private val content = Content(
+        (1..3).map { Courses.parseHanzi(File("src/main/assets/course/hanzi$it.json").readText()) },
+        listOf("english", "world").map { Courses.parseWords(File("src/main/assets/course/$it.json").readText()) })
+    private val courses = Courses.all(content)
 
     @Test fun thirtyCharsSixLessons() {
         assertEquals(30, hanzi.size)
@@ -20,7 +24,7 @@ class CourseTest {
     }
 
     @Test fun everyChoiceIsWellFormed() {
-        for (seed in 0 until 200) for (course in Courses.all(hanzi)) for (l in course.lessons) {
+        for (seed in 0 until 200) for (course in courses) for (l in course.lessons) {
             for (s in l.build(Random(seed))) if (s is Step.Choice) {
                 assertTrue("${l.id} 答案越界", s.answer in s.options.indices)
                 assertEquals("${l.id} 选项重复 ${s.options}", s.options.size, s.options.toSet().size)
@@ -36,7 +40,7 @@ class CourseTest {
     @Test fun hanziLessonTeachesThenPractisesEveryChar() {
         val l = Courses.hanzi(hanzi).lessons[2]
         val steps = l.build(Random(7))
-        val learned = steps.filterIsInstance<Step.Learn>().map { it.h.c }
+        val learned = steps.filterIsInstance<Step.Learn>().map { it.card.big }
         assertEquals(5, learned.size)
         val practised = steps.filterIsInstance<Step.Choice>().map { s ->
             when (val o = s.options[s.answer]) { is Opt.Char -> o.c; is Opt.Pic -> hanzi.first { it.img == o.img }.c; else -> "" }
@@ -59,10 +63,40 @@ class CourseTest {
     }
 
     @Test fun homophonesNeverTogether() {
-        val py = hanzi.associate { it.c to it.py }
-        for (seed in 0 until 300) for (l in Courses.hanzi(hanzi).lessons) for (s in l.build(Random(seed))) if (s is Step.Choice) {
-            val chars = s.options.map { o -> when (o) { is Opt.Char -> o.c; is Opt.Pic -> hanzi.first { it.img == o.img }.c; else -> "" } }
-            assertEquals("${l.id} $chars", chars.size, chars.map { py[it] }.toSet().size)
+        for (level in content.hanzi.indices) {
+            val list = content.hanzi[level]
+            val py = list.associate { it.c to it.py }
+            for (seed in 0 until 300) for (l in Courses.hanzi(list, level + 1).lessons) for (s in l.build(Random(seed))) if (s is Step.Choice) {
+                val chars = s.options.map { o -> when (o) { is Opt.Char -> o.c; is Opt.Pic -> list.first { it.img == o.img }.c; else -> "" } }
+                assertEquals("${l.id} $chars", chars.size, chars.map { py[it] }.toSet().size)
+            }
+        }
+    }
+
+    @Test fun allCoursesPresent() {
+        assertEquals(listOf("hanzi", "hanzi2", "hanzi3", "math", "english", "world"), courses.map { it.id })
+        for (c in content.hanzi) { assertEquals(30, c.size); assertEquals(30, c.map { it.c }.toSet().size) }
+        // 课程编号不能重复（学习进度按编号存）
+        val ids = courses.flatMap { it.lessons.map { l -> l.id } }
+        assertEquals(ids.size, ids.toSet().size)
+    }
+
+    @Test fun wordLessonsTeachEveryItemAndQuizAtTheEnd() {
+        for (w in content.words) for ((i, wl) in w.lessons.withIndex()) {
+            val steps = courses.first { it.id == w.id }.lessons[i].build(Random(i))
+            assertEquals(wl.items.map { it.word }, steps.filterIsInstance<Step.Learn>().map { it.card.big })
+            val choices = steps.filterIsInstance<Step.Choice>()
+            val practised = choices.map { s -> (s.options[s.answer] as? Opt.Pic)?.img ?: wl.items.first { it.word == (s.options[s.answer] as Opt.Text).t }.img }.toSet()
+            assertTrue(wl.items.map { it.img }.toSet().all { it in practised })
+            assertEquals(wl.quiz.map { it.q }.toSet(), choices.takeLast(wl.quiz.size).map { it.speech }.toSet().takeIf { wl.quiz.isNotEmpty() } ?: emptySet<String>())
+        }
+    }
+
+    @Test fun englishListenReadsTheWord() {
+        val en = courses.first { it.id == "english" }
+        for (seed in 0 until 50) for (s in en.lessons[0].build(Random(seed))) if (s is Step.Choice && s.prompt == Prompt.Listen) {
+            assertEquals(Courses.LISTEN_EN, s.speech)
+            assertEquals((s.options[s.answer] as Opt.Pic).word, s.extra)
         }
     }
 }

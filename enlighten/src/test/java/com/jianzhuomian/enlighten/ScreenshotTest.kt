@@ -77,4 +77,27 @@ class ScreenshotTest {
     @Test fun mathShape() = snap(lesson(Courses.MATH, 3), "5-shape")
     @Test fun mathCompare() = snap(lesson(Courses.MATH, 4), "6-compare")
     @Test fun mathAdd() = snap(lesson(Courses.MATH, 5), "7-add")
+
+    @Test fun englishLearn() = snap(lesson("english", 1), "8-english-learn")
+
+    @Test fun englishWord() {
+        val a = lesson("english", 1) as LessonActivity
+        a.jumpTo(6); snap(a, "8-english-word")
+        a.jumpTo(7); snap(a, "8-english-big")
+    }
+
+    @Test fun worldLearnAndQuiz() {
+        val a = lesson("world", 1) as LessonActivity
+        snap(a, "9-world-learn")
+        a.jumpTo(11); snap(a, "9-world-quiz")
+    }
+
+    @Test fun hanzi2() = snap(lesson("hanzi2", 2), "2-hanzi2-learn")
+
+    @Test fun homeMember() {
+        Pro.override = true
+        val a = Robolectric.buildActivity(HomeActivity::class.java).setup().get()
+        a.findViewById<android.view.View>(android.R.id.content).let { }
+        snap(a, "1-home-member")
+    }
 }

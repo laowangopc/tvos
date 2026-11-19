@@ -20,14 +20,36 @@ object Voice {
         return "audio/" + h.take(8).joinToString("") { "%02x".format(it) } + ".mp3"
     }
 
-    fun say(text: String) {
+    /** 依次说几句（比如英语单词 + 中文意思） */
+    fun sayAll(texts: List<String>) {
         stop()
+        queue.clear()
+        queue.addAll(texts.drop(1))
+        texts.firstOrNull()?.let { play(it) }
+    }
+
+    private val queue = ArrayDeque<String>()
+
+    /** 说完一句接着说下一句；用电视朗读时整串一起读 */
+    private fun next() {
+        queue.removeFirstOrNull()?.let { play(it) }
+    }
+
+    fun say(text: String) = sayAll(listOf(text))
+
+    private fun play(text: String) {
         val afd = try { app.assets.openFd(file(text)) } catch (_: Exception) { null }
-        if (afd == null) { Speech.speak(text); return }
+        if (afd == null) {
+            // 没有录音：剩下的话一起交给电视朗读
+            Speech.speak((listOf(text) + queue).joinToString("，")); queue.clear(); return
+        }
         try {
             player = MediaPlayer().apply {
                 afd.use { setDataSource(it.fileDescriptor, it.startOffset, it.length) }
-                setOnCompletionListener { it.release(); if (player === it) player = null }
+                setOnCompletionListener {
+                    it.release()
+                    if (player === it) { player = null; next() }
+                }
                 prepare()
                 start()
             }
@@ -38,6 +60,7 @@ object Voice {
     }
 
     fun stop() {
+        queue.clear()
         Speech.stop()
         player?.let { try { it.stop() } catch (_: Exception) {}; it.release() }
         player = null

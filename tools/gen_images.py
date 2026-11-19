@@ -79,10 +79,19 @@ def make(item: dict) -> str:
 def sync():
     """把课程用到的图复制进应用；应用里不再用到的图删掉"""
     used = set()
-    for f in COURSES.glob("*.json"):
-        for x in json.loads(f.read_text(encoding="utf-8")):
-            if isinstance(x, dict) and x.get("img"):
+
+    def walk(x):
+        if isinstance(x, dict):
+            if isinstance(x.get("img"), str):
                 used.add(x["img"])
+            for v in x.values():
+                walk(v)
+        elif isinstance(x, list):
+            for v in x:
+                walk(v)
+
+    for f in COURSES.glob("*.json"):
+        walk(json.loads(f.read_text(encoding="utf-8")))
     APP_IMG.mkdir(parents=True, exist_ok=True)
     missing = []
     for n in sorted(used):
