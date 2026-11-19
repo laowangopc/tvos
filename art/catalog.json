@@ -1470,5 +1470,716 @@
    "认识世界"
   ],
   "subject": "a child washing hands with soap bubbles at a sink"
+ },
+ {
+  "name": "walk",
+  "zh": "走",
+  "en": "walk",
+  "tags": [
+   "识字4",
+   "英语"
+  ],
+  "subject": "a happy child walking, side view"
+ },
+ {
+  "name": "run",
+  "zh": "跑",
+  "en": "run",
+  "tags": [
+   "识字4",
+   "英语"
+  ],
+  "subject": "a child running fast, side view with motion lines"
+ },
+ {
+  "name": "jump",
+  "zh": "跳",
+  "en": "jump",
+  "tags": [
+   "识字4",
+   "英语"
+  ],
+  "subject": "a child jumping up with arms raised"
+ },
+ {
+  "name": "sit",
+  "zh": "坐",
+  "en": "sit",
+  "tags": [
+   "识字4",
+   "英语"
+  ],
+  "subject": "a child sitting on a small chair"
+ },
+ {
+  "name": "eat",
+  "zh": "吃",
+  "en": "eat",
+  "tags": [
+   "识字4",
+   "英语"
+  ],
+  "subject": "a child eating with a spoon from a bowl"
+ },
+ {
+  "name": "drink",
+  "zh": "喝",
+  "en": "drink",
+  "tags": [
+   "识字4",
+   "英语"
+  ],
+  "subject": "a child drinking water from a cup"
+ },
+ {
+  "name": "look",
+  "zh": "看",
+  "en": "look",
+  "tags": [
+   "识字4",
+   "英语"
+  ],
+  "subject": "a child looking through a magnifying glass"
+ },
+ {
+  "name": "listen",
+  "zh": "听",
+  "en": "listen",
+  "tags": [
+   "识字4"
+  ],
+  "subject": "a child cupping a hand behind an ear, listening"
+ },
+ {
+  "name": "sing",
+  "zh": "唱",
+  "en": "sing",
+  "tags": [
+   "识字4",
+   "英语"
+  ],
+  "subject": "a child singing with music notes floating"
+ },
+ {
+  "name": "read",
+  "zh": "读",
+  "en": "read",
+  "tags": [
+   "识字4",
+   "英语"
+  ],
+  "subject": "a child reading a picture book"
+ },
+ {
+  "name": "write",
+  "zh": "写",
+  "en": "write",
+  "tags": [
+   "识字4",
+   "英语"
+  ],
+  "subject": "a child writing with a pencil on paper"
+ },
+ {
+  "name": "draw",
+  "zh": "画",
+  "en": "draw",
+  "tags": [
+   "识字4",
+   "英语"
+  ],
+  "subject": "a child drawing a rainbow with crayons"
+ },
+ {
+  "name": "sleep",
+  "zh": "睡",
+  "en": "sleep",
+  "tags": [
+   "识字4",
+   "英语"
+  ],
+  "subject": "a child sleeping in bed with a moon outside the window"
+ },
+ {
+  "name": "laugh",
+  "zh": "笑",
+  "en": "laugh",
+  "tags": [
+   "识字4"
+  ],
+  "subject": "a child laughing happily"
+ },
+ {
+  "name": "cry",
+  "zh": "哭",
+  "en": "cry",
+  "tags": [
+   "识字4"
+  ],
+  "subject": "a child crying with tears"
+ },
+ {
+  "name": "fly",
+  "zh": "飞",
+  "en": "fly",
+  "tags": [
+   "识字4"
+  ],
+  "subject": "a bird flying with wings spread"
+ },
+ {
+  "name": "swim",
+  "zh": "游",
+  "en": "swim",
+  "tags": [
+   "识字4",
+   "英语"
+  ],
+  "subject": "a child swimming in a pool with goggles"
+ },
+ {
+  "name": "climb",
+  "zh": "爬",
+  "en": "climb",
+  "tags": [
+   "识字4"
+  ],
+  "subject": "a child climbing a small climbing frame"
+ },
+ {
+  "name": "push",
+  "zh": "推",
+  "en": "push",
+  "tags": [
+   "识字4"
+  ],
+  "subject": "a child pushing a toy cart"
+ },
+ {
+  "name": "pull",
+  "zh": "拉",
+  "en": "pull",
+  "tags": [
+   "识字4"
+  ],
+  "subject": "a child pulling a toy wagon on a string"
+ },
+ {
+  "name": "big_small",
+  "zh": "大和小",
+  "en": "big and small",
+  "tags": [
+   "反义词"
+  ],
+  "subject": "a big elephant next to a tiny mouse"
+ },
+ {
+  "name": "tall_short",
+  "zh": "高和矮",
+  "en": "tall and short",
+  "tags": [
+   "反义词"
+  ],
+  "subject": "a tall giraffe next to a short turtle"
+ },
+ {
+  "name": "many_few",
+  "zh": "多和少",
+  "en": "many and few",
+  "tags": [
+   "反义词"
+  ],
+  "subject": "a plate with many apples next to a plate with one apple"
+ },
+ {
+  "name": "long_short",
+  "zh": "长和短",
+  "en": "long and short",
+  "tags": [
+   "反义词"
+  ],
+  "subject": "a long pencil next to a short pencil"
+ },
+ {
+  "name": "fast_slow",
+  "zh": "快和慢",
+  "en": "fast and slow",
+  "tags": [
+   "反义词"
+  ],
+  "subject": "a rabbit running fast next to a snail moving slowly"
+ },
+ {
+  "name": "hot_cold",
+  "zh": "冷和热",
+  "en": "hot and cold",
+  "tags": [
+   "反义词"
+  ],
+  "subject": "a steaming cup of hot cocoa next to a cold ice pop"
+ },
+ {
+  "name": "open_close",
+  "zh": "开和关",
+  "en": "open and closed",
+  "tags": [
+   "反义词"
+  ],
+  "subject": "an open door next to a closed door"
+ },
+ {
+  "name": "full_empty",
+  "zh": "满和空",
+  "en": "full and empty",
+  "tags": [
+   "反义词"
+  ],
+  "subject": "a full glass of juice next to an empty glass"
+ },
+ {
+  "name": "clean_dirty",
+  "zh": "干净和脏",
+  "en": "clean and dirty",
+  "tags": [
+   "反义词"
+  ],
+  "subject": "a clean white shirt next to a muddy shirt"
+ },
+ {
+  "name": "up_down",
+  "zh": "上和下",
+  "en": "up and down",
+  "tags": [
+   "反义词"
+  ],
+  "subject": "a balloon floating up and a ball falling down, with arrows"
+ },
+ {
+  "name": "school",
+  "zh": "学校",
+  "en": "school",
+  "tags": [
+   "认识世界",
+   "英语"
+  ],
+  "subject": "a friendly school building with a flag and a playground"
+ },
+ {
+  "name": "hospital",
+  "zh": "医院",
+  "en": "hospital",
+  "tags": [
+   "认识世界",
+   "英语"
+  ],
+  "subject": "a small hospital building with a red cross sign, no text"
+ },
+ {
+  "name": "park",
+  "zh": "公园",
+  "en": "park",
+  "tags": [
+   "认识世界",
+   "英语"
+  ],
+  "subject": "a park with trees, a bench, a slide and a pond"
+ },
+ {
+  "name": "supermarket",
+  "zh": "超市",
+  "en": "supermarket",
+  "tags": [
+   "认识世界",
+   "英语"
+  ],
+  "subject": "a supermarket shelf with fruits and a shopping cart, no text"
+ },
+ {
+  "name": "library",
+  "zh": "图书馆",
+  "en": "library",
+  "tags": [
+   "认识世界"
+  ],
+  "subject": "a cozy library with bookshelves and a reading table"
+ },
+ {
+  "name": "zoo",
+  "zh": "动物园",
+  "en": "zoo",
+  "tags": [
+   "认识世界",
+   "英语"
+  ],
+  "subject": "a zoo entrance gate with animals peeking over the fence, no text"
+ },
+ {
+  "name": "farm",
+  "zh": "农场",
+  "en": "farm",
+  "tags": [
+   "认识世界",
+   "英语"
+  ],
+  "subject": "a red barn farm with a fence, a cow and chickens"
+ },
+ {
+  "name": "kitchen",
+  "zh": "厨房",
+  "en": "kitchen",
+  "tags": [
+   "认识世界"
+  ],
+  "subject": "a tidy kitchen with a stove, a pot and a fridge"
+ },
+ {
+  "name": "bathroom",
+  "zh": "卫生间",
+  "en": "bathroom",
+  "tags": [
+   "认识世界"
+  ],
+  "subject": "a clean bathroom with a sink, a toilet and a towel"
+ },
+ {
+  "name": "playground",
+  "zh": "游乐场",
+  "en": "playground",
+  "tags": [
+   "认识世界"
+  ],
+  "subject": "a playground with a slide, swings and a seesaw"
+ },
+ {
+  "name": "red",
+  "zh": "红色",
+  "en": "red",
+  "tags": [
+   "颜色",
+   "英语"
+  ],
+  "subject": "a red apple, a red ladybug and a red heart grouped together"
+ },
+ {
+  "name": "yellow",
+  "zh": "黄色",
+  "en": "yellow",
+  "tags": [
+   "颜色",
+   "英语"
+  ],
+  "subject": "a yellow banana, a yellow duckling and a yellow star grouped together"
+ },
+ {
+  "name": "blue",
+  "zh": "蓝色",
+  "en": "blue",
+  "tags": [
+   "颜色",
+   "英语"
+  ],
+  "subject": "a blue whale toy, a blue cup and a blue balloon grouped together"
+ },
+ {
+  "name": "green",
+  "zh": "绿色",
+  "en": "green",
+  "tags": [
+   "颜色",
+   "英语"
+  ],
+  "subject": "a green leaf, a green frog and a green pear grouped together"
+ },
+ {
+  "name": "white",
+  "zh": "白色",
+  "en": "white",
+  "tags": [
+   "颜色",
+   "英语"
+  ],
+  "subject": "a white cloud, a white sheep and a white snowman grouped together"
+ },
+ {
+  "name": "black",
+  "zh": "黑色",
+  "en": "black",
+  "tags": [
+   "颜色",
+   "英语"
+  ],
+  "subject": "a black cat, a black umbrella and a black hat grouped together"
+ },
+ {
+  "name": "orange_color",
+  "zh": "橙色",
+  "en": "orange",
+  "tags": [
+   "颜色",
+   "英语"
+  ],
+  "subject": "an orange pumpkin, an orange carrot and an orange fish grouped together"
+ },
+ {
+  "name": "purple",
+  "zh": "紫色",
+  "en": "purple",
+  "tags": [
+   "颜色",
+   "英语"
+  ],
+  "subject": "purple grapes, a purple flower and a purple balloon grouped together"
+ },
+ {
+  "name": "pink",
+  "zh": "粉色",
+  "en": "pink",
+  "tags": [
+   "颜色",
+   "英语"
+  ],
+  "subject": "a pink pig, a pink flower and a pink cupcake grouped together"
+ },
+ {
+  "name": "brown",
+  "zh": "棕色",
+  "en": "brown",
+  "tags": [
+   "颜色",
+   "英语"
+  ],
+  "subject": "a brown teddy bear, a brown acorn and a brown chocolate bar grouped together"
+ },
+ {
+  "name": "mouse",
+  "zh": "老鼠",
+  "en": "mouse",
+  "tags": [
+   "动物",
+   "英语"
+  ],
+  "subject": "a little grey mouse"
+ },
+ {
+  "name": "squirrel",
+  "zh": "松鼠",
+  "en": "squirrel",
+  "tags": [
+   "动物"
+  ],
+  "subject": "a squirrel holding a nut"
+ },
+ {
+  "name": "fox",
+  "zh": "狐狸",
+  "en": "fox",
+  "tags": [
+   "动物",
+   "英语"
+  ],
+  "subject": "an orange fox sitting"
+ },
+ {
+  "name": "deer",
+  "zh": "小鹿",
+  "en": "deer",
+  "tags": [
+   "动物",
+   "英语"
+  ],
+  "subject": "a young deer with spots"
+ },
+ {
+  "name": "kangaroo",
+  "zh": "袋鼠",
+  "en": "kangaroo",
+  "tags": [
+   "动物",
+   "英语"
+  ],
+  "subject": "a kangaroo with a baby in its pouch"
+ },
+ {
+  "name": "crocodile",
+  "zh": "鳄鱼",
+  "en": "crocodile",
+  "tags": [
+   "动物",
+   "英语"
+  ],
+  "subject": "a friendly cartoon crocodile"
+ },
+ {
+  "name": "crab",
+  "zh": "螃蟹",
+  "en": "crab",
+  "tags": [
+   "动物",
+   "英语"
+  ],
+  "subject": "a red crab"
+ },
+ {
+  "name": "octopus",
+  "zh": "章鱼",
+  "en": "octopus",
+  "tags": [
+   "动物",
+   "英语"
+  ],
+  "subject": "a purple octopus"
+ },
+ {
+  "name": "peacock",
+  "zh": "孔雀",
+  "en": "peacock",
+  "tags": [
+   "动物"
+  ],
+  "subject": "a peacock with its colorful tail spread"
+ },
+ {
+  "name": "parrot",
+  "zh": "鹦鹉",
+  "en": "parrot",
+  "tags": [
+   "动物",
+   "英语"
+  ],
+  "subject": "a colorful parrot on a perch"
+ },
+ {
+  "name": "corn",
+  "zh": "玉米",
+  "en": "corn",
+  "tags": [
+   "食物",
+   "英语"
+  ],
+  "subject": "a yellow ear of corn with green husk"
+ },
+ {
+  "name": "potato",
+  "zh": "土豆",
+  "en": "potato",
+  "tags": [
+   "食物",
+   "英语"
+  ],
+  "subject": "two brown potatoes"
+ },
+ {
+  "name": "cabbage",
+  "zh": "白菜",
+  "en": "cabbage",
+  "tags": [
+   "食物"
+  ],
+  "subject": "a Chinese napa cabbage"
+ },
+ {
+  "name": "mushroom",
+  "zh": "蘑菇",
+  "en": "mushroom",
+  "tags": [
+   "食物",
+   "英语"
+  ],
+  "subject": "two brown mushrooms"
+ },
+ {
+  "name": "dumplings",
+  "zh": "饺子",
+  "en": "dumplings",
+  "tags": [
+   "食物"
+  ],
+  "subject": "a plate of Chinese dumplings with chopsticks"
+ },
+ {
+  "name": "rice_ball",
+  "zh": "汤圆",
+  "en": "sweet rice balls",
+  "tags": [
+   "食物",
+   "节日"
+  ],
+  "subject": "a bowl of white sweet rice balls in soup"
+ },
+ {
+  "name": "mooncake",
+  "zh": "月饼",
+  "en": "mooncake",
+  "tags": [
+   "食物",
+   "节日"
+  ],
+  "subject": "a round mooncake with a pattern, no text"
+ },
+ {
+  "name": "ice_cream",
+  "zh": "冰淇淋",
+  "en": "ice cream",
+  "tags": [
+   "食物",
+   "英语"
+  ],
+  "subject": "an ice cream cone with two scoops"
+ },
+ {
+  "name": "juice",
+  "zh": "果汁",
+  "en": "juice",
+  "tags": [
+   "食物",
+   "英语"
+  ],
+  "subject": "a glass of orange juice with a straw"
+ },
+ {
+  "name": "cookie",
+  "zh": "饼干",
+  "en": "cookie",
+  "tags": [
+   "食物",
+   "英语"
+  ],
+  "subject": "a few round cookies"
+ },
+ {
+  "name": "lantern",
+  "zh": "灯笼",
+  "en": "lantern",
+  "tags": [
+   "节日"
+  ],
+  "subject": "a red Chinese lantern with a tassel, no text"
+ },
+ {
+  "name": "firecracker",
+  "zh": "鞭炮",
+  "en": "firecrackers",
+  "tags": [
+   "节日"
+  ],
+  "subject": "a string of red firecrackers, no text"
+ },
+ {
+  "name": "dragon_boat",
+  "zh": "龙舟",
+  "en": "dragon boat",
+  "tags": [
+   "节日"
+  ],
+  "subject": "a colorful dragon boat with paddles on a river"
+ },
+ {
+  "name": "red_envelope",
+  "zh": "红包",
+  "en": "red envelope",
+  "tags": [
+   "节日"
+  ],
+  "subject": "a red envelope with a gold flower pattern, no text"
  }
 ]
