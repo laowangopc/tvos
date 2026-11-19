@@ -245,7 +245,7 @@ object Courses {
         val byImg = pool.associateBy { it.img }
         for (q in l.quiz.shuffled(rnd)) {
             val group = (q.w + q.a).shuffled(rnd)
-            out += Step.Choice(Prompt.None, q.q, group.map { Opt.Pic(it, byImg[it]?.word ?: it) }, group.indexOf(q.a))
+            out += Step.Choice(Prompt.Listen, q.q, group.map { Opt.Pic(it, byImg[it]?.word ?: it) }, group.indexOf(q.a))
         }
         return out
     }
