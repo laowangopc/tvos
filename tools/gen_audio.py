@@ -43,7 +43,7 @@ def spoken(text: str) -> str:
 def tts(text: str) -> bytes:
     body = json.dumps({"text": spoken(text), "model_id": MODEL}).encode()
     req = urllib.request.Request(
-        f"https://api.elevenlabs.io/v1/text-to-speech/{VOICE_EN if english(text) else VOICE}?output_format=mp3_44100_64", data=body,
+        f"https://api.elevenlabs.io/v1/text-to-speech/{VOICE_EN if english(text) else VOICE}?output_format=mp3_22050_32", data=body,
         headers={"Content-Type": "application/json", "Accept": "audio/mpeg",
                  "xi-api-key": os.environ.get("ELEVEN_API_KEY", "proxy-injected")})
     with urllib.request.urlopen(req, timeout=120) as r:
