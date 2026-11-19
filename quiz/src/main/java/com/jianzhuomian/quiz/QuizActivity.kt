@@ -243,6 +243,13 @@ class QuizActivity : TvActivity() {
         // 读题：电视有中文朗读功能时才显示
         readBtn = tvButton("读题", 15f) { readCurrent() }.apply { setPadding(dp(20), dp(7), dp(20), dp(7)); visibility = View.GONE }
         top.addView(readBtn, lp(WRAP, WRAP).apply { leftMargin = dp(28) })
+        // 装了启蒙乐园：小朋友也可以去学一课，学完同样能看电视
+        if (!practice && Peers.installed(this, Peers.ENLIGHTEN)) {
+            top.addView(tvButton("去学一课", 15f) {
+                Prefs.learningUntil = System.currentTimeMillis() + 90_000L
+                if (Peers.openEnlighten(this)) finish()
+            }.apply { setPadding(dp(20), dp(7), dp(20), dp(7)) }, lp(WRAP, WRAP).apply { leftMargin = dp(14) })
+        }
         top.addView(tvButton("家长", 15f) { parentMenu() }.apply { setPadding(dp(20), dp(7), dp(20), dp(7)) },
             lp(WRAP, WRAP).apply { leftMargin = dp(14) })
         panel.addView(top, lp(MATCH, WRAP))

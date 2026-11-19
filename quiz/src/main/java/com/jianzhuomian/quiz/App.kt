@@ -36,6 +36,17 @@ class App : Application() {
             }
             Bundle()
         }
+        // 启蒙乐园：上课时不弹题；学完一课算答完一轮
+        Family.handlers["learning"] = {
+            Prefs.learningUntil = System.currentTimeMillis() + 90_000L
+            Bundle()
+        }
+        Family.handlers["lesson_done"] = {
+            Prefs.learningUntil = 0L
+            val m = Prefs.intervalMin
+            if (Prefs.isLocked()) Prefs.unlockFor(m)
+            Bundle().apply { putInt("minutes", if (Prefs.enabled) m else 0) }
+        }
         GuardService.start(this)
         QuestionBank.preload(this) // 提前在后台读好题库，点开答题时不用等
     }

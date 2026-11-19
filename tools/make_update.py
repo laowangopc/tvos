@@ -17,7 +17,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-APPS = {"launcher": "com.jianzhuomian.launcher", "quiz": "com.jianzhuomian.quiz", "manager": "com.jianzhuomian.manager"}
+APPS = {"launcher": "com.jianzhuomian.launcher", "quiz": "com.jianzhuomian.quiz", "manager": "com.jianzhuomian.manager",
+        "enlighten": "com.jianzhuomian.enlighten"}
 
 
 def prop(name: str) -> str:

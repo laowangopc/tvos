@@ -1,0 +1,80 @@
+package com.jianzhuomian.enlighten
+
+import android.app.Activity
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.os.Looper
+import com.jianzhuomian.core.Pro
+import org.junit.After
+import org.junit.Assume.assumeTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+import java.io.FileOutputStream
+
+/** 仅在 -Pscreenshots 时运行：把各界面渲染成 PNG */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [33], qualifiers = "w960dp-h540dp-land-xhdpi")
+class ScreenshotTest {
+    @Before
+    fun setUp() {
+        assumeTrue(System.getProperty("screenshots") == "1")
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
+    }
+
+    @After fun reset() { Pro.override = null }
+
+    private fun snap(a: Activity, name: String) {
+        shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(1))
+        val v = a.window.decorView
+        val bmp = Bitmap.createBitmap(v.width.takeIf { it > 0 } ?: 1920, v.height.takeIf { it > 0 } ?: 1080, Bitmap.Config.ARGB_8888)
+        v.draw(Canvas(bmp))
+        val dir = File(System.getProperty("screenshotDir")!!).apply { mkdirs() }
+        FileOutputStream(File(dir, "$name.png")).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    private fun lesson(course: String, i: Int): Activity = Robolectric.buildActivity(LessonActivity::class.java,
+        Intent(RuntimeEnvironment.getApplication(), LessonActivity::class.java)
+            .putExtra(LessonActivity.EXTRA_COURSE, course).putExtra(LessonActivity.EXTRA_LESSON, i)).setup().get()
+
+    /** 点「下一个」跳过认字卡，到第 n 步 */
+    private fun skip(a: Activity, n: Int) {
+        repeat(n) {
+            a.window.decorView.findViewWithTag<android.view.View>("next").performClick()
+            shadowOf(Looper.getMainLooper()).idle()
+        }
+    }
+
+    @Test fun homeFree() {
+        Pro.override = false
+        snap(Robolectric.buildActivity(HomeActivity::class.java).setup().get(), "1-home")
+    }
+
+    @Test fun learnCard() = snap(lesson(Courses.HANZI, 0), "2-learn")
+
+    @Test fun choices() {
+        val a = lesson(Courses.HANZI, 0)
+        skip(a, 5)
+        snap(a, "3-listen")
+        // 第 2、3 道题是「看图找字」「看字找图」：直接造一课只有这两题的
+        val b = lesson(Courses.HANZI, 0) as LessonActivity
+        b.jumpTo(6)
+        snap(b, "3-picture")
+        b.jumpTo(7)
+        snap(b, "3-char-to-picture")
+    }
+
+    @Test fun mathCount() = snap(lesson(Courses.MATH, 0), "4-count")
+    @Test fun mathShape() = snap(lesson(Courses.MATH, 3), "5-shape")
+    @Test fun mathCompare() = snap(lesson(Courses.MATH, 4), "6-compare")
+    @Test fun mathAdd() = snap(lesson(Courses.MATH, 5), "7-add")
+}

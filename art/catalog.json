@@ -1,0 +1,1474 @@
+[
+ {
+  "name": "ri",
+  "zh": "太阳",
+  "en": "sun",
+  "tags": [
+   "识字1"
+  ],
+  "subject": "a smiling bright sun with short rays"
+ },
+ {
+  "name": "yue",
+  "zh": "月亮",
+  "en": "moon",
+  "tags": [
+   "识字1"
+  ],
+  "subject": "a crescent moon with a few small stars"
+ },
+ {
+  "name": "shan",
+  "zh": "大山",
+  "en": "mountain",
+  "tags": [
+   "识字1"
+  ],
+  "subject": "three green mountains, the middle one tallest"
+ },
+ {
+  "name": "shui",
+  "zh": "水",
+  "en": "water",
+  "tags": [
+   "识字1"
+  ],
+  "subject": "a clear blue water drop splashing into small waves"
+ },
+ {
+  "name": "huo",
+  "zh": "火",
+  "en": "fire",
+  "tags": [
+   "识字1"
+  ],
+  "subject": "a friendly campfire flame on a few logs"
+ },
+ {
+  "name": "mu",
+  "zh": "树木",
+  "en": "tree",
+  "tags": [
+   "识字1"
+  ],
+  "subject": "a big leafy tree with a brown trunk"
+ },
+ {
+  "name": "ren",
+  "zh": "人",
+  "en": "person",
+  "tags": [
+   "识字1"
+  ],
+  "subject": "a cheerful child standing with arms open"
+ },
+ {
+  "name": "kou",
+  "zh": "嘴巴",
+  "en": "mouth",
+  "tags": [
+   "识字1"
+  ],
+  "subject": "a smiling open mouth with lips, close-up"
+ },
+ {
+  "name": "shou",
+  "zh": "小手",
+  "en": "hand",
+  "tags": [
+   "识字1"
+  ],
+  "subject": "an open child's hand waving, palm facing viewer"
+ },
+ {
+  "name": "eye",
+  "zh": "眼睛",
+  "en": "eye",
+  "tags": [
+   "识字1"
+  ],
+  "subject": "one big friendly eye with eyelashes"
+ },
+ {
+  "name": "er",
+  "zh": "耳朵",
+  "en": "ear",
+  "tags": [
+   "识字1"
+  ],
+  "subject": "a child's ear, side view, cute and simple"
+ },
+ {
+  "name": "tian",
+  "zh": "田地",
+  "en": "field",
+  "tags": [
+   "识字1"
+  ],
+  "subject": "a square farm field divided into four green plots"
+ },
+ {
+  "name": "tu",
+  "zh": "泥土",
+  "en": "soil",
+  "tags": [
+   "识字1"
+  ],
+  "subject": "a mound of brown soil with a tiny sprout"
+ },
+ {
+  "name": "shi",
+  "zh": "石头",
+  "en": "stone",
+  "tags": [
+   "识字1"
+  ],
+  "subject": "a few smooth grey stones piled together"
+ },
+ {
+  "name": "yun",
+  "zh": "白云",
+  "en": "cloud",
+  "tags": [
+   "识字1"
+  ],
+  "subject": "a fluffy white cloud on a light blue patch of sky"
+ },
+ {
+  "name": "yu_rain",
+  "zh": "下雨",
+  "en": "rain",
+  "tags": [
+   "识字1"
+  ],
+  "subject": "a grey cloud with rain drops falling"
+ },
+ {
+  "name": "hua",
+  "zh": "花朵",
+  "en": "flower",
+  "tags": [
+   "识字1"
+  ],
+  "subject": "a red flower with a green stem and two leaves"
+ },
+ {
+  "name": "cao",
+  "zh": "小草",
+  "en": "grass",
+  "tags": [
+   "识字1"
+  ],
+  "subject": "a tuft of green grass"
+ },
+ {
+  "name": "niao",
+  "zh": "小鸟",
+  "en": "bird",
+  "tags": [
+   "识字1"
+  ],
+  "subject": "a little bird perched on a branch"
+ },
+ {
+  "name": "yu_fish",
+  "zh": "小鱼",
+  "en": "fish",
+  "tags": [
+   "识字1"
+  ],
+  "subject": "a cute orange fish swimming"
+ },
+ {
+  "name": "niu",
+  "zh": "牛",
+  "en": "cow",
+  "tags": [
+   "识字1"
+  ],
+  "subject": "a friendly cow with spots"
+ },
+ {
+  "name": "yang",
+  "zh": "羊",
+  "en": "sheep",
+  "tags": [
+   "识字1"
+  ],
+  "subject": "a fluffy white sheep"
+ },
+ {
+  "name": "ma",
+  "zh": "马",
+  "en": "horse",
+  "tags": [
+   "识字1"
+  ],
+  "subject": "a brown horse standing"
+ },
+ {
+  "name": "chong",
+  "zh": "虫子",
+  "en": "caterpillar",
+  "tags": [
+   "识字1"
+  ],
+  "subject": "a cute green caterpillar on a leaf"
+ },
+ {
+  "name": "zhu",
+  "zh": "竹子",
+  "en": "bamboo",
+  "tags": [
+   "识字1"
+  ],
+  "subject": "green bamboo stalks with leaves"
+ },
+ {
+  "name": "mi",
+  "zh": "大米",
+  "en": "rice",
+  "tags": [
+   "识字1"
+  ],
+  "subject": "a bowl of white cooked rice"
+ },
+ {
+  "name": "men",
+  "zh": "门",
+  "en": "door",
+  "tags": [
+   "识字1"
+  ],
+  "subject": "a wooden front door, closed"
+ },
+ {
+  "name": "che",
+  "zh": "汽车",
+  "en": "car",
+  "tags": [
+   "识字1"
+  ],
+  "subject": "a red toy car, side view"
+ },
+ {
+  "name": "xing",
+  "zh": "星星",
+  "en": "star",
+  "tags": [
+   "识字1"
+  ],
+  "subject": "a few shining yellow stars"
+ },
+ {
+  "name": "guo",
+  "zh": "水果",
+  "en": "fruit",
+  "tags": [
+   "识字1"
+  ],
+  "subject": "a basket of fruit: an apple, a banana and grapes"
+ },
+ {
+  "name": "sky",
+  "zh": "天空",
+  "en": "sky",
+  "tags": [
+   "识字2"
+  ],
+  "subject": "a wide clear blue sky filling most of the picture with a few fluffy white clouds, above a thin strip of green hills, no sun, no animals"
+ },
+ {
+  "name": "earth",
+  "zh": "大地",
+  "en": "ground",
+  "tags": [
+   "识字2"
+  ],
+  "subject": "a wide open landscape of green and brown fields with a winding dirt path, no animals, no people"
+ },
+ {
+  "name": "wind",
+  "zh": "风",
+  "en": "wind",
+  "tags": [
+   "识字2",
+   "认识世界"
+  ],
+  "subject": "a tree and a kite bending in a strong breeze, with soft swirl lines showing wind"
+ },
+ {
+  "name": "lightning",
+  "zh": "闪电",
+  "en": "lightning",
+  "tags": [
+   "识字2",
+   "认识世界"
+  ],
+  "subject": "a dark cloud with a yellow lightning bolt"
+ },
+ {
+  "name": "snow",
+  "zh": "雪",
+  "en": "snow",
+  "tags": [
+   "识字2",
+   "认识世界"
+  ],
+  "subject": "a cheerful snowman with snowflakes falling"
+ },
+ {
+  "name": "ice",
+  "zh": "冰",
+  "en": "ice",
+  "tags": [
+   "识字2"
+  ],
+  "subject": "a few shiny blue ice cubes"
+ },
+ {
+  "name": "river",
+  "zh": "河",
+  "en": "river",
+  "tags": [
+   "识字2"
+  ],
+  "subject": "a blue river winding between green banks"
+ },
+ {
+  "name": "sea",
+  "zh": "大海",
+  "en": "sea",
+  "tags": [
+   "识字2",
+   "认识世界"
+  ],
+  "subject": "blue ocean waves stretching to the horizon under a light sky, no boats, no animals"
+ },
+ {
+  "name": "forest",
+  "zh": "森林",
+  "en": "forest",
+  "tags": [
+   "识字2"
+  ],
+  "subject": "a cluster of green trees forming a small forest"
+ },
+ {
+  "name": "leaf",
+  "zh": "叶子",
+  "en": "leaf",
+  "tags": [
+   "识字2"
+  ],
+  "subject": "one big green leaf with veins"
+ },
+ {
+  "name": "melon",
+  "zh": "西瓜",
+  "en": "watermelon",
+  "tags": [
+   "识字2",
+   "英语"
+  ],
+  "subject": "a slice of red watermelon with black seeds next to a whole watermelon"
+ },
+ {
+  "name": "bean",
+  "zh": "豆子",
+  "en": "bean",
+  "tags": [
+   "识字2"
+  ],
+  "subject": "a green pea pod opened showing round peas"
+ },
+ {
+  "name": "sprout",
+  "zh": "禾苗",
+  "en": "seedling",
+  "tags": [
+   "识字2"
+  ],
+  "subject": "a row of young green rice seedlings in water"
+ },
+ {
+  "name": "cat",
+  "zh": "猫",
+  "en": "cat",
+  "tags": [
+   "识字2",
+   "英语"
+  ],
+  "subject": "a cute orange cat sitting"
+ },
+ {
+  "name": "dog",
+  "zh": "狗",
+  "en": "dog",
+  "tags": [
+   "识字2",
+   "英语"
+  ],
+  "subject": "a friendly brown puppy sitting with tongue out"
+ },
+ {
+  "name": "chicken",
+  "zh": "鸡",
+  "en": "chicken",
+  "tags": [
+   "识字2",
+   "英语"
+  ],
+  "subject": "a hen with red comb standing"
+ },
+ {
+  "name": "duck",
+  "zh": "鸭",
+  "en": "duck",
+  "tags": [
+   "识字2",
+   "英语"
+  ],
+  "subject": "a yellow duck swimming"
+ },
+ {
+  "name": "rabbit",
+  "zh": "兔",
+  "en": "rabbit",
+  "tags": [
+   "识字2",
+   "英语"
+  ],
+  "subject": "a white bunny with long ears holding a carrot"
+ },
+ {
+  "name": "pig",
+  "zh": "猪",
+  "en": "pig",
+  "tags": [
+   "识字2",
+   "英语"
+  ],
+  "subject": "a pink pig smiling"
+ },
+ {
+  "name": "tiger",
+  "zh": "老虎",
+  "en": "tiger",
+  "tags": [
+   "识字2",
+   "英语"
+  ],
+  "subject": "a friendly cartoon tiger cub"
+ },
+ {
+  "name": "elephant",
+  "zh": "大象",
+  "en": "elephant",
+  "tags": [
+   "识字2",
+   "英语"
+  ],
+  "subject": "a grey elephant with big ears raising its trunk"
+ },
+ {
+  "name": "bear",
+  "zh": "熊",
+  "en": "bear",
+  "tags": [
+   "识字2",
+   "英语"
+  ],
+  "subject": "a brown bear cub sitting"
+ },
+ {
+  "name": "turtle",
+  "zh": "乌龟",
+  "en": "turtle",
+  "tags": [
+   "识字2",
+   "英语"
+  ],
+  "subject": "a green turtle walking"
+ },
+ {
+  "name": "egg",
+  "zh": "蛋",
+  "en": "egg",
+  "tags": [
+   "识字2",
+   "英语"
+  ],
+  "subject": "two white eggs, one in a little egg cup"
+ },
+ {
+  "name": "clothes",
+  "zh": "衣服",
+  "en": "clothes",
+  "tags": [
+   "识字2",
+   "英语"
+  ],
+  "subject": "a child's blue T-shirt on a hanger"
+ },
+ {
+  "name": "hat",
+  "zh": "帽子",
+  "en": "hat",
+  "tags": [
+   "识字2",
+   "英语"
+  ],
+  "subject": "a yellow sun hat with a ribbon"
+ },
+ {
+  "name": "shoes",
+  "zh": "鞋",
+  "en": "shoes",
+  "tags": [
+   "识字2",
+   "英语"
+  ],
+  "subject": "a pair of red children's sneakers"
+ },
+ {
+  "name": "umbrella",
+  "zh": "伞",
+  "en": "umbrella",
+  "tags": [
+   "识字2",
+   "英语"
+  ],
+  "subject": "an open red umbrella"
+ },
+ {
+  "name": "lamp",
+  "zh": "灯",
+  "en": "lamp",
+  "tags": [
+   "识字2",
+   "英语"
+  ],
+  "subject": "a desk lamp glowing warm light"
+ },
+ {
+  "name": "book",
+  "zh": "书",
+  "en": "book",
+  "tags": [
+   "识字3",
+   "英语"
+  ],
+  "subject": "an open picture book with simple colorful geometric shapes and squiggly lines on its pages, no fruit, no animals"
+ },
+ {
+  "name": "pencil",
+  "zh": "笔",
+  "en": "pencil",
+  "tags": [
+   "识字3",
+   "英语"
+  ],
+  "subject": "a yellow pencil with eraser"
+ },
+ {
+  "name": "paper",
+  "zh": "纸",
+  "en": "paper",
+  "tags": [
+   "识字3"
+  ],
+  "subject": "a stack of white paper sheets with a folded paper plane"
+ },
+ {
+  "name": "desk",
+  "zh": "桌子",
+  "en": "desk",
+  "tags": [
+   "识字3",
+   "英语"
+  ],
+  "subject": "a small wooden children's desk"
+ },
+ {
+  "name": "chair",
+  "zh": "椅子",
+  "en": "chair",
+  "tags": [
+   "识字3",
+   "英语"
+  ],
+  "subject": "a small wooden chair"
+ },
+ {
+  "name": "bed",
+  "zh": "床",
+  "en": "bed",
+  "tags": [
+   "识字3",
+   "英语"
+  ],
+  "subject": "a cozy child's bed with a pillow and blanket"
+ },
+ {
+  "name": "cup",
+  "zh": "杯子",
+  "en": "cup",
+  "tags": [
+   "识字3",
+   "英语"
+  ],
+  "subject": "a blue cup with a handle"
+ },
+ {
+  "name": "bowl",
+  "zh": "碗",
+  "en": "bowl",
+  "tags": [
+   "识字3"
+  ],
+  "subject": "an empty blue and white bowl with a spoon beside it"
+ },
+ {
+  "name": "ball",
+  "zh": "球",
+  "en": "ball",
+  "tags": [
+   "识字3",
+   "英语"
+  ],
+  "subject": "a colorful beach ball"
+ },
+ {
+  "name": "boat",
+  "zh": "船",
+  "en": "boat",
+  "tags": [
+   "识字3",
+   "认识世界",
+   "英语"
+  ],
+  "subject": "a small sailboat on water"
+ },
+ {
+  "name": "bridge",
+  "zh": "桥",
+  "en": "bridge",
+  "tags": [
+   "识字3",
+   "认识世界"
+  ],
+  "subject": "an arched stone bridge over a small river"
+ },
+ {
+  "name": "house",
+  "zh": "房子",
+  "en": "house",
+  "tags": [
+   "识字3",
+   "英语"
+  ],
+  "subject": "a small house with a red roof, a door and two windows"
+ },
+ {
+  "name": "window",
+  "zh": "窗",
+  "en": "window",
+  "tags": [
+   "识字3",
+   "英语"
+  ],
+  "subject": "an open window with curtains"
+ },
+ {
+  "name": "schoolbag",
+  "zh": "书包",
+  "en": "schoolbag",
+  "tags": [
+   "识字3",
+   "英语"
+  ],
+  "subject": "a red children's school backpack"
+ },
+ {
+  "name": "clock",
+  "zh": "钟",
+  "en": "clock",
+  "tags": [
+   "识字3",
+   "英语"
+  ],
+  "subject": "a round alarm clock"
+ },
+ {
+  "name": "mirror",
+  "zh": "镜子",
+  "en": "mirror",
+  "tags": [
+   "识字3"
+  ],
+  "subject": "a round hand mirror"
+ },
+ {
+  "name": "comb",
+  "zh": "梳子",
+  "en": "comb",
+  "tags": [
+   "识字3"
+  ],
+  "subject": "a pink hair comb"
+ },
+ {
+  "name": "tooth",
+  "zh": "牙齿",
+  "en": "tooth",
+  "tags": [
+   "识字3",
+   "英语"
+  ],
+  "subject": "a smiling white tooth with a toothbrush"
+ },
+ {
+  "name": "head",
+  "zh": "头",
+  "en": "head",
+  "tags": [
+   "识字3",
+   "英语"
+  ],
+  "subject": "a child's head and face smiling, front view"
+ },
+ {
+  "name": "foot",
+  "zh": "脚",
+  "en": "foot",
+  "tags": [
+   "识字3",
+   "英语"
+  ],
+  "subject": "a child's bare foot, side view"
+ },
+ {
+  "name": "nose",
+  "zh": "鼻子",
+  "en": "nose",
+  "tags": [
+   "英语"
+  ],
+  "subject": "a single cute cartoon nose, close-up, no eyes, no mouth, no face"
+ },
+ {
+  "name": "heart",
+  "zh": "心",
+  "en": "heart",
+  "tags": [
+   "识字3"
+  ],
+  "subject": "a red heart shape"
+ },
+ {
+  "name": "tongue",
+  "zh": "舌头",
+  "en": "tongue",
+  "tags": [
+   "识字3"
+  ],
+  "subject": "a smiling face sticking out a pink tongue"
+ },
+ {
+  "name": "dad",
+  "zh": "爸爸",
+  "en": "father",
+  "tags": [
+   "识字3",
+   "英语"
+  ],
+  "subject": "a smiling young father in casual clothes"
+ },
+ {
+  "name": "mom",
+  "zh": "妈妈",
+  "en": "mother",
+  "tags": [
+   "识字3",
+   "英语"
+  ],
+  "subject": "a smiling young mother in casual clothes"
+ },
+ {
+  "name": "brother",
+  "zh": "哥哥",
+  "en": "brother",
+  "tags": [
+   "识字3",
+   "英语"
+  ],
+  "subject": "a smiling boy about ten years old"
+ },
+ {
+  "name": "sister",
+  "zh": "姐姐",
+  "en": "sister",
+  "tags": [
+   "识字3",
+   "英语"
+  ],
+  "subject": "a smiling girl about ten years old"
+ },
+ {
+  "name": "baby",
+  "zh": "宝宝",
+  "en": "baby",
+  "tags": [
+   "识字3",
+   "英语"
+  ],
+  "subject": "a happy baby sitting"
+ },
+ {
+  "name": "grandpa",
+  "zh": "爷爷",
+  "en": "grandfather",
+  "tags": [
+   "识字3",
+   "英语"
+  ],
+  "subject": "a smiling grandfather with grey hair and glasses"
+ },
+ {
+  "name": "grandma",
+  "zh": "奶奶",
+  "en": "grandmother",
+  "tags": [
+   "识字3",
+   "英语"
+  ],
+  "subject": "a smiling grandmother with grey hair in a bun"
+ },
+ {
+  "name": "family",
+  "zh": "一家人",
+  "en": "family",
+  "tags": [
+   "识字3",
+   "认识世界"
+  ],
+  "subject": "a happy family of four holding hands: father, mother, boy and girl"
+ },
+ {
+  "name": "apple",
+  "zh": "苹果",
+  "en": "apple",
+  "tags": [
+   "英语"
+  ],
+  "subject": "a shiny red apple with a leaf"
+ },
+ {
+  "name": "banana",
+  "zh": "香蕉",
+  "en": "banana",
+  "tags": [
+   "英语"
+  ],
+  "subject": "a bunch of yellow bananas"
+ },
+ {
+  "name": "orange",
+  "zh": "橙子",
+  "en": "orange",
+  "tags": [
+   "英语"
+  ],
+  "subject": "an orange with a leaf and a cut half"
+ },
+ {
+  "name": "grape",
+  "zh": "葡萄",
+  "en": "grapes",
+  "tags": [
+   "英语"
+  ],
+  "subject": "a bunch of purple grapes"
+ },
+ {
+  "name": "pear",
+  "zh": "梨",
+  "en": "pear",
+  "tags": [
+   "英语"
+  ],
+  "subject": "a yellow-green pear"
+ },
+ {
+  "name": "strawberry",
+  "zh": "草莓",
+  "en": "strawberry",
+  "tags": [
+   "英语"
+  ],
+  "subject": "a red strawberry"
+ },
+ {
+  "name": "peach",
+  "zh": "桃子",
+  "en": "peach",
+  "tags": [
+   "英语"
+  ],
+  "subject": "a pink peach with a leaf"
+ },
+ {
+  "name": "lemon",
+  "zh": "柠檬",
+  "en": "lemon",
+  "tags": [
+   "英语"
+  ],
+  "subject": "a yellow lemon"
+ },
+ {
+  "name": "cake",
+  "zh": "蛋糕",
+  "en": "cake",
+  "tags": [
+   "英语"
+  ],
+  "subject": "a small birthday cake with one candle"
+ },
+ {
+  "name": "bread",
+  "zh": "面包",
+  "en": "bread",
+  "tags": [
+   "英语"
+  ],
+  "subject": "a loaf of bread with two slices"
+ },
+ {
+  "name": "milk",
+  "zh": "牛奶",
+  "en": "milk",
+  "tags": [
+   "英语"
+  ],
+  "subject": "a glass of milk next to a milk carton without any text"
+ },
+ {
+  "name": "noodles",
+  "zh": "面条",
+  "en": "noodles",
+  "tags": [
+   "英语"
+  ],
+  "subject": "a bowl of noodles with chopsticks"
+ },
+ {
+  "name": "carrot",
+  "zh": "胡萝卜",
+  "en": "carrot",
+  "tags": [
+   "英语"
+  ],
+  "subject": "an orange carrot with green leaves"
+ },
+ {
+  "name": "tomato",
+  "zh": "西红柿",
+  "en": "tomato",
+  "tags": [
+   "英语"
+  ],
+  "subject": "a red tomato"
+ },
+ {
+  "name": "lion",
+  "zh": "狮子",
+  "en": "lion",
+  "tags": [
+   "英语",
+   "认识世界"
+  ],
+  "subject": "a friendly lion with a big mane"
+ },
+ {
+  "name": "monkey",
+  "zh": "猴子",
+  "en": "monkey",
+  "tags": [
+   "英语",
+   "认识世界"
+  ],
+  "subject": "a monkey hanging from a branch holding a banana"
+ },
+ {
+  "name": "panda",
+  "zh": "熊猫",
+  "en": "panda",
+  "tags": [
+   "英语",
+   "认识世界"
+  ],
+  "subject": "a giant panda eating bamboo"
+ },
+ {
+  "name": "giraffe",
+  "zh": "长颈鹿",
+  "en": "giraffe",
+  "tags": [
+   "英语",
+   "认识世界"
+  ],
+  "subject": "a tall giraffe"
+ },
+ {
+  "name": "zebra",
+  "zh": "斑马",
+  "en": "zebra",
+  "tags": [
+   "英语",
+   "认识世界"
+  ],
+  "subject": "a zebra standing"
+ },
+ {
+  "name": "frog",
+  "zh": "青蛙",
+  "en": "frog",
+  "tags": [
+   "英语",
+   "认识世界"
+  ],
+  "subject": "a green frog sitting on a lily pad"
+ },
+ {
+  "name": "butterfly",
+  "zh": "蝴蝶",
+  "en": "butterfly",
+  "tags": [
+   "英语",
+   "认识世界"
+  ],
+  "subject": "a colorful butterfly"
+ },
+ {
+  "name": "bee",
+  "zh": "蜜蜂",
+  "en": "bee",
+  "tags": [
+   "英语",
+   "认识世界"
+  ],
+  "subject": "a cute bee near a flower"
+ },
+ {
+  "name": "ant",
+  "zh": "蚂蚁",
+  "en": "ant",
+  "tags": [
+   "英语",
+   "认识世界"
+  ],
+  "subject": "a small ant carrying a crumb"
+ },
+ {
+  "name": "penguin",
+  "zh": "企鹅",
+  "en": "penguin",
+  "tags": [
+   "英语",
+   "认识世界"
+  ],
+  "subject": "a penguin standing on ice"
+ },
+ {
+  "name": "whale",
+  "zh": "鲸鱼",
+  "en": "whale",
+  "tags": [
+   "英语",
+   "认识世界"
+  ],
+  "subject": "a blue whale spouting water"
+ },
+ {
+  "name": "dolphin",
+  "zh": "海豚",
+  "en": "dolphin",
+  "tags": [
+   "英语",
+   "认识世界"
+  ],
+  "subject": "a dolphin jumping out of the water"
+ },
+ {
+  "name": "owl",
+  "zh": "猫头鹰",
+  "en": "owl",
+  "tags": [
+   "英语",
+   "认识世界"
+  ],
+  "subject": "an owl sitting on a branch at night"
+ },
+ {
+  "name": "snail",
+  "zh": "蜗牛",
+  "en": "snail",
+  "tags": [
+   "英语",
+   "认识世界"
+  ],
+  "subject": "a snail with a swirl shell"
+ },
+ {
+  "name": "bus",
+  "zh": "公交车",
+  "en": "bus",
+  "tags": [
+   "英语",
+   "认识世界"
+  ],
+  "subject": "a city bus, side view"
+ },
+ {
+  "name": "train",
+  "zh": "火车",
+  "en": "train",
+  "tags": [
+   "英语",
+   "认识世界"
+  ],
+  "subject": "a friendly train with three carriages, side view"
+ },
+ {
+  "name": "plane",
+  "zh": "飞机",
+  "en": "plane",
+  "tags": [
+   "英语",
+   "认识世界"
+  ],
+  "subject": "a passenger airplane flying in the sky"
+ },
+ {
+  "name": "bicycle",
+  "zh": "自行车",
+  "en": "bicycle",
+  "tags": [
+   "英语",
+   "认识世界"
+  ],
+  "subject": "a child's bicycle, side view"
+ },
+ {
+  "name": "fire_engine",
+  "zh": "消防车",
+  "en": "fire engine",
+  "tags": [
+   "认识世界"
+  ],
+  "subject": "a red fire engine with a ladder, side view"
+ },
+ {
+  "name": "ambulance",
+  "zh": "救护车",
+  "en": "ambulance",
+  "tags": [
+   "认识世界"
+  ],
+  "subject": "a white ambulance with a red cross, side view, no text"
+ },
+ {
+  "name": "police_car",
+  "zh": "警车",
+  "en": "police car",
+  "tags": [
+   "认识世界"
+  ],
+  "subject": "a blue and white police car, side view, no text"
+ },
+ {
+  "name": "taxi",
+  "zh": "出租车",
+  "en": "taxi",
+  "tags": [
+   "认识世界"
+  ],
+  "subject": "a yellow taxi, side view, no text"
+ },
+ {
+  "name": "rocket",
+  "zh": "火箭",
+  "en": "rocket",
+  "tags": [
+   "认识世界"
+  ],
+  "subject": "a rocket launching into the sky"
+ },
+ {
+  "name": "helicopter",
+  "zh": "直升机",
+  "en": "helicopter",
+  "tags": [
+   "认识世界"
+  ],
+  "subject": "a helicopter flying"
+ },
+ {
+  "name": "subway",
+  "zh": "地铁",
+  "en": "subway",
+  "tags": [
+   "认识世界"
+  ],
+  "subject": "a modern subway train at a platform"
+ },
+ {
+  "name": "ship",
+  "zh": "轮船",
+  "en": "ship",
+  "tags": [
+   "认识世界"
+  ],
+  "subject": "a big passenger ship on the sea"
+ },
+ {
+  "name": "doctor",
+  "zh": "医生",
+  "en": "doctor",
+  "tags": [
+   "认识世界",
+   "英语"
+  ],
+  "subject": "a friendly doctor in a white coat with a stethoscope"
+ },
+ {
+  "name": "nurse",
+  "zh": "护士",
+  "en": "nurse",
+  "tags": [
+   "认识世界",
+   "英语"
+  ],
+  "subject": "a friendly nurse in a light blue uniform"
+ },
+ {
+  "name": "teacher",
+  "zh": "老师",
+  "en": "teacher",
+  "tags": [
+   "认识世界",
+   "英语"
+  ],
+  "subject": "a friendly teacher pointing at a blackboard with simple shapes drawn on it"
+ },
+ {
+  "name": "police",
+  "zh": "警察",
+  "en": "police officer",
+  "tags": [
+   "认识世界",
+   "英语"
+  ],
+  "subject": "a friendly police officer saluting"
+ },
+ {
+  "name": "firefighter",
+  "zh": "消防员",
+  "en": "firefighter",
+  "tags": [
+   "认识世界",
+   "英语"
+  ],
+  "subject": "a firefighter in protective gear holding a hose"
+ },
+ {
+  "name": "chef",
+  "zh": "厨师",
+  "en": "cook",
+  "tags": [
+   "认识世界",
+   "英语"
+  ],
+  "subject": "a chef in a white hat holding a pan"
+ },
+ {
+  "name": "farmer",
+  "zh": "农民",
+  "en": "farmer",
+  "tags": [
+   "认识世界",
+   "英语"
+  ],
+  "subject": "a farmer in a straw hat holding a basket of vegetables"
+ },
+ {
+  "name": "pilot",
+  "zh": "飞行员",
+  "en": "pilot",
+  "tags": [
+   "认识世界"
+  ],
+  "subject": "an airline pilot in uniform in front of a plane"
+ },
+ {
+  "name": "courier",
+  "zh": "快递员",
+  "en": "courier",
+  "tags": [
+   "认识世界"
+  ],
+  "subject": "a delivery worker carrying a cardboard box"
+ },
+ {
+  "name": "builder",
+  "zh": "建筑工人",
+  "en": "builder",
+  "tags": [
+   "认识世界"
+  ],
+  "subject": "a construction worker in a yellow helmet holding a wrench"
+ },
+ {
+  "name": "spring",
+  "zh": "春天",
+  "en": "spring",
+  "tags": [
+   "认识世界",
+   "英语"
+  ],
+  "subject": "a spring scene: blossoming trees, green grass, flowers and a swallow"
+ },
+ {
+  "name": "summer",
+  "zh": "夏天",
+  "en": "summer",
+  "tags": [
+   "认识世界",
+   "英语"
+  ],
+  "subject": "a summer scene: bright sun, a beach with a bucket and spade"
+ },
+ {
+  "name": "autumn",
+  "zh": "秋天",
+  "en": "autumn",
+  "tags": [
+   "认识世界",
+   "英语"
+  ],
+  "subject": "an autumn scene: orange and yellow leaves falling from a tree"
+ },
+ {
+  "name": "winter",
+  "zh": "冬天",
+  "en": "winter",
+  "tags": [
+   "认识世界",
+   "英语"
+  ],
+  "subject": "a winter scene: snow-covered trees and a child in a scarf"
+ },
+ {
+  "name": "rainbow",
+  "zh": "彩虹",
+  "en": "rainbow",
+  "tags": [
+   "认识世界",
+   "英语"
+  ],
+  "subject": "a rainbow over green hills"
+ },
+ {
+  "name": "night",
+  "zh": "夜晚",
+  "en": "night",
+  "tags": [
+   "认识世界"
+  ],
+  "subject": "a calm night sky with a moon and stars over a small house"
+ },
+ {
+  "name": "toothbrush",
+  "zh": "牙刷",
+  "en": "toothbrush",
+  "tags": [
+   "认识世界",
+   "英语"
+  ],
+  "subject": "a toothbrush with toothpaste"
+ },
+ {
+  "name": "spoon",
+  "zh": "勺子",
+  "en": "spoon",
+  "tags": [
+   "英语"
+  ],
+  "subject": "a metal spoon"
+ },
+ {
+  "name": "chopsticks",
+  "zh": "筷子",
+  "en": "chopsticks",
+  "tags": [
+   "认识世界"
+  ],
+  "subject": "a pair of wooden chopsticks on a rest"
+ },
+ {
+  "name": "kite",
+  "zh": "风筝",
+  "en": "kite",
+  "tags": [
+   "英语"
+  ],
+  "subject": "a colorful diamond kite flying with a tail"
+ },
+ {
+  "name": "socks",
+  "zh": "袜子",
+  "en": "socks",
+  "tags": [
+   "英语"
+  ],
+  "subject": "a pair of striped children's socks"
+ },
+ {
+  "name": "balloon",
+  "zh": "气球",
+  "en": "balloon",
+  "tags": [
+   "英语"
+  ],
+  "subject": "three colorful balloons on strings"
+ },
+ {
+  "name": "crossing",
+  "zh": "斑马线",
+  "en": "crosswalk",
+  "tags": [
+   "认识世界"
+  ],
+  "subject": "a zebra crossing on a street with a traffic light showing green"
+ },
+ {
+  "name": "traffic_light",
+  "zh": "红绿灯",
+  "en": "traffic light",
+  "tags": [
+   "认识世界"
+  ],
+  "subject": "a traffic light, red light on"
+ },
+ {
+  "name": "wash_hands",
+  "zh": "洗手",
+  "en": "wash hands",
+  "tags": [
+   "认识世界"
+  ],
+  "subject": "a child washing hands with soap bubbles at a sink"
+ }
+]

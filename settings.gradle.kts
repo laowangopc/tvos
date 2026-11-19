@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "tvos"
-include(":core", ":launcher", ":quiz", ":manager")
+include(":core", ":launcher", ":quiz", ":manager", ":enlighten")

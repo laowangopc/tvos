@@ -1,0 +1,160 @@
+package com.jianzhuomian.enlighten
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.StateListDrawable
+import android.util.LruCache
+import android.view.View
+import com.jianzhuomian.core.dp
+import kotlin.math.ceil
+import kotlin.math.cos
+import kotlin.math.min
+import kotlin.math.sin
+import kotlin.math.sqrt
+
+/** 启蒙乐园的配色：明亮、暖，和桌面的深色主题分开（给小朋友看的） */
+object K {
+    const val BG = 0xFFFFF6E8.toInt()
+    const val CARD = Color.WHITE
+    const val LINE = 0xFFF0E2CC.toInt()
+    const val INK = 0xFF3A2E26.toInt()
+    const val SUB = 0xFF8A7A6A.toInt()
+    const val FOCUS = 0xFFFF7A45.toInt()
+    const val GOOD = 0xFF4CAF6E.toInt()
+    const val STAR = 0xFFFFB400.toInt()
+    const val LOCK = 0xFFB0A090.toInt()
+}
+
+/** 卡片背景：白底圆角，选中时一圈橙色粗边 */
+fun Context.kidCard(radiusDp: Int = 28, fill: Int = K.CARD) = StateListDrawable().apply {
+    addState(intArrayOf(android.R.attr.state_focused), GradientDrawable().apply {
+        cornerRadius = dp(radiusDp).toFloat(); setColor(fill); setStroke(dp(6), K.FOCUS)
+    })
+    addState(intArrayOf(), GradientDrawable().apply {
+        cornerRadius = dp(radiusDp).toFloat(); setColor(fill); setStroke(dp(2), K.LINE)
+    })
+}
+
+/**
+ * 插图：assets/img/<名字>.webp（AI 生成后放进去）。
+ * 还没有图的先画一张占位卡（彩色底 + 词），上线前换成正式插图。
+ */
+object Pics {
+    private val cache = LruCache<String, Bitmap>(24)
+
+    fun has(ctx: Context, img: String) = try {
+        ctx.assets.open("img/$img.webp").close(); true
+    } catch (_: Exception) {
+        false
+    }
+
+    fun get(ctx: Context, img: String, word: String, size: Int): Bitmap {
+        val key = "$img@$size"
+        cache.get(key)?.let { return it }
+        val bmp = load(ctx, img, size) ?: placeholder(img, word, size)
+        cache.put(key, bmp)
+        return bmp
+    }
+
+    private fun load(ctx: Context, img: String, size: Int): Bitmap? = try {
+        val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        ctx.assets.open("img/$img.webp").use { BitmapFactory.decodeStream(it, null, o) }
+        var s = 1
+        while (o.outWidth / (s * 2) >= size) s *= 2
+        ctx.assets.open("img/$img.webp").use {
+            BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = s })
+        }?.let { Bitmap.createScaledBitmap(it, size, size, true) }
+    } catch (_: Exception) {
+        null
+    }
+
+    private fun placeholder(img: String, word: String, size: Int): Bitmap {
+        val b = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val c = Canvas(b)
+        val color = Courses.COLORS[Math.floorMod(img.hashCode(), Courses.COLORS.size)]
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color; alpha = 60 }
+        c.drawRoundRect(RectF(0f, 0f, size.toFloat(), size.toFloat()), size * 0.12f, size * 0.12f, p)
+        p.alpha = 255
+        p.typeface = Typeface.DEFAULT_BOLD
+        p.textAlign = Paint.Align.CENTER
+        p.textSize = size / (word.length.coerceAtLeast(2) + 0.6f)
+        c.drawText(word, size / 2f, size / 2f - (p.descent() + p.ascent()) / 2, p)
+        return b
+    }
+}
+
+/** 画 count 个同样的形状，自动排成几行 */
+class ShapesView(ctx: Context, var shape: Shape, var color: Int, var count: Int) : View(ctx) {
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+
+    override fun onDraw(canvas: Canvas) {
+        if (count <= 0) return
+        val w = width.toFloat(); val h = height.toFloat()
+        val cols = when {
+            count == 1 -> 1
+            count <= 3 -> count
+            count <= 4 -> 2
+            else -> ceil(sqrt(count.toDouble() * w / h)).toInt().coerceIn(2, 5)
+        }
+        val rows = ceil(count / cols.toDouble()).toInt()
+        val cell = min(w / cols, h / rows)
+        val r = cell * (if (count == 1) 0.42f else 0.36f)
+        val ox = (w - cell * cols) / 2; val oy = (h - cell * rows) / 2
+        paint.color = color
+        for (i in 0 until count) {
+            val row = i / cols
+            // 最后一行不满时居中
+            val inRow = if (row == rows - 1) count - row * cols else cols
+            val rowOx = ox + (cols - inRow) * cell / 2
+            val cx = rowOx + (i % cols + 0.5f) * cell
+            val cy = oy + (row + 0.5f) * cell
+            draw(canvas, shape, cx, cy, r, paint)
+        }
+    }
+
+    companion object {
+        fun draw(c: Canvas, s: Shape, cx: Float, cy: Float, r: Float, p: Paint) {
+            when (s) {
+                Shape.CIRCLE -> c.drawCircle(cx, cy, r, p)
+                Shape.SQUARE -> c.drawRoundRect(RectF(cx - r * 0.86f, cy - r * 0.86f, cx + r * 0.86f, cy + r * 0.86f), r * 0.12f, r * 0.12f, p)
+                Shape.RECT -> c.drawRoundRect(RectF(cx - r * 1.05f, cy - r * 0.6f, cx + r * 1.05f, cy + r * 0.6f), r * 0.1f, r * 0.1f, p)
+                Shape.TRIANGLE -> c.drawPath(Path().apply {
+                    moveTo(cx, cy - r); lineTo(cx + r * 0.95f, cy + r * 0.72f); lineTo(cx - r * 0.95f, cy + r * 0.72f); close()
+                }, p)
+                Shape.STAR -> c.drawPath(Path().apply {
+                    for (k in 0 until 10) {
+                        val rr = if (k % 2 == 0) r else r * 0.45f
+                        val a = Math.PI / 2 + k * Math.PI / 5
+                        val x = cx + (rr * cos(a)).toFloat(); val y = cy - (rr * sin(a)).toFloat() + r * 0.08f
+                        if (k == 0) moveTo(x, y) else lineTo(x, y)
+                    }
+                    close()
+                }, p)
+            }
+        }
+    }
+}
+
+/** 学习进度：每课得了几颗星（最好成绩） */
+object Progress {
+    private fun sp(ctx: Context) = ctx.getSharedPreferences("progress", Context.MODE_PRIVATE)
+    fun stars(ctx: Context, lesson: String) = sp(ctx).getInt(lesson, 0)
+    fun save(ctx: Context, lesson: String, stars: Int) {
+        if (stars > stars(ctx, lesson)) sp(ctx).edit().putInt(lesson, stars).apply()
+    }
+
+    /** 错得越少星越多 */
+    fun starsFor(mistakes: Int) = when {
+        mistakes <= 1 -> 3
+        mistakes <= 3 -> 2
+        else -> 1
+    }
+}

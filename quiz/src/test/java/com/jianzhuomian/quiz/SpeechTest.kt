@@ -1,5 +1,6 @@
 package com.jianzhuomian.quiz
 
+import com.jianzhuomian.core.Speech
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

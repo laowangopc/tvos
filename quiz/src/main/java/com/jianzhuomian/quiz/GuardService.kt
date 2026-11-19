@@ -89,7 +89,7 @@ class GuardService : Service() {
         if (!pm.isInteractive) return
         RemoteSync.maybeSync(this) // 手机远程管理：屏幕亮着时才同步，关机后家长手机上显示"电视已关闭"
         if (!Prefs.shouldLock()) return
-        if (QuizActivity.visible || SettingsActivity.visible) return
+        if (QuizActivity.visible || SettingsActivity.visible || Prefs.learning()) return
         val now = SystemClock.elapsedRealtime()
         if (now - lastLaunch < RELAUNCH_GAP_MS) return
         lastLaunch = now

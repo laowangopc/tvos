@@ -174,6 +174,11 @@ object Prefs {
         else -> 0L
     }
 
+    /** 启蒙乐园上课中：到这个时间之前不弹题（只在内存里，进程重启就失效） */
+    @Volatile var learningUntil = 0L
+
+    fun learning(now: Long = System.currentTimeMillis()) = now < learningUntil
+
     fun unlockFor(minutes: Int) {
         unlockedUntil = System.currentTimeMillis() + minutes * 60_000L
     }

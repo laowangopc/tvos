@@ -1,4 +1,4 @@
-package com.jianzhuomian.quiz
+package com.jianzhuomian.core
 
 import android.content.Context
 import android.speech.tts.TextToSpeech
