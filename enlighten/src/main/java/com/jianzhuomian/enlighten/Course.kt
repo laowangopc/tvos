@@ -110,6 +110,9 @@ class Content(val hanzi: List<List<Hanzi>>, val words: List<WordCourse>)
 
 object Courses {
     const val HANZI = "hanzi"
+
+    /** 看图认词的课，按首页顺序排（文件在 assets/course/） */
+    val WORD_FILES = listOf("english", "world", "habits", "safety", "emotions", "colors", "senses", "opposites", "festivals", "culture")
     const val MATH = "math"
 
     /** 免费可以学的课数（每门课的前几课），其余是会员课程 */
@@ -228,7 +231,8 @@ object Courses {
         l.items.forEach { out += Step.Learn(Card(it.img, it.word, "", if (en) it.zh else "", speakOf(it, en))) }
         val targets = l.items.shuffled(rnd) + l.items[rnd.nextInt(l.items.size)]
         targets.forEachIndexed { i, x ->
-            val others = pool.filter { it.img != x.img && it.word != x.word }.shuffled(rnd).take(2)
+            // 同一样东西可能在几课里都出现（比如火箭）：按图片去重
+            val others = pool.filter { it.img != x.img && it.word != x.word }.distinctBy { it.img }.distinctBy { it.word }.shuffled(rnd).take(2)
             val group = (others + x).shuffled(rnd)
             val ans = group.indexOf(x)
             val pics = group.map { Opt.Pic(it.img, it.word) }

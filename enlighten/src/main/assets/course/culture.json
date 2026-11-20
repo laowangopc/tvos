@@ -1,0 +1,153 @@
+{
+ "id": "culture",
+ "name": "传统文化",
+ "desc": "剪纸、京剧、长城、民乐",
+ "lang": "zh",
+ "lessons": [
+  {
+   "title": "民间艺术",
+   "items": [
+    {
+     "img": "paper_cutting",
+     "word": "剪纸",
+     "say": "剪纸，用剪刀剪出漂亮的图案"
+    },
+    {
+     "img": "chinese_knot",
+     "word": "中国结",
+     "say": "中国结，用红绳编出来的"
+    },
+    {
+     "img": "opera_mask",
+     "word": "京剧脸谱",
+     "say": "京剧脸谱，红脸黑脸画在脸上"
+    },
+    {
+     "img": "shadow_puppet",
+     "word": "皮影戏",
+     "say": "皮影戏，在白布后面表演"
+    },
+    {
+     "img": "porcelain",
+     "word": "青花瓷",
+     "say": "青花瓷，白底蓝花的瓷器"
+    }
+   ],
+   "quiz": []
+  },
+  {
+   "title": "老祖宗的宝贝",
+   "items": [
+    {
+     "img": "great_wall",
+     "word": "长城",
+     "say": "长城，又长又古老"
+    },
+    {
+     "img": "brush_pen",
+     "word": "毛笔",
+     "say": "毛笔，用来写毛笔字"
+    },
+    {
+     "img": "abacus",
+     "word": "算盘",
+     "say": "算盘，以前人们用它算数"
+    },
+    {
+     "img": "tangram",
+     "word": "七巧板",
+     "say": "七巧板，七块板能拼出很多图案"
+    },
+    {
+     "img": "tea",
+     "word": "茶",
+     "say": "茶，中国人爱喝茶"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "用来写毛笔字的是什么？",
+     "a": "brush_pen",
+     "w": [
+      "abacus",
+      "tea"
+     ]
+    },
+    {
+     "q": "七块板拼出图案的玩具是什么？",
+     "a": "tangram",
+     "w": [
+      "great_wall",
+      "brush_pen"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "热闹的活动",
+   "items": [
+    {
+     "img": "dragon_dance",
+     "word": "舞龙",
+     "say": "舞龙，过节大家一起舞龙"
+    },
+    {
+     "img": "lion_dance",
+     "word": "舞狮",
+     "say": "舞狮，狮子跳来跳去真热闹"
+    },
+    {
+     "img": "tai_chi",
+     "word": "太极拳",
+     "say": "太极拳，慢慢地打，锻炼身体"
+    },
+    {
+     "img": "kungfu",
+     "word": "武术",
+     "say": "武术，中国功夫"
+    },
+    {
+     "img": "kite_flying",
+     "word": "放风筝",
+     "say": "放风筝，春天去放风筝"
+    }
+   ],
+   "quiz": []
+  },
+  {
+   "title": "民族乐器",
+   "items": [
+    {
+     "img": "erhu",
+     "word": "二胡",
+     "say": "二胡，两根弦，拉出好听的声音"
+    },
+    {
+     "img": "guzheng",
+     "word": "古筝",
+     "say": "古筝，用手指弹"
+    },
+    {
+     "img": "flute",
+     "word": "笛子",
+     "say": "笛子，用嘴吹"
+    },
+    {
+     "img": "drum",
+     "word": "鼓",
+     "say": "鼓，咚咚咚"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "用嘴吹的乐器是哪个？",
+     "a": "flute",
+     "w": [
+      "drum",
+      "erhu"
+     ]
+    }
+   ]
+  }
+ ]
+}

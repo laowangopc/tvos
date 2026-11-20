@@ -12,8 +12,8 @@ import kotlin.random.Random
 class CourseTest {
     private val hanzi = Courses.parseHanzi(File("src/main/assets/course/hanzi1.json").readText())
     private val content = Content(
-        (1..3).map { Courses.parseHanzi(File("src/main/assets/course/hanzi$it.json").readText()) },
-        listOf("english", "world").map { Courses.parseWords(File("src/main/assets/course/$it.json").readText()) })
+        generateSequence(1) { it + 1 }.map { File("src/main/assets/course/hanzi$it.json") }.takeWhile { it.exists() }.map { Courses.parseHanzi(it.readText()) }.toList(),
+        Courses.WORD_FILES.map { Courses.parseWords(File("src/main/assets/course/$it.json").readText()) })
     private val courses = Courses.all(content)
 
     @Test fun thirtyCharsSixLessons() {
@@ -74,8 +74,11 @@ class CourseTest {
     }
 
     @Test fun allCoursesPresent() {
-        assertEquals(listOf("hanzi", "hanzi2", "hanzi3", "math", "english", "world"), courses.map { it.id })
-        for (c in content.hanzi) { assertEquals(30, c.size); assertEquals(30, c.map { it.c }.toSet().size) }
+        assertEquals(listOf("hanzi", "hanzi2", "hanzi3", "hanzi4", "math") + Courses.WORD_FILES, courses.map { it.id })
+        // 每级识字是 5 的倍数（每课 5 个字），字不重复，各级之间也不重复
+        for (c in content.hanzi) { assertEquals(0, c.size % 5); assertEquals(c.size, c.map { it.c }.toSet().size) }
+        val all = content.hanzi.flatten().map { it.c }
+        assertEquals(all.size, all.toSet().size)
         // 课程编号不能重复（学习进度按编号存）
         val ids = courses.flatMap { it.lessons.map { l -> l.id } }
         assertEquals(ids.size, ids.toSet().size)
@@ -88,7 +91,7 @@ class CourseTest {
             val choices = steps.filterIsInstance<Step.Choice>()
             val practised = choices.map { s -> (s.options[s.answer] as? Opt.Pic)?.img ?: wl.items.first { it.word == (s.options[s.answer] as Opt.Text).t }.img }.toSet()
             assertTrue(wl.items.map { it.img }.toSet().all { it in practised })
-            assertEquals(wl.quiz.map { it.q }.toSet(), choices.takeLast(wl.quiz.size).map { it.speech }.toSet().takeIf { wl.quiz.isNotEmpty() } ?: emptySet<String>())
+            if (wl.quiz.isNotEmpty()) assertEquals(wl.quiz.map { it.q }.toSet(), choices.takeLast(wl.quiz.size).map { it.speech }.toSet())
         }
     }
 

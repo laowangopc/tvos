@@ -11,8 +11,8 @@ import kotlin.random.Random
 @RunWith(RobolectricTestRunner::class)
 class PhrasesTest {
     private val content = Content(
-        (1..3).map { Courses.parseHanzi(File("src/main/assets/course/hanzi$it.json").readText()) },
-        listOf("english", "world").map { Courses.parseWords(File("src/main/assets/course/$it.json").readText()) })
+        generateSequence(1) { it + 1 }.map { File("src/main/assets/course/hanzi$it.json") }.takeWhile { it.exists() }.map { Courses.parseHanzi(it.readText()) }.toList(),
+        Courses.WORD_FILES.map { Courses.parseWords(File("src/main/assets/course/$it.json").readText()) })
     private val courses = Courses.all(content)
 
     @Test fun everySpokenLineIsListed() {

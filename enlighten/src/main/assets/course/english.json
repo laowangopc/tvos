@@ -251,6 +251,254 @@
     }
    ],
    "quiz": []
+  },
+  {
+   "title": "颜色",
+   "items": [
+    {
+     "img": "red",
+     "word": "red",
+     "zh": "红色"
+    },
+    {
+     "img": "yellow",
+     "word": "yellow",
+     "zh": "黄色"
+    },
+    {
+     "img": "blue",
+     "word": "blue",
+     "zh": "蓝色"
+    },
+    {
+     "img": "green",
+     "word": "green",
+     "zh": "绿色"
+    },
+    {
+     "img": "pink",
+     "word": "pink",
+     "zh": "粉色"
+    }
+   ],
+   "quiz": []
+  },
+  {
+   "title": "动作",
+   "items": [
+    {
+     "img": "walk",
+     "word": "walk",
+     "zh": "走"
+    },
+    {
+     "img": "run",
+     "word": "run",
+     "zh": "跑"
+    },
+    {
+     "img": "jump",
+     "word": "jump",
+     "zh": "跳"
+    },
+    {
+     "img": "sit",
+     "word": "sit",
+     "zh": "坐"
+    },
+    {
+     "img": "sleep",
+     "word": "sleep",
+     "zh": "睡觉"
+    }
+   ],
+   "quiz": []
+  },
+  {
+   "title": "心情",
+   "items": [
+    {
+     "img": "happy",
+     "word": "happy",
+     "zh": "开心"
+    },
+    {
+     "img": "sad",
+     "word": "sad",
+     "zh": "难过"
+    },
+    {
+     "img": "angry",
+     "word": "angry",
+     "zh": "生气"
+    },
+    {
+     "img": "scared",
+     "word": "scared",
+     "zh": "害怕"
+    },
+    {
+     "img": "tired",
+     "word": "tired",
+     "zh": "累"
+    }
+   ],
+   "quiz": []
+  },
+  {
+   "title": "更多水果",
+   "items": [
+    {
+     "img": "strawberry",
+     "word": "strawberry",
+     "zh": "草莓"
+    },
+    {
+     "img": "peach",
+     "word": "peach",
+     "zh": "桃子"
+    },
+    {
+     "img": "melon",
+     "word": "watermelon",
+     "zh": "西瓜"
+    },
+    {
+     "img": "cherry",
+     "word": "cherry",
+     "zh": "樱桃"
+    },
+    {
+     "img": "pineapple",
+     "word": "pineapple",
+     "zh": "菠萝"
+    }
+   ],
+   "quiz": []
+  },
+  {
+   "title": "衣服",
+   "items": [
+    {
+     "img": "coat",
+     "word": "coat",
+     "zh": "外套"
+    },
+    {
+     "img": "dress",
+     "word": "dress",
+     "zh": "裙子"
+    },
+    {
+     "img": "pants",
+     "word": "pants",
+     "zh": "裤子"
+    },
+    {
+     "img": "socks",
+     "word": "socks",
+     "zh": "袜子"
+    },
+    {
+     "img": "scarf",
+     "word": "scarf",
+     "zh": "围巾"
+    }
+   ],
+   "quiz": []
+  },
+  {
+   "title": "天气",
+   "items": [
+    {
+     "img": "sunny",
+     "word": "sunny",
+     "zh": "晴天"
+    },
+    {
+     "img": "yu_rain",
+     "word": "rainy",
+     "zh": "下雨"
+    },
+    {
+     "img": "snow",
+     "word": "snowy",
+     "zh": "下雪"
+    },
+    {
+     "img": "wind",
+     "word": "windy",
+     "zh": "刮风"
+    },
+    {
+     "img": "cloudy",
+     "word": "cloudy",
+     "zh": "阴天"
+    }
+   ],
+   "quiz": []
+  },
+  {
+   "title": "交通",
+   "items": [
+    {
+     "img": "bicycle",
+     "word": "bike",
+     "zh": "自行车"
+    },
+    {
+     "img": "ship",
+     "word": "ship",
+     "zh": "轮船"
+    },
+    {
+     "img": "truck",
+     "word": "truck",
+     "zh": "卡车"
+    },
+    {
+     "img": "taxi",
+     "word": "taxi",
+     "zh": "出租车"
+    },
+    {
+     "img": "helicopter",
+     "word": "helicopter",
+     "zh": "直升机"
+    }
+   ],
+   "quiz": []
+  },
+  {
+   "title": "海洋动物",
+   "items": [
+    {
+     "img": "yu_fish",
+     "word": "fish",
+     "zh": "鱼"
+    },
+    {
+     "img": "shark",
+     "word": "shark",
+     "zh": "鲨鱼"
+    },
+    {
+     "img": "crab",
+     "word": "crab",
+     "zh": "螃蟹"
+    },
+    {
+     "img": "octopus",
+     "word": "octopus",
+     "zh": "章鱼"
+    },
+    {
+     "img": "whale",
+     "word": "whale",
+     "zh": "鲸鱼"
+    }
+   ],
+   "quiz": []
   }
  ]
 }

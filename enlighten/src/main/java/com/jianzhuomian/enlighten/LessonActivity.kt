@@ -110,16 +110,27 @@ class LessonActivity : TvActivity() {
 
     // ---------------------------------------------------------------- 认识新字
 
-    /** 大字的字号：一个字最大，词和英语单词按长度缩小 */
-    private fun bigSize(t: String, max: Float) = when {
-        t.length <= 1 -> max
-        t.length <= 3 -> max * 0.62f
-        t.length <= 5 -> max * 0.5f
-        else -> max * 0.4f
+    /**
+     * 大字的字号：一个字最大；词和英语单词按宽度缩小，保证一行放得下。
+     * widthDp 是能用的宽度；汉字约一个字号宽，字母约 0.6 个字号宽
+     */
+    private fun bigSize(t: String, max: Float, widthDp: Float = 420f): Float {
+        val em = t.sumOf { if (it.code < 0x2E80) 0.6 else 1.0 }.toFloat().coerceAtLeast(1f)
+        val preferred = when {
+            t.length <= 1 -> max
+            t.length <= 3 -> max * 0.62f
+            else -> max * 0.5f
+        }
+        return minOf(preferred, widthDp / em)
     }
 
+    private fun TextView.oneLine() = apply { maxLines = 1; isSingleLine = true }
+
     private fun showLearn(h: Card) {
-        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(48), 0, dp(24), 0)
+        }
         val picSize = dp(270)
         val pic = ImageView(this).apply {
             setImageBitmap(Pics.get(this@LessonActivity, h.img, h.caption.ifEmpty { h.big }, picSize))
@@ -127,16 +138,17 @@ class LessonActivity : TvActivity() {
             setPadding(dp(16), dp(16), dp(16), dp(16))
         }
         row.addView(pic, lp(picSize + dp(32), picSize + dp(32)).apply { rightMargin = dp(56) })
-        val right = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
+        // 右边一列占满剩下的宽度：长的词（不跟陌生人走、strawberry）也能一行放下
+        val right = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.START }
         if (h.top.isNotEmpty()) right.addView(text(h.top, 34f, K.SUB))
-        right.addView(text(h.big, bigSize(h.big, 140f), K.INK, bold = true).apply { typeface = Typeface.DEFAULT_BOLD; includeFontPadding = false })
+        right.addView(text(h.big, bigSize(h.big, 140f, 400f), K.INK, bold = true).oneLine().apply { typeface = Typeface.DEFAULT_BOLD; includeFontPadding = false })
         if (h.caption.isNotEmpty()) right.addView(text(h.caption, 26f, K.SUB).apply { setPadding(0, dp(2), 0, 0) })
         val btns = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         btns.addView(pill("听一听") { Voice.sayAll(h.speak) })
         val nextBtn = pill("下一个 ▶") { next() }.apply { tag = "next" }
         btns.addView(nextBtn, lp(WRAP, WRAP).apply { leftMargin = dp(20) })
         right.addView(btns, lp(WRAP, WRAP).apply { topMargin = dp(20) })
-        row.addView(right, lp(WRAP, WRAP))
+        row.addView(right, lp(0, WRAP, 1f))
         stage.addView(row, FrameLayout.LayoutParams(MATCH, MATCH))
         Motion.enter(pic, 0, 30f)
         Motion.enter(right, 120, 30f)
@@ -182,7 +194,7 @@ class LessonActivity : TvActivity() {
             setImageBitmap(Pics.get(this@LessonActivity, p.img, p.word, dp(172)))
             background = kidCard(28); setPadding(dp(10), dp(10), dp(10), dp(10))
         } to lp(dp(192), dp(192))
-        is Prompt.BigChar -> text(p.c, bigSize(p.c, 120f), K.INK, bold = true).apply {
+        is Prompt.BigChar -> text(p.c, bigSize(p.c, 120f, 620f), K.INK, bold = true).oneLine().apply {
             includeFontPadding = false; gravity = Gravity.CENTER
         } to lp(WRAP, WRAP)
         is Prompt.Count -> ShapesView(this, p.shape, p.color, p.n).apply { background = kidCard(28) } to lp(dp(600), dp(168))
@@ -200,7 +212,7 @@ class LessonActivity : TvActivity() {
     private fun optionView(o: Opt, size: Int): View = when (o) {
         is Opt.Char -> text(o.c, if (size < dp(200)) 92f else 120f, K.INK, bold = true)
         is Opt.Num -> text(o.n.toString(), if (size < dp(200)) 92f else 120f, K.INK, bold = true)
-        is Opt.Text -> text(o.t, bigSize(o.t, if (size < dp(200)) 92f else 120f), K.INK, bold = true)
+        is Opt.Text -> text(o.t, bigSize(o.t, if (size < dp(200)) 92f else 120f, (size / resources.displayMetrics.density) - 40f), K.INK, bold = true).oneLine()
         is Opt.Pic -> ImageView(this).apply {
             setImageBitmap(Pics.get(this@LessonActivity, o.img, o.word, size - dp(32)))
             setPadding(dp(16), dp(16), dp(16), dp(16))

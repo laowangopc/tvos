@@ -1,0 +1,142 @@
+{
+ "id": "festivals",
+ "name": "中国节日",
+ "desc": "春节、元宵、端午、中秋",
+ "lang": "zh",
+ "lessons": [
+  {
+   "title": "过春节",
+   "items": [
+    {
+     "img": "lantern",
+     "word": "灯笼",
+     "say": "灯笼，过年挂起红灯笼"
+    },
+    {
+     "img": "firecracker",
+     "word": "鞭炮",
+     "say": "鞭炮，噼里啪啦过新年"
+    },
+    {
+     "img": "spring_couplets",
+     "word": "春联",
+     "say": "春联，过年在门上贴春联"
+    },
+    {
+     "img": "red_envelope",
+     "word": "红包",
+     "say": "红包，过年长辈给小朋友红包"
+    },
+    {
+     "img": "dumpling_making",
+     "word": "包饺子",
+     "say": "包饺子，除夕一家人一起包饺子"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "过春节，长辈会给小朋友什么？",
+     "a": "red_envelope",
+     "w": [
+      "lantern",
+      "firecracker"
+     ]
+    },
+    {
+     "q": "过年贴在门上的是什么？",
+     "a": "spring_couplets",
+     "w": [
+      "dumpling_making",
+      "red_envelope"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "元宵和端午",
+   "items": [
+    {
+     "img": "rice_ball",
+     "word": "汤圆",
+     "say": "汤圆，元宵节吃汤圆"
+    },
+    {
+     "img": "tangyuan_lantern",
+     "word": "看花灯",
+     "say": "看花灯，元宵节晚上看花灯"
+    },
+    {
+     "img": "zongzi",
+     "word": "粽子",
+     "say": "粽子，端午节吃粽子"
+    },
+    {
+     "img": "dragon_boat",
+     "word": "赛龙舟",
+     "say": "赛龙舟，端午节划龙舟"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "端午节吃什么？",
+     "a": "zongzi",
+     "w": [
+      "rice_ball",
+      "dragon_boat"
+     ]
+    },
+    {
+     "q": "元宵节吃什么？",
+     "a": "rice_ball",
+     "w": [
+      "zongzi",
+      "tangyuan_lantern"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "中秋和其他节日",
+   "items": [
+    {
+     "img": "mooncake",
+     "word": "月饼",
+     "say": "月饼，中秋节吃月饼"
+    },
+    {
+     "img": "moon_festival",
+     "word": "赏月",
+     "say": "赏月，中秋节一家人看月亮"
+    },
+    {
+     "img": "childrens_day",
+     "word": "儿童节",
+     "say": "儿童节，六月一日是小朋友的节日"
+    },
+    {
+     "img": "teachers_day",
+     "word": "教师节",
+     "say": "教师节，给老师送花，说老师辛苦了"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "中秋节吃什么？",
+     "a": "mooncake",
+     "w": [
+      "zongzi",
+      "rice_ball"
+     ]
+    },
+    {
+     "q": "小朋友自己的节日是哪一个？",
+     "a": "childrens_day",
+     "w": [
+      "teachers_day",
+      "moon_festival"
+     ]
+    }
+   ]
+  }
+ ]
+}

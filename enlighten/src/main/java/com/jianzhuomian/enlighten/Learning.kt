@@ -34,7 +34,7 @@ class Learning {
             val files = ctx.assets.list("course").orEmpty().toSet()
             val hanzi = generateSequence(1) { it + 1 }.map { "hanzi$it.json" }.takeWhile { it in files }
                 .map { Courses.parseHanzi(read(ctx, it)) }.toList()
-            val words = listOf("english.json", "world.json").filter { it in files }.map { Courses.parseWords(read(ctx, it)) }
+            val words = Courses.WORD_FILES.map { "$it.json" }.filter { it in files }.map { Courses.parseWords(read(ctx, it)) }
             return Content(hanzi, words)
         }
 

@@ -100,4 +100,11 @@ class ScreenshotTest {
         a.findViewById<android.view.View>(android.R.id.content).let { }
         snap(a, "1-home-member")
     }
+
+    @Test fun newCourses() {
+        for ((c, i) in listOf("hanzi4" to 0, "habits" to 0, "safety" to 1, "emotions" to 0, "colors" to 0, "senses" to 0,
+                "opposites" to 0, "festivals" to 0, "culture" to 0)) {
+            snap(lesson(c, i), "10-$c")
+        }
+    }
 }

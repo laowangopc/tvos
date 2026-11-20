@@ -21,10 +21,13 @@ class LayoutTest {
     @Test fun learnCardFitsForEveryCourse() {
         // 电视遥控器是非触摸模式
         androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
-        for (course in listOf("hanzi", "hanzi2", "hanzi3", "english", "world")) {
+        val cases = (listOf("hanzi", "hanzi2", "hanzi3", "hanzi4") + Courses.WORD_FILES).map { it to 0 } +
+            // 最长的词：不跟陌生人走、水泥搅拌车、strawberry
+            listOf("safety" to 1, "world" to 13, "english" to 11)
+        for ((course, lesson) in cases) {
             val a = Robolectric.buildActivity(LessonActivity::class.java,
                 Intent(RuntimeEnvironment.getApplication(), LessonActivity::class.java)
-                    .putExtra(LessonActivity.EXTRA_COURSE, course).putExtra(LessonActivity.EXTRA_LESSON, 0)).setup().get()
+                    .putExtra(LessonActivity.EXTRA_COURSE, course).putExtra(LessonActivity.EXTRA_LESSON, lesson)).setup().get()
             shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(1))
             val next = a.window.decorView.findViewWithTag<View>("next")
             val loc = IntArray(2).also { next.getLocationOnScreen(it) }
@@ -32,6 +35,10 @@ class LayoutTest {
             assertTrue("$course：按钮超出屏幕 ${loc[0] + next.width}/${a.window.decorView.width}",
                 loc[0] + next.width <= a.window.decorView.width && loc[1] + next.height <= a.window.decorView.height)
             assertTrue("$course：焦点不在下一个", next.isFocused)
+            // 大字一行放得下（没有被截掉）
+            val big = (next.parent.parent as android.view.ViewGroup).let { col -> (0 until col.childCount).map { col.getChildAt(it) } }
+                .filterIsInstance<android.widget.TextView>().maxByOrNull { it.textSize }!!
+            assertTrue("$course：「${big.text}」放不下", big.layout.getEllipsisCount(0) == 0 && big.paint.measureText(big.text.toString()) <= big.width + 1)
         }
     }
 }

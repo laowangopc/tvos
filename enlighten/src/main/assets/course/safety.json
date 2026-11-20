@@ -1,0 +1,112 @@
+{
+ "id": "safety",
+ "name": "安全小课堂",
+ "desc": "在家和出门都要注意安全",
+ "lang": "zh",
+ "lessons": [
+  {
+   "title": "在家要小心",
+   "items": [
+    {
+     "img": "no_socket",
+     "word": "不碰插座",
+     "say": "插座有电，不能用手去摸"
+    },
+    {
+     "img": "hot_stove",
+     "word": "小心烫",
+     "say": "锅里很烫，不能用手碰"
+    },
+    {
+     "img": "medicine",
+     "word": "药不能乱吃",
+     "say": "药不能乱吃，要听大人的"
+    },
+    {
+     "img": "scissors",
+     "word": "小心剪刀",
+     "say": "剪刀很尖，要小心用"
+    },
+    {
+     "img": "fire_exit",
+     "word": "安全出口",
+     "say": "着火了，要从安全出口跑出去"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "插座可以用手去摸吗？哪张图告诉我们不能摸？",
+     "a": "no_socket",
+     "w": [
+      "medicine",
+      "fire_exit"
+     ]
+    },
+    {
+     "q": "着火了，要从哪里跑出去？",
+     "a": "fire_exit",
+     "w": [
+      "hot_stove",
+      "scissors"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "出门要小心",
+   "items": [
+    {
+     "img": "seat_belt",
+     "word": "系安全带",
+     "say": "坐车的时候，要系好安全带"
+    },
+    {
+     "img": "helmet",
+     "word": "戴头盔",
+     "say": "骑车的时候，要戴好头盔"
+    },
+    {
+     "img": "stranger",
+     "word": "不跟陌生人走",
+     "say": "不认识的人叫你，不要跟他走"
+    },
+    {
+     "img": "swim_safe",
+     "word": "不独自玩水",
+     "say": "不能一个人去河边玩水"
+    },
+    {
+     "img": "crossing",
+     "word": "走斑马线",
+     "say": "过马路要走斑马线"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "坐车的时候，要做什么？",
+     "a": "seat_belt",
+     "w": [
+      "helmet",
+      "swim_safe"
+     ]
+    },
+    {
+     "q": "有不认识的人给你糖，叫你跟他走，应该怎么做？",
+     "a": "stranger",
+     "w": [
+      "crossing",
+      "seat_belt"
+     ]
+    },
+    {
+     "q": "骑自行车的时候，要戴什么？",
+     "a": "helmet",
+     "w": [
+      "stranger",
+      "swim_safe"
+     ]
+    }
+   ]
+  }
+ ]
+}
