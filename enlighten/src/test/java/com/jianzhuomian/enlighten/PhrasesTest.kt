@@ -28,6 +28,13 @@ class PhrasesTest {
         }
         File("build").mkdirs()
         File("build/phrases.txt").writeText(Phrases.all(courses).joinToString("\n") { Voice.file(it) + "\t" + it } + "\n")
+        // 每门课要用的文件（插图 + 录音），给 tools/build_content.py 决定哪些打包、哪些放到服务器上下载
+        val packs = org.json.JSONObject()
+        packs.put("common", org.json.JSONArray(Phrases.common().map { Voice.file(it) }))
+        val cs = org.json.JSONObject()
+        for (c in courses) cs.put(c.id, org.json.JSONArray(c.images.sorted().map { "img/$it.webp" } + c.phrases.map { Voice.file(it) }.distinct()))
+        packs.put("courses", cs)
+        File("build/packs.json").writeText(packs.toString(1))
     }
 
     /** 录音文件名只由文字决定：和 tools/gen_audio.py 算法一致（SHA-1 前 16 位十六进制） */

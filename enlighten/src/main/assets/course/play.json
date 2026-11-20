@@ -1,0 +1,213 @@
+{
+ "id": "play",
+ "name": "运动和玩具",
+ "desc": "球类、运动、玩具、乐器",
+ "lang": "zh",
+ "lessons": [
+  {
+   "title": "球类运动",
+   "items": [
+    {
+     "img": "football",
+     "word": "足球",
+     "say": "足球，用脚踢"
+    },
+    {
+     "img": "basketball",
+     "word": "篮球",
+     "say": "篮球，投进篮筐"
+    },
+    {
+     "img": "badminton",
+     "word": "羽毛球",
+     "say": "羽毛球，用球拍打"
+    },
+    {
+     "img": "ping_pong",
+     "word": "乒乓球",
+     "say": "乒乓球，在球桌上打"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "用脚踢的是什么球？",
+     "a": "football",
+     "w": [
+      "basketball",
+      "ping_pong"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "一起来运动",
+   "items": [
+    {
+     "img": "skipping",
+     "word": "跳绳",
+     "say": "跳绳，一下一下跳"
+    },
+    {
+     "img": "skating",
+     "word": "滑冰",
+     "say": "滑冰，在冰上滑"
+    },
+    {
+     "img": "skiing",
+     "word": "滑雪",
+     "say": "滑雪，从雪山上滑下来"
+    },
+    {
+     "img": "running_race",
+     "word": "赛跑",
+     "say": "赛跑，看谁跑得快"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "在冰上滑的是什么运动？",
+     "a": "skating",
+     "w": [
+      "skiing",
+      "skipping"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "我的玩具",
+   "items": [
+    {
+     "img": "teddy_bear",
+     "word": "玩具熊",
+     "say": "玩具熊，抱着软软的"
+    },
+    {
+     "img": "doll",
+     "word": "洋娃娃",
+     "say": "洋娃娃，穿着花裙子"
+    },
+    {
+     "img": "blocks",
+     "word": "积木",
+     "say": "积木，可以搭房子"
+    },
+    {
+     "img": "puzzle",
+     "word": "拼图",
+     "say": "拼图，一块一块拼起来"
+    },
+    {
+     "img": "toy_car",
+     "word": "玩具车",
+     "say": "玩具车，推着跑"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "可以搭房子的玩具是什么？",
+     "a": "blocks",
+     "w": [
+      "doll",
+      "puzzle"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "好玩的",
+   "items": [
+    {
+     "img": "yo_yo",
+     "word": "悠悠球",
+     "say": "悠悠球，上上下下转"
+    },
+    {
+     "img": "spinning_top",
+     "word": "陀螺",
+     "say": "陀螺，转呀转"
+    },
+    {
+     "img": "kite",
+     "word": "风筝",
+     "say": "风筝，飞上天"
+    },
+    {
+     "img": "balloon",
+     "word": "气球",
+     "say": "气球，飘呀飘"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "会飞上天，有长长的线的是什么？",
+     "a": "kite",
+     "w": [
+      "balloon",
+      "spinning_top"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "游乐场",
+   "items": [
+    {
+     "img": "slide",
+     "word": "滑梯",
+     "say": "滑梯，从上面滑下来"
+    },
+    {
+     "img": "swing",
+     "word": "秋千",
+     "say": "秋千，荡呀荡"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "荡呀荡的是什么？",
+     "a": "swing",
+     "w": [
+      "slide",
+      "kite"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "西洋乐器",
+   "items": [
+    {
+     "img": "piano",
+     "word": "钢琴",
+     "say": "钢琴，用手指弹"
+    },
+    {
+     "img": "guitar",
+     "word": "吉他",
+     "say": "吉他，弹出好听的歌"
+    },
+    {
+     "img": "violin",
+     "word": "小提琴",
+     "say": "小提琴，用弓拉"
+    },
+    {
+     "img": "trumpet",
+     "word": "小号",
+     "say": "小号，用嘴吹"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "用嘴吹的乐器是哪个？",
+     "a": "trumpet",
+     "w": [
+      "piano",
+      "violin"
+     ]
+    }
+   ]
+  }
+ ]
+}

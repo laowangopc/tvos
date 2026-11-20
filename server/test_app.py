@@ -202,6 +202,9 @@ class DistTest(unittest.TestCase):
         (d / "questions" / "index.json").write_text('{"version":"v1","files":["primary.json"]}')
         (d / "questions" / "primary.json").write_text("[]")
         (d / "apk" / "quiz.apk").write_bytes(b"PK" + b"x" * 200_000)
+        (d / "enlighten" / "f").mkdir(parents=True)
+        (d / "enlighten" / "f" / "0123456789abcdef0123.webp").write_bytes(b"RIFF" + b"x" * 100)
+        (d / "enlighten" / "f" / "0123456789abcdef0124.mp3").write_bytes(b"ID3" + b"x" * 100)
         (d / "secret.txt").write_text("不该被下载")
         (Path(self.tmp.name) / "outside.json").write_text('{"x":1}')
         (d / "link.json").symlink_to(Path(self.tmp.name) / "outside.json")
@@ -226,6 +229,18 @@ class DistTest(unittest.TestCase):
         c.request("GET", "/dist/apk/quiz.apk", headers={"If-None-Match": h["ETag"]})
         r = c.getresponse(); r.read(); c.close()
         self.assertEqual(304, r.status)
+
+    def test_serves_lesson_content(self):
+        """启蒙乐园的插图和录音：类型正确，文件名由内容决定所以可以长期缓存"""
+        c = http.client.HTTPConnection("127.0.0.1", self.srv.server_address[1], timeout=5)
+        for name, ctype in (("0123456789abcdef0123.webp", "image/webp"), ("0123456789abcdef0124.mp3", "audio/mpeg")):
+            c.request("GET", "/dist/enlighten/f/" + name)
+            r = c.getresponse(); body = r.read()
+            self.assertEqual(200, r.status)
+            self.assertEqual(ctype, r.getheader("Content-Type"))
+            self.assertIn("immutable", r.getheader("Cache-Control"))
+            self.assertEqual(104 if name.endswith("webp") else 103, len(body))
+        c.close()
 
     def test_refuses_anything_else(self):
         for path in ("/dist/secret.txt", "/dist/../app.py", "/dist/%2e%2e/app.py", "/dist/questions/../../outside.json",

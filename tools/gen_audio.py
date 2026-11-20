@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""用 ElevenLabs 批量生成「启蒙乐园」的固定语音，放到 enlighten/src/main/assets/audio/。
+"""用 ElevenLabs 批量生成「启蒙乐园」的固定语音，放到素材库 art/audio/（之后运行 tools/build_content.py）。
 
   ./gradlew :enlighten:testDebugUnitTest      # 先跑测试：会把要说的每句话写到 enlighten/build/phrases.txt
   python3 tools/gen_audio.py                  # 生成还没有录音的句子（已有的跳过）
@@ -21,7 +21,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 LIST = ROOT / "enlighten/build/phrases.txt"
-OUT = ROOT / "enlighten/src/main/assets"
+# 录音存在素材库 art/audio/；哪些打包进应用、哪些放到服务器由 tools/build_content.py 决定
+OUT = ROOT / "art"
 VOICE = os.environ.get("ELEVEN_VOICE", "I23uc91tu5zY2PA1tKEN")  # Lin：标准普通话、温和的年轻女声
 VOICE_EN = os.environ.get("ELEVEN_VOICE_EN", "oClOrzqamOXmtcB8iqTj")  # Emma：美式英语，给幼儿上课的老师声音
 

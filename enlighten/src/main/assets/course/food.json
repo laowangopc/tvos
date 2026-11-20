@@ -1,0 +1,314 @@
+{
+ "id": "food",
+ "name": "好吃的",
+ "desc": "早餐、饭菜、点心、蔬菜水果",
+ "lang": "zh",
+ "lessons": [
+  {
+   "title": "早餐",
+   "items": [
+    {
+     "img": "baozi",
+     "word": "包子",
+     "say": "包子，软软的，里面有馅"
+    },
+    {
+     "img": "congee",
+     "word": "粥",
+     "say": "粥，热乎乎的"
+    },
+    {
+     "img": "fried_egg",
+     "word": "煎蛋",
+     "say": "煎蛋，黄黄的蛋黄"
+    },
+    {
+     "img": "yogurt",
+     "word": "酸奶",
+     "say": "酸奶，酸酸甜甜"
+    },
+    {
+     "img": "juice",
+     "word": "果汁",
+     "say": "果汁，用水果做的"
+    }
+   ],
+   "quiz": []
+  },
+  {
+   "title": "饭菜",
+   "items": [
+    {
+     "img": "dumplings",
+     "word": "饺子",
+     "say": "饺子，过年要吃饺子"
+    },
+    {
+     "img": "tofu",
+     "word": "豆腐",
+     "say": "豆腐，白白嫩嫩"
+    },
+    {
+     "img": "fish_dish",
+     "word": "鱼",
+     "say": "鱼，营养好"
+    },
+    {
+     "img": "soup",
+     "word": "汤",
+     "say": "汤，喝了暖暖的"
+    },
+    {
+     "img": "cabbage",
+     "word": "白菜",
+     "say": "白菜，可以炒着吃"
+    }
+   ],
+   "quiz": []
+  },
+  {
+   "title": "点心",
+   "items": [
+    {
+     "img": "sandwich",
+     "word": "三明治",
+     "say": "三明治，两片面包夹着菜"
+    },
+    {
+     "img": "hamburger",
+     "word": "汉堡",
+     "say": "汉堡，圆圆的面包夹着肉"
+    },
+    {
+     "img": "pizza",
+     "word": "披萨",
+     "say": "披萨，上面有很多好吃的"
+    },
+    {
+     "img": "cookie",
+     "word": "饼干",
+     "say": "饼干，脆脆的"
+    },
+    {
+     "img": "ice_cream",
+     "word": "冰淇淋",
+     "say": "冰淇淋，凉凉甜甜"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "两片面包夹着菜叫什么？",
+     "a": "sandwich",
+     "w": [
+      "hamburger",
+      "pizza"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "甜甜的",
+   "items": [
+    {
+     "img": "honey",
+     "word": "蜂蜜",
+     "say": "蜂蜜，小蜜蜂酿的"
+    },
+    {
+     "img": "candy",
+     "word": "糖果",
+     "say": "糖果，甜甜的，不能吃太多"
+    },
+    {
+     "img": "chocolate",
+     "word": "巧克力",
+     "say": "巧克力，甜甜的"
+    },
+    {
+     "img": "peanut",
+     "word": "花生",
+     "say": "花生，香香的"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "小蜜蜂酿出来的是什么？",
+     "a": "honey",
+     "w": [
+      "candy",
+      "chocolate"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "更多水果（一）",
+   "items": [
+    {
+     "img": "mango",
+     "word": "芒果",
+     "say": "芒果，黄黄的，很甜"
+    },
+    {
+     "img": "kiwi",
+     "word": "猕猴桃",
+     "say": "猕猴桃，里面绿绿的"
+    },
+    {
+     "img": "coconut",
+     "word": "椰子",
+     "say": "椰子，里面有椰子汁"
+    },
+    {
+     "img": "blueberry",
+     "word": "蓝莓",
+     "say": "蓝莓，小小的，蓝蓝的"
+    },
+    {
+     "img": "lemon",
+     "word": "柠檬",
+     "say": "柠檬，酸酸的"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "酸酸的水果是什么？",
+     "a": "lemon",
+     "w": [
+      "mango",
+      "coconut"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "更多水果（二）",
+   "items": [
+    {
+     "img": "lychee",
+     "word": "荔枝",
+     "say": "荔枝，剥开白白的"
+    },
+    {
+     "img": "persimmon",
+     "word": "柿子",
+     "say": "柿子，秋天成熟"
+    }
+   ],
+   "quiz": []
+  },
+  {
+   "title": "蔬菜（一）",
+   "items": [
+    {
+     "img": "cucumber",
+     "word": "黄瓜",
+     "say": "黄瓜，长长的，绿绿的"
+    },
+    {
+     "img": "eggplant",
+     "word": "茄子",
+     "say": "茄子，紫紫的"
+    },
+    {
+     "img": "pepper",
+     "word": "辣椒",
+     "say": "辣椒，辣辣的"
+    },
+    {
+     "img": "pumpkin",
+     "word": "南瓜",
+     "say": "南瓜，大大的，圆圆的"
+    },
+    {
+     "img": "onion",
+     "word": "洋葱",
+     "say": "洋葱，切的时候会流眼泪"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "紫紫的蔬菜是什么？",
+     "a": "eggplant",
+     "w": [
+      "cucumber",
+      "pepper"
+     ]
+    },
+    {
+     "q": "切的时候会让人流眼泪的是什么？",
+     "a": "onion",
+     "w": [
+      "pumpkin",
+      "eggplant"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "蔬菜（二）",
+   "items": [
+    {
+     "img": "broccoli",
+     "word": "西兰花",
+     "say": "西兰花，像一棵小树"
+    },
+    {
+     "img": "radish",
+     "word": "萝卜",
+     "say": "萝卜，白白的"
+    },
+    {
+     "img": "spinach",
+     "word": "菠菜",
+     "say": "菠菜，绿绿的叶子"
+    },
+    {
+     "img": "carrot",
+     "word": "胡萝卜",
+     "say": "胡萝卜，小兔子最爱吃"
+    },
+    {
+     "img": "tomato",
+     "word": "西红柿",
+     "say": "西红柿，红红的"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "小兔子最爱吃什么？",
+     "a": "carrot",
+     "w": [
+      "radish",
+      "tomato"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "蔬菜（三）",
+   "items": [
+    {
+     "img": "potato",
+     "word": "土豆",
+     "say": "土豆，长在土里"
+    },
+    {
+     "img": "mushroom",
+     "word": "蘑菇",
+     "say": "蘑菇，像一把小伞"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "长得像一把小伞的是什么？",
+     "a": "mushroom",
+     "w": [
+      "potato",
+      "broccoli"
+     ]
+    }
+   ]
+  }
+ ]
+}

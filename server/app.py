@@ -32,7 +32,9 @@ from urllib.parse import urlparse
 HERE = Path(__file__).resolve().parent
 STATIC = HERE / "static"
 # 对外发布的文件（题库、适配档案、应用升级包），由部署工作流上传，这里只读地提供下载
-DIST_TYPES = {".json": "application/json; charset=utf-8", ".apk": "application/vnd.android.package-archive"}
+DIST_TYPES = {".json": "application/json; charset=utf-8", ".apk": "application/vnd.android.package-archive",
+              # 启蒙乐园的课程内容（用到时下载）
+              ".webp": "image/webp", ".mp3": "audio/mpeg"}
 
 POLL_SEC = 15            # 电视同步间隔（由服务器下发，以后可按负载调整）
 OFFLINE_SEC = 75         # 超过这么久没同步，认为电视关了
@@ -814,7 +816,9 @@ def make_handler(svc: Service):
             st = f.stat()
             etag = f'"{st.st_size:x}-{int(st.st_mtime):x}"'
             # 清单类文件每次都要回来问一下有没有更新；其余文件内容不变时直接用缓存
-            cache = "no-cache" if f.name in ("index.json", "update.json") else "public, max-age=300"
+            # 启蒙乐园内容文件名由内容决定（enlighten/f/<指纹>），内容不会变，可以长期缓存
+            cache = "no-cache" if f.name in ("index.json", "update.json") else (
+                "public, max-age=31536000, immutable" if rel.startswith("enlighten/f/") else "public, max-age=300")
             if self.headers.get("If-None-Match") == etag:
                 self.send_response(304)
                 self.send_header("ETag", etag)

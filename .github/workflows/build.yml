@@ -39,7 +39,10 @@ jobs:
         run: python3 -m unittest server/test_app.py server/test_pay.py
 
       - name: Unit tests
-        run: ./gradlew testDebugUnitTest
+        run: |
+          ./gradlew testDebugUnitTest
+          # 启蒙乐园：打包进应用的素材要和课程一致
+          python3 tools/build_content.py --check
 
       # 正式签名只存在于 Secrets 里；没配置时用公开的开发签名，产物名会标明"dev-signed"
       - name: Prepare release signing

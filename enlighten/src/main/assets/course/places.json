@@ -1,0 +1,179 @@
+{
+ "id": "places",
+ "name": "去哪里",
+ "desc": "交通、建筑、城市里的地方",
+ "lang": "zh",
+ "lessons": [
+  {
+   "title": "更多交通工具",
+   "items": [
+    {
+     "img": "subway",
+     "word": "地铁",
+     "say": "地铁，在地下跑"
+    },
+    {
+     "img": "motorcycle",
+     "word": "摩托车",
+     "say": "摩托车，两个轮子，跑得快"
+    },
+    {
+     "img": "scooter",
+     "word": "滑板车",
+     "say": "滑板车，用脚一蹬就走"
+    },
+    {
+     "img": "hot_air_balloon",
+     "word": "热气球",
+     "say": "热气球，慢慢飞上天"
+    },
+    {
+     "img": "submarine",
+     "word": "潜水艇",
+     "say": "潜水艇，在海底航行"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "在海底航行的是什么？",
+     "a": "submarine",
+     "w": [
+      "subway",
+      "hot_air_balloon"
+     ]
+    },
+    {
+     "q": "在地下跑的是什么？",
+     "a": "subway",
+     "w": [
+      "motorcycle",
+      "scooter"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "出远门",
+   "items": [
+    {
+     "img": "high_speed_train",
+     "word": "高铁",
+     "say": "高铁，跑得又快又稳"
+    },
+    {
+     "img": "station",
+     "word": "火车站",
+     "say": "火车站，在这里坐火车"
+    },
+    {
+     "img": "airport",
+     "word": "机场",
+     "say": "机场，在这里坐飞机"
+    },
+    {
+     "img": "cable_car",
+     "word": "缆车",
+     "say": "缆车，挂在空中上山"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "坐飞机要去哪里？",
+     "a": "airport",
+     "w": [
+      "station",
+      "cable_car"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "有趣的建筑",
+   "items": [
+    {
+     "img": "lighthouse",
+     "word": "灯塔",
+     "say": "灯塔，给海上的船照路"
+    },
+    {
+     "img": "skyscraper",
+     "word": "高楼",
+     "say": "高楼，高高的大楼"
+    },
+    {
+     "img": "tent",
+     "word": "帐篷",
+     "say": "帐篷，露营的时候住"
+    },
+    {
+     "img": "pagoda",
+     "word": "宝塔",
+     "say": "宝塔，一层一层的塔"
+    },
+    {
+     "img": "castle",
+     "word": "城堡",
+     "say": "城堡，童话里的房子"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "给海上的船照路的是什么？",
+     "a": "lighthouse",
+     "w": [
+      "castle",
+      "tent"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "城市里",
+   "items": [
+    {
+     "img": "post_office",
+     "word": "邮局",
+     "say": "邮局，寄信寄包裹"
+    },
+    {
+     "img": "bakery",
+     "word": "面包店",
+     "say": "面包店，买面包的地方"
+    },
+    {
+     "img": "fire_station",
+     "word": "消防站",
+     "say": "消防站，消防车住在这里"
+    },
+    {
+     "img": "zoo",
+     "word": "动物园",
+     "say": "动物园，看小动物的地方"
+    },
+    {
+     "img": "playground",
+     "word": "游乐场",
+     "say": "游乐场，玩滑梯秋千的地方"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "想看小动物，可以去哪里？",
+     "a": "zoo",
+     "w": [
+      "bakery",
+      "post_office"
+     ]
+    },
+    {
+     "q": "消防车住在哪里？",
+     "a": "fire_station",
+     "w": [
+      "playground",
+      "zoo"
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -905,6 +905,156 @@
      ]
     }
    ]
+  },
+  {
+   "title": "美丽的花",
+   "items": [
+    {
+     "img": "rose",
+     "word": "玫瑰",
+     "say": "玫瑰，红红的，有刺"
+    },
+    {
+     "img": "tulip",
+     "word": "郁金香",
+     "say": "郁金香，像一个小杯子"
+    },
+    {
+     "img": "chrysanthemum",
+     "word": "菊花",
+     "say": "菊花，秋天开放"
+    },
+    {
+     "img": "plum_blossom",
+     "word": "梅花",
+     "say": "梅花，冬天开放，不怕冷"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "冬天开放，不怕冷的花是什么？",
+     "a": "plum_blossom",
+     "w": [
+      "rose",
+      "tulip"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "树和种子",
+   "items": [
+    {
+     "img": "willow",
+     "word": "柳树",
+     "say": "柳树，长长的枝条"
+    },
+    {
+     "img": "apple_tree",
+     "word": "苹果树",
+     "say": "苹果树，结出红苹果"
+    },
+    {
+     "img": "seed",
+     "word": "种子",
+     "say": "种子，种在土里会发芽"
+    },
+    {
+     "img": "tea_plant",
+     "word": "茶树",
+     "say": "茶树，叶子能做茶叶"
+    },
+    {
+     "img": "sugarcane",
+     "word": "甘蔗",
+     "say": "甘蔗，甜甜的，可以做糖"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "种在土里会发芽的是什么？",
+     "a": "seed",
+     "w": [
+      "willow",
+      "sugarcane"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "太空（二）",
+   "items": [
+    {
+     "img": "sun_space",
+     "word": "太阳",
+     "say": "太阳，一颗很大很热的星星"
+    },
+    {
+     "img": "planet_ring",
+     "word": "土星",
+     "say": "土星，身上有一个大圆环"
+    },
+    {
+     "img": "spaceship",
+     "word": "空间站",
+     "say": "空间站，宇航员住在太空里的家"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "身上有一个大圆环的星球是哪个？",
+     "a": "planet_ring",
+     "w": [
+      "sun_space",
+      "spaceship"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "天气和风景",
+   "items": [
+    {
+     "img": "foggy",
+     "word": "雾",
+     "say": "雾，白茫茫的看不清"
+    },
+    {
+     "img": "storm",
+     "word": "雷雨",
+     "say": "雷雨，又打雷又下雨"
+    },
+    {
+     "img": "lake",
+     "word": "湖",
+     "say": "湖，平平静静的水"
+    },
+    {
+     "img": "grassland",
+     "word": "草原",
+     "say": "草原，一望无际的草"
+    },
+    {
+     "img": "beach",
+     "word": "沙滩",
+     "say": "沙滩，可以堆沙堡"
+    },
+    {
+     "img": "cave",
+     "word": "山洞",
+     "say": "山洞，山里面的洞"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "可以堆沙堡的地方是哪里？",
+     "a": "beach",
+     "w": [
+      "lake",
+      "grassland"
+     ]
+    }
+   ]
   }
  ]
 }

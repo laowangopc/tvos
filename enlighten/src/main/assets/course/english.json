@@ -499,6 +499,254 @@
     }
    ],
    "quiz": []
+  },
+  {
+   "title": "动物园（二）",
+   "items": [
+    {
+     "img": "giraffe",
+     "word": "giraffe",
+     "zh": "长颈鹿"
+    },
+    {
+     "img": "zebra",
+     "word": "zebra",
+     "zh": "斑马"
+    },
+    {
+     "img": "fox",
+     "word": "fox",
+     "zh": "狐狸"
+    },
+    {
+     "img": "deer",
+     "word": "deer",
+     "zh": "小鹿"
+    },
+    {
+     "img": "mouse",
+     "word": "mouse",
+     "zh": "老鼠"
+    }
+   ],
+   "quiz": []
+  },
+  {
+   "title": "蔬菜",
+   "items": [
+    {
+     "img": "carrot",
+     "word": "carrot",
+     "zh": "胡萝卜"
+    },
+    {
+     "img": "tomato",
+     "word": "tomato",
+     "zh": "西红柿"
+    },
+    {
+     "img": "potato",
+     "word": "potato",
+     "zh": "土豆"
+    },
+    {
+     "img": "cucumber",
+     "word": "cucumber",
+     "zh": "黄瓜"
+    },
+    {
+     "img": "onion",
+     "word": "onion",
+     "zh": "洋葱"
+    }
+   ],
+   "quiz": []
+  },
+  {
+   "title": "好吃的（二）",
+   "items": [
+    {
+     "img": "sandwich",
+     "word": "sandwich",
+     "zh": "三明治"
+    },
+    {
+     "img": "hamburger",
+     "word": "hamburger",
+     "zh": "汉堡"
+    },
+    {
+     "img": "pizza",
+     "word": "pizza",
+     "zh": "披萨"
+    },
+    {
+     "img": "ice_cream",
+     "word": "ice cream",
+     "zh": "冰淇淋"
+    },
+    {
+     "img": "cookie",
+     "word": "cookie",
+     "zh": "饼干"
+    }
+   ],
+   "quiz": []
+  },
+  {
+   "title": "玩具",
+   "items": [
+    {
+     "img": "teddy_bear",
+     "word": "teddy bear",
+     "zh": "玩具熊"
+    },
+    {
+     "img": "doll",
+     "word": "doll",
+     "zh": "洋娃娃"
+    },
+    {
+     "img": "blocks",
+     "word": "blocks",
+     "zh": "积木"
+    },
+    {
+     "img": "puzzle",
+     "word": "puzzle",
+     "zh": "拼图"
+    },
+    {
+     "img": "kite",
+     "word": "kite",
+     "zh": "风筝"
+    }
+   ],
+   "quiz": []
+  },
+  {
+   "title": "乐器",
+   "items": [
+    {
+     "img": "piano",
+     "word": "piano",
+     "zh": "钢琴"
+    },
+    {
+     "img": "guitar",
+     "word": "guitar",
+     "zh": "吉他"
+    },
+    {
+     "img": "violin",
+     "word": "violin",
+     "zh": "小提琴"
+    },
+    {
+     "img": "trumpet",
+     "word": "trumpet",
+     "zh": "小号"
+    },
+    {
+     "img": "drum",
+     "word": "drum",
+     "zh": "鼓"
+    }
+   ],
+   "quiz": []
+  },
+  {
+   "title": "学习用品",
+   "items": [
+    {
+     "img": "eraser",
+     "word": "eraser",
+     "zh": "橡皮"
+    },
+    {
+     "img": "ruler",
+     "word": "ruler",
+     "zh": "尺子"
+    },
+    {
+     "img": "crayons",
+     "word": "crayons",
+     "zh": "蜡笔"
+    },
+    {
+     "img": "notebook",
+     "word": "notebook",
+     "zh": "本子"
+    },
+    {
+     "img": "globe",
+     "word": "globe",
+     "zh": "地球仪"
+    }
+   ],
+   "quiz": []
+  },
+  {
+   "title": "家里",
+   "items": [
+    {
+     "img": "sofa",
+     "word": "sofa",
+     "zh": "沙发"
+    },
+    {
+     "img": "fridge",
+     "word": "fridge",
+     "zh": "冰箱"
+    },
+    {
+     "img": "tv",
+     "word": "TV",
+     "zh": "电视"
+    },
+    {
+     "img": "phone",
+     "word": "phone",
+     "zh": "电话"
+    },
+    {
+     "img": "key",
+     "word": "key",
+     "zh": "钥匙"
+    }
+   ],
+   "quiz": []
+  },
+  {
+   "title": "运动",
+   "items": [
+    {
+     "img": "football",
+     "word": "football",
+     "zh": "足球"
+    },
+    {
+     "img": "basketball",
+     "word": "basketball",
+     "zh": "篮球"
+    },
+    {
+     "img": "swim",
+     "word": "swim",
+     "zh": "游泳"
+    },
+    {
+     "img": "bicycle",
+     "word": "bike",
+     "zh": "自行车"
+    },
+    {
+     "img": "skipping",
+     "word": "jump rope",
+     "zh": "跳绳"
+    }
+   ],
+   "quiz": []
   }
  ]
 }

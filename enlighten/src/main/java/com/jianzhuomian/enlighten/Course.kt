@@ -86,18 +86,23 @@ object Phrases {
      * 打包进 assets/audio；清单以外的话（以后新加的）用电视自带的朗读。
      */
     fun all(courses: List<Course>): List<String> {
-        val out = LinkedHashSet<String>()
-        out += PRAISE; out += AGAIN
-        for (s in 1..3) out += done(s)
+        val out = LinkedHashSet<String>(common())
         courses.forEach { out += it.phrases }
         return out.toList()
     }
+
+    /** 每门课都会说的话：打包在应用里 */
+    fun common(): List<String> = PRAISE + AGAIN + (1..3).map { done(it) }
 }
 
 class Lesson(val id: String, val title: String, val sub: String, val build: (Random) -> List<Step>)
 
 /** phrases：这门课可能说的每一句话（用来生成录音） */
-class Course(val id: String, val name: String, val desc: String, val color: Int, val lessons: List<Lesson>, val phrases: Set<String>)
+class Course(
+    val id: String, val name: String, val desc: String, val color: Int, val lessons: List<Lesson>, val phrases: Set<String>,
+    /** 这门课用到的插图（下载课程内容时用） */
+    val images: Set<String> = emptySet(),
+)
 
 /** 看图认词的课（英语启蒙、认识世界）：一课几样东西，有的课后面还有几道常识题 */
 class WordItem(val img: String, val word: String, val zh: String, val say: String)
@@ -112,7 +117,8 @@ object Courses {
     const val HANZI = "hanzi"
 
     /** 看图认词的课，按首页顺序排（文件在 assets/course/） */
-    val WORD_FILES = listOf("english", "world", "habits", "safety", "emotions", "colors", "senses", "opposites", "festivals", "culture")
+    val WORD_FILES = listOf("english", "world", "animals", "places", "people", "things", "food", "play",
+        "habits", "safety", "emotions", "colors", "senses", "opposites", "festivals", "culture")
     const val MATH = "math"
 
     /** 免费可以学的课数（每门课的前几课），其余是会员课程 */
@@ -173,7 +179,7 @@ object Courses {
             phrases += "这是${h.w}，它是哪个字？"
             phrases += "这个字读“${h.c}”，它是哪张图？"
         }
-        return Course(id, "识字 · 第 $level 级", "看图认字、听音找字", COLORS[0], lessons, phrases)
+        return Course(id, "识字 · 第 $level 级", "看图认字、听音找字", COLORS[0], lessons, phrases, list.map { it.img }.toSet())
     }
 
     fun hanziSteps(five: List<Hanzi>, pool: List<Hanzi>, rnd: Random): List<Step> {
@@ -220,7 +226,8 @@ object Courses {
             }
             l.quiz.forEach { phrases += it.q }
         }
-        return Course(w.id, w.name, w.desc, color, lessons, phrases)
+        val images = w.lessons.flatMap { l -> l.items.map { it.img } + l.quiz.flatMap { it.w + it.a } }.toSet()
+        return Course(w.id, w.name, w.desc, color, lessons, phrases, images)
     }
 
     /** 认词卡读什么：英语先读单词再读中文；中文读介绍 */

@@ -63,7 +63,41 @@ class LessonActivity : TvActivity() {
         root.clipChildren = false
         root.addView(stage, lp(MATCH, 0, 1f))
         setContentView(root)
-        show()
+        if (ContentStore.ready(this, course.id)) show() else prepare(course.id)
+    }
+
+    /** 第一次上这门课：先下载插图和录音 */
+    private fun prepare(courseId: String) {
+        stage.removeAllViews()
+        listenBtn.visibility = View.GONE
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER }
+        col.addView(text("正在准备这一课的图片和声音…", 34f, K.INK, bold = true))
+        val note = text("第一次上这门课需要下载，以后就不用了", 22f, K.SUB).apply { setPadding(0, dp(14), 0, 0) }
+        col.addView(note)
+        stage.addView(col, FrameLayout.LayoutParams(MATCH, MATCH))
+        Learning.io.execute {
+            val ok = ContentStore.ensure(this, courseId) { done, total ->
+                runOnUiThread { if (!isFinishing && total > 0) note.text = "已准备 $done / $total" }
+            }
+            runOnUiThread {
+                if (isFinishing) return@runOnUiThread
+                if (ok) { listenBtn.visibility = View.VISIBLE; show() } else prepareFailed(courseId)
+            }
+        }
+    }
+
+    private fun prepareFailed(courseId: String) {
+        stage.removeAllViews()
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER }
+        col.addView(text("图片和声音没下载完", 34f, K.INK, bold = true))
+        col.addView(text("请检查电视的网络。也可以先上课，没下载到的图片会用文字代替", 22f, K.SUB).apply { setPadding(0, dp(14), 0, dp(28)) })
+        val btns = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val retry = pill("再试一次") { prepare(courseId) }
+        btns.addView(retry)
+        btns.addView(pill("先上课") { listenBtn.visibility = View.VISIBLE; show() }, lp(WRAP, WRAP).apply { leftMargin = dp(24) })
+        col.addView(btns)
+        stage.addView(col, FrameLayout.LayoutParams(MATCH, MATCH))
+        retry.requestFocus()
     }
 
     override fun onResume() { super.onResume(); learning.start() }

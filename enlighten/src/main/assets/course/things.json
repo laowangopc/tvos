@@ -1,0 +1,389 @@
+{
+ "id": "things",
+ "name": "身边的东西",
+ "desc": "家里、学习、穿戴的东西",
+ "lang": "zh",
+ "lessons": [
+  {
+   "title": "家里的房间",
+   "items": [
+    {
+     "img": "kitchen",
+     "word": "厨房",
+     "say": "厨房，做饭的地方"
+    },
+    {
+     "img": "bathroom",
+     "word": "卫生间",
+     "say": "卫生间，洗澡上厕所的地方"
+    },
+    {
+     "img": "sofa",
+     "word": "沙发",
+     "say": "沙发，坐着软软的"
+    },
+    {
+     "img": "stairs",
+     "word": "楼梯",
+     "say": "楼梯，一级一级往上走"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "做饭的地方叫什么？",
+     "a": "kitchen",
+     "w": [
+      "bathroom",
+      "sofa"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "厨房里",
+   "items": [
+    {
+     "img": "spoon",
+     "word": "勺子",
+     "say": "勺子，用来喝汤"
+    },
+    {
+     "img": "chopsticks",
+     "word": "筷子",
+     "say": "筷子，用来夹菜"
+    },
+    {
+     "img": "plate",
+     "word": "盘子",
+     "say": "盘子，用来装菜"
+    },
+    {
+     "img": "kettle",
+     "word": "水壶",
+     "say": "水壶，用来烧开水"
+    },
+    {
+     "img": "fridge",
+     "word": "冰箱",
+     "say": "冰箱，让东西保持新鲜"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "用来夹菜的是什么？",
+     "a": "chopsticks",
+     "w": [
+      "spoon",
+      "plate"
+     ]
+    },
+    {
+     "q": "让食物保持新鲜的是什么？",
+     "a": "fridge",
+     "w": [
+      "kettle",
+      "chopsticks"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "会用电的东西",
+   "items": [
+    {
+     "img": "tv",
+     "word": "电视",
+     "say": "电视，看动画片"
+    },
+    {
+     "img": "phone",
+     "word": "电话",
+     "say": "电话，给家人打电话"
+    },
+    {
+     "img": "computer",
+     "word": "电脑",
+     "say": "电脑，用来工作学习"
+    },
+    {
+     "img": "fan",
+     "word": "电风扇",
+     "say": "电风扇，夏天吹凉风"
+    },
+    {
+     "img": "washing_machine",
+     "word": "洗衣机",
+     "say": "洗衣机，把衣服洗干净"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "夏天用来吹凉风的是什么？",
+     "a": "fan",
+     "w": [
+      "tv",
+      "phone"
+     ]
+    },
+    {
+     "q": "把衣服洗干净的是什么？",
+     "a": "washing_machine",
+     "w": [
+      "computer",
+      "fan"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "洗漱和睡觉",
+   "items": [
+    {
+     "img": "towel",
+     "word": "毛巾",
+     "say": "毛巾，擦干脸和手"
+    },
+    {
+     "img": "soap",
+     "word": "肥皂",
+     "say": "肥皂，洗手用"
+    },
+    {
+     "img": "toothpaste",
+     "word": "牙膏",
+     "say": "牙膏，刷牙用"
+    },
+    {
+     "img": "hairdryer",
+     "word": "吹风机",
+     "say": "吹风机，吹干头发"
+    },
+    {
+     "img": "pillow",
+     "word": "枕头",
+     "say": "枕头，睡觉枕在头下"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "刷牙要用什么？",
+     "a": "toothpaste",
+     "w": [
+      "soap",
+      "towel"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "卧室里",
+   "items": [
+    {
+     "img": "blanket",
+     "word": "被子",
+     "say": "被子，盖着暖暖的"
+    },
+    {
+     "img": "lamp_floor",
+     "word": "台灯",
+     "say": "台灯，看书时照亮"
+    },
+    {
+     "img": "calendar",
+     "word": "日历",
+     "say": "日历，看今天几月几号"
+    },
+    {
+     "img": "key",
+     "word": "钥匙",
+     "say": "钥匙，用来开门"
+    },
+    {
+     "img": "basket",
+     "word": "篮子",
+     "say": "篮子，用来装东西"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "用来开门的是什么？",
+     "a": "key",
+     "w": [
+      "calendar",
+      "basket"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "打扫卫生",
+   "items": [
+    {
+     "img": "broom",
+     "word": "扫帚",
+     "say": "扫帚，用来扫地"
+    },
+    {
+     "img": "mop",
+     "word": "拖把",
+     "say": "拖把，用来拖地"
+    },
+    {
+     "img": "bucket",
+     "word": "水桶",
+     "say": "水桶，用来装水"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "用来扫地的是什么？",
+     "a": "broom",
+     "w": [
+      "mop",
+      "bucket"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "学习用品",
+   "items": [
+    {
+     "img": "eraser",
+     "word": "橡皮",
+     "say": "橡皮，擦掉写错的字"
+    },
+    {
+     "img": "ruler",
+     "word": "尺子",
+     "say": "尺子，量长短，画直线"
+    },
+    {
+     "img": "crayons",
+     "word": "蜡笔",
+     "say": "蜡笔，用来画画"
+    },
+    {
+     "img": "pencil_case",
+     "word": "铅笔盒",
+     "say": "铅笔盒，装铅笔"
+    },
+    {
+     "img": "notebook",
+     "word": "本子",
+     "say": "本子，用来写字"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "写错了字，用什么擦掉？",
+     "a": "eraser",
+     "w": [
+      "ruler",
+      "crayons"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "学习好帮手",
+   "items": [
+    {
+     "img": "glue",
+     "word": "胶水",
+     "say": "胶水，把纸粘起来"
+    },
+    {
+     "img": "globe",
+     "word": "地球仪",
+     "say": "地球仪，小小的地球"
+    },
+    {
+     "img": "magnifier",
+     "word": "放大镜",
+     "say": "放大镜，把东西看得更大"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "能把小东西看得更大的是什么？",
+     "a": "magnifier",
+     "w": [
+      "glue",
+      "globe"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "穿戴",
+   "items": [
+    {
+     "img": "gloves",
+     "word": "手套",
+     "say": "手套，冬天戴着暖和"
+    },
+    {
+     "img": "boots",
+     "word": "靴子",
+     "say": "靴子，下雨下雪穿"
+    },
+    {
+     "img": "glasses",
+     "word": "眼镜",
+     "say": "眼镜，戴上看得更清楚"
+    },
+    {
+     "img": "sweater",
+     "word": "毛衣",
+     "say": "毛衣，冬天穿着暖和"
+    },
+    {
+     "img": "shorts",
+     "word": "短裤",
+     "say": "短裤，夏天穿"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "冬天戴在手上的是什么？",
+     "a": "gloves",
+     "w": [
+      "boots",
+      "glasses"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "更多衣服",
+   "items": [
+    {
+     "img": "slippers",
+     "word": "拖鞋",
+     "say": "拖鞋，在家里穿"
+    },
+    {
+     "img": "raincoat",
+     "word": "雨衣",
+     "say": "雨衣，下雨的时候穿"
+    },
+    {
+     "img": "pajamas",
+     "word": "睡衣",
+     "say": "睡衣，睡觉的时候穿"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "下雨的时候穿什么？",
+     "a": "raincoat",
+     "w": [
+      "slippers",
+      "pajamas"
+     ]
+    }
+   ]
+  }
+ ]
+}

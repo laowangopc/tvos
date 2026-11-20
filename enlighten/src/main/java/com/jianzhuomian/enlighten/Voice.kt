@@ -39,13 +39,15 @@ object Voice {
 
     private fun play(text: String) {
         val afd = try { app.assets.openFd(file(text)) } catch (_: Exception) { null }
-        if (afd == null) {
+        val downloaded = if (afd == null) ContentStore.file(app, file(text)) else null
+        if (afd == null && downloaded == null) {
             // 没有录音：剩下的话一起交给电视朗读
             Speech.speak((listOf(text) + queue).joinToString("，")); queue.clear(); return
         }
         try {
             player = MediaPlayer().apply {
-                afd.use { setDataSource(it.fileDescriptor, it.startOffset, it.length) }
+                if (afd != null) afd.use { setDataSource(it.fileDescriptor, it.startOffset, it.length) }
+                else setDataSource(downloaded!!.path)
                 setOnCompletionListener {
                     it.release()
                     if (player === it) { player = null; next() }

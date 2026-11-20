@@ -53,27 +53,37 @@ object Pics {
     fun has(ctx: Context, img: String) = try {
         ctx.assets.open("img/$img.webp").close(); true
     } catch (_: Exception) {
-        false
+        ContentStore.file(ctx, "img/$img.webp") != null
+    }
+
+    /** 打开插图：先找应用里自带的，再找下载好的 */
+    private fun open(ctx: Context, img: String): java.io.InputStream? = try {
+        ctx.assets.open("img/$img.webp")
+    } catch (_: Exception) {
+        ContentStore.file(ctx, "img/$img.webp")?.inputStream()
     }
 
     fun get(ctx: Context, img: String, word: String, size: Int): Bitmap {
         val key = "$img@$size"
         cache.get(key)?.let { return it }
-        val bmp = load(ctx, img, size) ?: placeholder(img, word, size)
+        // 占位图不缓存：课程内容下载好以后要换成正式插图
+        val bmp = load(ctx, img, size) ?: return placeholder(img, word, size)
         cache.put(key, bmp)
         return bmp
     }
 
-    private fun load(ctx: Context, img: String, size: Int): Bitmap? = try {
-        val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        ctx.assets.open("img/$img.webp").use { BitmapFactory.decodeStream(it, null, o) }
-        var s = 1
-        while (o.outWidth / (s * 2) >= size) s *= 2
-        ctx.assets.open("img/$img.webp").use {
-            BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = s })
-        }?.let { Bitmap.createScaledBitmap(it, size, size, true) }
-    } catch (_: Exception) {
-        null
+    private fun load(ctx: Context, img: String, size: Int): Bitmap? {
+        return try {
+            val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            (open(ctx, img) ?: return null).use { BitmapFactory.decodeStream(it, null, o) }
+            var s = 1
+            while (o.outWidth / (s * 2) >= size) s *= 2
+            (open(ctx, img) ?: return null).use {
+                BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = s })
+            }?.let { Bitmap.createScaledBitmap(it, size, size, true) }
+        } catch (_: Exception) {
+            null
+        }
     }
 
     private fun placeholder(img: String, word: String, size: Int): Bitmap {
