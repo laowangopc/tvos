@@ -29,9 +29,10 @@ class ScreenshotTest {
     fun setUp() {
         assumeTrue(System.getProperty("screenshots") == "1")
         androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
+        ContentStore.readyOverride = true // 测试不联网：当作课程内容已经下载好
     }
 
-    @After fun reset() { Pro.override = null }
+    @After fun reset() { Pro.override = null; ContentStore.readyOverride = null }
 
     private fun snap(a: Activity, name: String) {
         shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(1))
@@ -106,5 +107,15 @@ class ScreenshotTest {
                 "opposites" to 0, "festivals" to 0, "culture" to 0)) {
             snap(lesson(c, i), "10-$c")
         }
+    }
+
+    @Test fun preparing() {
+        ContentStore.readyOverride = false
+        ContentStore.baseOverride = "http://127.0.0.1:9/none" // 连不上：停在「正在准备」或「没下载完」
+        val a = Robolectric.buildActivity(LessonActivity::class.java,
+            Intent(RuntimeEnvironment.getApplication(), LessonActivity::class.java)
+                .putExtra(LessonActivity.EXTRA_COURSE, "animals").putExtra(LessonActivity.EXTRA_LESSON, 0)).setup().get()
+        snap(a, "11-preparing")
+        ContentStore.baseOverride = null
     }
 }

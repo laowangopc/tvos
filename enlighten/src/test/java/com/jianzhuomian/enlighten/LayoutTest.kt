@@ -18,7 +18,10 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [33], qualifiers = "w960dp-h540dp-land-xhdpi")
 class LayoutTest {
+    @org.junit.After fun reset() { ContentStore.readyOverride = null }
+
     @Test fun learnCardFitsForEveryCourse() {
+        ContentStore.readyOverride = true // 测试不联网：当作课程内容已经下载好
         // 电视遥控器是非触摸模式
         androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
         val cases = (listOf("hanzi", "hanzi2", "hanzi3", "hanzi4") + Courses.WORD_FILES).map { it to 0 } +

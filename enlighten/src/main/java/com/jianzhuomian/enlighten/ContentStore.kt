@@ -72,7 +72,11 @@ object ContentStore {
     }
 
     /** 这门课的文件是不是都在本机（不联网，界面线程可以调） */
+    /** 仅供测试：当作已经下载好 / 还没下载 */
+    var readyOverride: Boolean? = null
+
     fun ready(ctx: Context, course: String): Boolean {
+        readyOverride?.let { return it }
         val idx = index ?: File(dir(ctx), "index.json").takeIf { it.isFile }?.let { try { parse(it.readText()).also { p -> index = p } } catch (_: Exception) { null } }
             ?: return course in BUNDLED
         if (course !in idx) return true
