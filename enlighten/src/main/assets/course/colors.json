@@ -1,0 +1,104 @@
+{
+ "id": "colors",
+ "name": "认颜色",
+ "desc": "红黄蓝绿……",
+ "lang": "zh",
+ "lessons": [
+  {
+   "title": "认颜色（一）",
+   "items": [
+    {
+     "img": "red",
+     "word": "红色",
+     "say": "红色，红红的苹果"
+    },
+    {
+     "img": "yellow",
+     "word": "黄色",
+     "say": "黄色，黄黄的香蕉"
+    },
+    {
+     "img": "blue",
+     "word": "蓝色",
+     "say": "蓝色，蓝蓝的大海"
+    },
+    {
+     "img": "green",
+     "word": "绿色",
+     "say": "绿色，绿绿的小草"
+    },
+    {
+     "img": "white",
+     "word": "白色",
+     "say": "白色，白白的云朵"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "香蕉是什么颜色？",
+     "a": "yellow",
+     "w": [
+      "red",
+      "blue"
+     ]
+    },
+    {
+     "q": "小草是什么颜色？",
+     "a": "green",
+     "w": [
+      "white",
+      "red"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "认颜色（二）",
+   "items": [
+    {
+     "img": "black",
+     "word": "黑色",
+     "say": "黑色，黑黑的小猫"
+    },
+    {
+     "img": "orange_color",
+     "word": "橙色",
+     "say": "橙色，橙色的南瓜"
+    },
+    {
+     "img": "purple",
+     "word": "紫色",
+     "say": "紫色，紫紫的葡萄"
+    },
+    {
+     "img": "pink",
+     "word": "粉色",
+     "say": "粉色，粉粉的小猪"
+    },
+    {
+     "img": "brown",
+     "word": "棕色",
+     "say": "棕色，棕色的小熊"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "葡萄是什么颜色？",
+     "a": "purple",
+     "w": [
+      "pink",
+      "brown"
+     ]
+    },
+    {
+     "q": "小猪是什么颜色？",
+     "a": "pink",
+     "w": [
+      "black",
+      "orange_color"
+     ]
+    }
+   ]
+  }
+ ]
+}

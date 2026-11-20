@@ -35,7 +35,7 @@ class LessonActivity : TvActivity() {
     private lateinit var dots: LinearLayout
     private lateinit var stage: FrameLayout
     private lateinit var listenBtn: TextView
-    private var currentSpeech = ""
+    private var currentSpeech: List<String> = emptyList()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -56,23 +56,59 @@ class LessonActivity : TvActivity() {
         top.addView(View(this), lp(0, 1, 1f))
         dots = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         top.addView(dots)
-        listenBtn = pill("再听一遍") { Voice.say(currentSpeech) }
+        listenBtn = pill("再听一遍") { Voice.sayAll(currentSpeech) }
         top.addView(listenBtn, lp(WRAP, WRAP).apply { leftMargin = dp(28) })
         root.addView(top, lp(MATCH, WRAP))
         stage = FrameLayout(this).apply { clipChildren = false; clipToPadding = false }
         root.clipChildren = false
         root.addView(stage, lp(MATCH, 0, 1f))
         setContentView(root)
-        show()
+        if (ContentStore.ready(this, course.id)) show() else prepare(course.id)
+    }
+
+    /** 第一次上这门课：先下载插图和录音 */
+    private fun prepare(courseId: String) {
+        stage.removeAllViews()
+        listenBtn.visibility = View.GONE
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER }
+        col.addView(text("正在准备这一课的图片和声音…", 34f, K.INK, bold = true))
+        val note = text("第一次上这门课需要下载，以后就不用了", 22f, K.SUB).apply { setPadding(0, dp(14), 0, 0) }
+        col.addView(note)
+        stage.addView(col, FrameLayout.LayoutParams(MATCH, MATCH))
+        Learning.io.execute {
+            val ok = ContentStore.ensure(this, courseId) { done, total ->
+                runOnUiThread {
+                    if (!isFinishing && total > 0) note.text = "已下载 ${done * 100 / total}%（共 ${"%.1f".format(total / 1e6)}MB）"
+                }
+            }
+            runOnUiThread {
+                if (isFinishing) return@runOnUiThread
+                if (ok) { listenBtn.visibility = View.VISIBLE; show() } else prepareFailed(courseId)
+            }
+        }
+    }
+
+    private fun prepareFailed(courseId: String) {
+        stage.removeAllViews()
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER }
+        col.addView(text("图片和声音没下载完", 34f, K.INK, bold = true))
+        col.addView(text("请检查电视的网络。也可以先上课，没下载到的图片会用文字代替", 22f, K.SUB).apply { setPadding(0, dp(14), 0, dp(28)) })
+        val btns = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val retry = pill("再试一次") { prepare(courseId) }
+        btns.addView(retry)
+        btns.addView(pill("先上课") { listenBtn.visibility = View.VISIBLE; show() }, lp(WRAP, WRAP).apply { leftMargin = dp(24) })
+        col.addView(btns)
+        stage.addView(col, FrameLayout.LayoutParams(MATCH, MATCH))
+        retry.requestFocus()
     }
 
     override fun onResume() { super.onResume(); learning.start() }
     override fun onPause() { super.onPause(); learning.stop(); Voice.stop() }
     override fun onDestroy() { super.onDestroy(); handler.removeCallbacksAndMessages(null) }
 
-    private fun say(s: String, delay: Long = 300) {
+    private fun say(s: List<String>, delay: Long = 300) {
         currentSpeech = s
-        handler.postDelayed({ Voice.say(s) }, delay)
+        handler.postDelayed({ Voice.sayAll(s) }, delay)
     }
 
     private fun pill(label: String, onClick: () -> Unit) = text(label, 20f, K.INK, bold = true).apply {
@@ -98,9 +134,11 @@ class LessonActivity : TvActivity() {
         if (index >= steps.size) { finishLesson(); return }
         renderDots()
         when (val s = steps[index]) {
-            is Step.Learn -> showLearn(s.h)
+            is Step.Learn -> showLearn(s.card)
             is Step.Choice -> showChoice(s)
         }
+        // 下一题的图先在后台解码好
+        steps.getOrNull(index + 1)?.let { Pics.prefetch(this, imagesOf(it)) }
     }
 
     private fun next() { index++; show() }
@@ -110,44 +148,76 @@ class LessonActivity : TvActivity() {
 
     // ---------------------------------------------------------------- 认识新字
 
-    private fun showLearn(h: Hanzi) {
-        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+    /**
+     * 大字的字号：一个字最大；词和英语单词按宽度缩小，保证一行放得下。
+     * widthDp 是能用的宽度；汉字约一个字号宽，字母约 0.6 个字号宽
+     */
+    private fun bigSize(t: String, max: Float, widthDp: Float = 420f): Float {
+        val em = t.sumOf { if (it.code < 0x2E80) 0.6 else 1.0 }.toFloat().coerceAtLeast(1f)
+        val preferred = when {
+            t.length <= 1 -> max
+            t.length <= 3 -> max * 0.62f
+            else -> max * 0.5f
+        }
+        return minOf(preferred, widthDp / em)
+    }
+
+    private fun TextView.oneLine() = apply { maxLines = 1; isSingleLine = true }
+
+    private fun showLearn(h: Card) {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(48), 0, dp(24), 0)
+        }
         val picSize = dp(270)
         val pic = ImageView(this).apply {
-            setImageBitmap(Pics.get(this@LessonActivity, h.img, h.w, picSize))
+            setImageBitmap(Pics.get(this@LessonActivity, h.img, h.caption.ifEmpty { h.big }, picSize))
             background = kidCard(32)
             setPadding(dp(16), dp(16), dp(16), dp(16))
         }
         row.addView(pic, lp(picSize + dp(32), picSize + dp(32)).apply { rightMargin = dp(56) })
-        val right = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
-        right.addView(text(h.py, 34f, K.SUB))
-        right.addView(text(h.c, 140f, K.INK, bold = true).apply { typeface = Typeface.DEFAULT_BOLD; includeFontPadding = false })
-        right.addView(text(h.w, 26f, K.SUB).apply { setPadding(0, dp(2), 0, dp(20)) })
+        // 右边一列占满剩下的宽度：长的词（不跟陌生人走、strawberry）也能一行放下
+        val right = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.START }
+        if (h.top.isNotEmpty()) right.addView(text(h.top, 34f, K.SUB))
+        right.addView(text(h.big, bigSize(h.big, 140f, 400f), K.INK, bold = true).oneLine().apply { typeface = Typeface.DEFAULT_BOLD; includeFontPadding = false })
+        if (h.caption.isNotEmpty()) right.addView(text(h.caption, 26f, K.SUB).apply { setPadding(0, dp(2), 0, 0) })
         val btns = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        btns.addView(pill("听一听") { Voice.say(h.say) })
+        btns.addView(pill("听一听") { Voice.sayAll(h.speak) })
         val nextBtn = pill("下一个 ▶") { next() }.apply { tag = "next" }
         btns.addView(nextBtn, lp(WRAP, WRAP).apply { leftMargin = dp(20) })
-        right.addView(btns)
-        row.addView(right, lp(WRAP, WRAP))
+        right.addView(btns, lp(WRAP, WRAP).apply { topMargin = dp(20) })
+        row.addView(right, lp(0, WRAP, 1f))
         stage.addView(row, FrameLayout.LayoutParams(MATCH, MATCH))
         Motion.enter(pic, 0, 30f)
         Motion.enter(right, 120, 30f)
         nextBtn.requestFocus()
-        say(h.say)
+        say(h.speak)
     }
 
     // ---------------------------------------------------------------- 选一选
+
+    /** 屏幕高度只有 540dp 左右：上面有题目时，选项卡片小一点 */
+    private fun optionSize(s: Step.Choice) = when {
+        s.prompt != Prompt.None -> dp(176)
+        s.options.size <= 2 -> dp(280)
+        else -> dp(240)
+    }
+
+    /** 这一步要显示的插图和尺寸（和下面画界面时用的一致，提前解码才能用上缓存） */
+    private fun imagesOf(step: Step): List<Pair<String, Int>> = when (step) {
+        is Step.Learn -> listOf(step.card.img to dp(270))
+        is Step.Choice -> {
+            val size = optionSize(step)
+            val prompt = (step.prompt as? Prompt.Picture)?.let { listOf(it.img to dp(172)) }.orEmpty()
+            prompt + step.options.filterIsInstance<Opt.Pic>().map { it.img to size - dp(32) }
+        }
+    }
 
     private fun showChoice(s: Step.Choice) {
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; clipChildren = false }
         promptView(s.prompt)?.let { col.addView(it.first, it.second) }
         val opts = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; clipChildren = false }
-        // 屏幕高度只有 540dp 左右：上面有题目时，选项卡片小一点
-        val size = when {
-            s.prompt != Prompt.None -> dp(176)
-            s.options.size <= 2 -> dp(280)
-            else -> dp(240)
-        }
+        val size = optionSize(s)
         val cards = s.options.mapIndexed { i, o ->
             optionView(o, size).also { card ->
                 card.setOnClickListener { choose(s, i, card) }
@@ -162,7 +232,7 @@ class LessonActivity : TvActivity() {
         stage.addView(col, FrameLayout.LayoutParams(MATCH, MATCH))
         Motion.enter(col, 0, 24f)
         cards[cards.size / 2].requestFocus()
-        say(s.speech)
+        say(s.speak)
     }
 
     /** 题目区：图片 / 大字 / 要数的形状 / 算式 / 大喇叭 */
@@ -174,7 +244,7 @@ class LessonActivity : TvActivity() {
             setImageBitmap(Pics.get(this@LessonActivity, p.img, p.word, dp(172)))
             background = kidCard(28); setPadding(dp(10), dp(10), dp(10), dp(10))
         } to lp(dp(192), dp(192))
-        is Prompt.BigChar -> text(p.c, 120f, K.INK, bold = true).apply {
+        is Prompt.BigChar -> text(p.c, bigSize(p.c, 120f, 620f), K.INK, bold = true).oneLine().apply {
             includeFontPadding = false; gravity = Gravity.CENTER
         } to lp(WRAP, WRAP)
         is Prompt.Count -> ShapesView(this, p.shape, p.color, p.n).apply { background = kidCard(28) } to lp(dp(600), dp(168))
@@ -192,6 +262,7 @@ class LessonActivity : TvActivity() {
     private fun optionView(o: Opt, size: Int): View = when (o) {
         is Opt.Char -> text(o.c, if (size < dp(200)) 92f else 120f, K.INK, bold = true)
         is Opt.Num -> text(o.n.toString(), if (size < dp(200)) 92f else 120f, K.INK, bold = true)
+        is Opt.Text -> text(o.t, bigSize(o.t, if (size < dp(200)) 92f else 120f, (size / resources.displayMetrics.density) - 40f), K.INK, bold = true).oneLine()
         is Opt.Pic -> ImageView(this).apply {
             setImageBitmap(Pics.get(this@LessonActivity, o.img, o.word, size - dp(32)))
             setPadding(dp(16), dp(16), dp(16), dp(16))
@@ -216,7 +287,7 @@ class LessonActivity : TvActivity() {
             Motion.shake(card)
             Voice.say(Phrases.AGAIN)
             // 听音题：再说一遍题目，提醒要找的是什么
-            if (s.prompt is Prompt.Listen) handler.postDelayed({ Voice.say(s.speech) }, 900)
+            if (s.prompt is Prompt.Listen) handler.postDelayed({ Voice.sayAll(s.speak) }, 900)
         }
     }
 

@@ -29,9 +29,10 @@ class ScreenshotTest {
     fun setUp() {
         assumeTrue(System.getProperty("screenshots") == "1")
         androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
+        ContentStore.readyOverride = true // 测试不联网：当作课程内容已经下载好
     }
 
-    @After fun reset() { Pro.override = null }
+    @After fun reset() { Pro.override = null; ContentStore.readyOverride = null }
 
     private fun snap(a: Activity, name: String) {
         shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(1))
@@ -77,4 +78,44 @@ class ScreenshotTest {
     @Test fun mathShape() = snap(lesson(Courses.MATH, 3), "5-shape")
     @Test fun mathCompare() = snap(lesson(Courses.MATH, 4), "6-compare")
     @Test fun mathAdd() = snap(lesson(Courses.MATH, 5), "7-add")
+
+    @Test fun englishLearn() = snap(lesson("english", 1), "8-english-learn")
+
+    @Test fun englishWord() {
+        val a = lesson("english", 1) as LessonActivity
+        a.jumpTo(6); snap(a, "8-english-word")
+        a.jumpTo(7); snap(a, "8-english-big")
+    }
+
+    @Test fun worldLearnAndQuiz() {
+        val a = lesson("world", 1) as LessonActivity
+        snap(a, "9-world-learn")
+        a.jumpTo(11); snap(a, "9-world-quiz")
+    }
+
+    @Test fun hanzi2() = snap(lesson("hanzi2", 2), "2-hanzi2-learn")
+
+    @Test fun homeMember() {
+        Pro.override = true
+        val a = Robolectric.buildActivity(HomeActivity::class.java).setup().get()
+        a.findViewById<android.view.View>(android.R.id.content).let { }
+        snap(a, "1-home-member")
+    }
+
+    @Test fun newCourses() {
+        for ((c, i) in listOf("hanzi4" to 0, "habits" to 0, "safety" to 1, "emotions" to 0, "colors" to 0, "senses" to 0,
+                "opposites" to 0, "festivals" to 0, "culture" to 0)) {
+            snap(lesson(c, i), "10-$c")
+        }
+    }
+
+    @Test fun preparing() {
+        ContentStore.readyOverride = false
+        ContentStore.baseOverride = "http://127.0.0.1:9/none" // 连不上：停在「正在准备」或「没下载完」
+        val a = Robolectric.buildActivity(LessonActivity::class.java,
+            Intent(RuntimeEnvironment.getApplication(), LessonActivity::class.java)
+                .putExtra(LessonActivity.EXTRA_COURSE, "animals").putExtra(LessonActivity.EXTRA_LESSON, 0)).setup().get()
+        snap(a, "11-preparing")
+        ContentStore.baseOverride = null
+    }
 }

@@ -1,0 +1,115 @@
+{
+ "id": "senses",
+ "name": "方位和感官",
+ "desc": "里外上下、看听闻尝摸",
+ "lang": "zh",
+ "lessons": [
+  {
+   "title": "在哪里",
+   "items": [
+    {
+     "img": "pos_in",
+     "word": "里面",
+     "say": "里面，小猫在盒子里面"
+    },
+    {
+     "img": "pos_on",
+     "word": "上面",
+     "say": "上面，小猫在盒子上面"
+    },
+    {
+     "img": "pos_under",
+     "word": "下面",
+     "say": "下面，小猫在桌子下面"
+    },
+    {
+     "img": "pos_between",
+     "word": "中间",
+     "say": "中间，皮球在两只小熊中间"
+    },
+    {
+     "img": "pos_front_back",
+     "word": "前面和后面",
+     "say": "小狗在树的前面，小兔在树的后面"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "小猫坐在盒子上面，是哪张图？",
+     "a": "pos_on",
+     "w": [
+      "pos_in",
+      "pos_under"
+     ]
+    },
+    {
+     "q": "小猫躲在桌子下面，是哪张图？",
+     "a": "pos_under",
+     "w": [
+      "pos_on",
+      "pos_in"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "我的感官",
+   "items": [
+    {
+     "img": "see",
+     "word": "看",
+     "say": "看，我们用眼睛看"
+    },
+    {
+     "img": "hear",
+     "word": "听",
+     "say": "听，我们用耳朵听"
+    },
+    {
+     "img": "smell",
+     "word": "闻",
+     "say": "闻，我们用鼻子闻"
+    },
+    {
+     "img": "taste",
+     "word": "尝",
+     "say": "尝，我们用舌头尝"
+    },
+    {
+     "img": "touch",
+     "word": "摸",
+     "say": "摸，我们用手摸"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "闻花香，用的是哪张图？",
+     "a": "smell",
+     "w": [
+      "taste",
+      "hear"
+     ]
+    },
+    {
+     "q": "听到铃铛响，用的是哪张图？",
+     "a": "hear",
+     "w": [
+      "smell",
+      "touch"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "左和右",
+   "items": [
+    {
+     "img": "pos_left_right",
+     "word": "左和右",
+     "say": "举起右手，再举起左手"
+    }
+   ],
+   "quiz": []
+  }
+ ]
+}

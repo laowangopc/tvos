@@ -9,7 +9,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ROOT="$(pwd)"
-[ $# -gt 0 ] || { echo "用法：$0 questions|profiles|apk ..." >&2; exit 2; }
+[ $# -gt 0 ] || { echo "用法：$0 questions|profiles|apk|enlighten ..." >&2; exit 2; }
 
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
@@ -31,6 +31,12 @@ for part in "$@"; do
       mkdir -p "$STAGE/apk"
       cp dist/update/update.json dist/update/*.apk "$STAGE/apk/"
       echo "升级包：$(python3 -c "import json;d=json.load(open('$STAGE/apk/update.json'));print(d['version_name'],'（',d['version_code'],'）')")"
+      ;;
+    enlighten)
+      # 启蒙乐园的课程内容（插图、录音），电视用到时下载。先运行 tools/build_content.py --dist
+      [ -f dist/enlighten/index.json ] || { echo "没有 dist/enlighten/index.json，请先运行 tools/build_content.py --dist" >&2; exit 1; }
+      cp -r dist/enlighten "$STAGE/enlighten"
+      echo "启蒙乐园内容：$(ls dist/enlighten/f | wc -l) 个文件"
       ;;
     *) echo "不认识的部分：$part" >&2; exit 2 ;;
   esac

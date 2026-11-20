@@ -1,0 +1,190 @@
+{
+ "id": "habits",
+ "name": "好习惯",
+ "desc": "讲卫生、自己的事自己做、有礼貌",
+ "lang": "zh",
+ "lessons": [
+  {
+   "title": "讲卫生",
+   "items": [
+    {
+     "img": "brush_teeth",
+     "word": "刷牙",
+     "say": "刷牙，早上晚上都要刷牙"
+    },
+    {
+     "img": "wash_face",
+     "word": "洗脸",
+     "say": "洗脸，起床后把脸洗干净"
+    },
+    {
+     "img": "wash_hands",
+     "word": "洗手",
+     "say": "洗手，吃饭前、上完厕所要洗手"
+    },
+    {
+     "img": "bath",
+     "word": "洗澡",
+     "say": "洗澡，洗得香香的"
+    },
+    {
+     "img": "cut_nails",
+     "word": "剪指甲",
+     "say": "剪指甲，指甲长了要剪短"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "吃饭前，要先做什么？",
+     "a": "wash_hands",
+     "w": [
+      "bath",
+      "cut_nails"
+     ]
+    },
+    {
+     "q": "指甲长长了，要怎么办？",
+     "a": "cut_nails",
+     "w": [
+      "wash_face",
+      "brush_teeth"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "自己的事自己做",
+   "items": [
+    {
+     "img": "get_dressed",
+     "word": "穿衣服",
+     "say": "穿衣服，自己的衣服自己穿"
+    },
+    {
+     "img": "tidy_up",
+     "word": "收拾玩具",
+     "say": "收拾玩具，玩完把玩具放回去"
+    },
+    {
+     "img": "help_cook",
+     "word": "做家务",
+     "say": "做家务，帮爸爸妈妈扫地"
+    },
+    {
+     "img": "water_plants",
+     "word": "浇花",
+     "say": "浇花，给小花喝水"
+    },
+    {
+     "img": "early_sleep",
+     "word": "早睡早起",
+     "say": "早睡早起，身体好"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "玩具玩完了，要怎么做？",
+     "a": "tidy_up",
+     "w": [
+      "water_plants",
+      "get_dressed"
+     ]
+    },
+    {
+     "q": "小花渴了，我们可以怎么做？",
+     "a": "water_plants",
+     "w": [
+      "tidy_up",
+      "help_cook"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "健康饮食",
+   "items": [
+    {
+     "img": "breakfast",
+     "word": "吃早饭",
+     "say": "吃早饭，早饭要吃饱"
+    },
+    {
+     "img": "drink_water",
+     "word": "多喝水",
+     "say": "多喝水，身体不缺水"
+    },
+    {
+     "img": "eat_veggies",
+     "word": "不挑食",
+     "say": "不挑食，蔬菜也要吃"
+    },
+    {
+     "img": "sneeze_cover",
+     "word": "打喷嚏捂嘴",
+     "say": "打喷嚏的时候，要用手肘捂住嘴"
+    },
+    {
+     "img": "apple",
+     "word": "多吃水果",
+     "say": "多吃水果，身体棒棒"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "打喷嚏的时候，要怎么做？",
+     "a": "sneeze_cover",
+     "w": [
+      "drink_water",
+      "breakfast"
+     ]
+    },
+    {
+     "q": "青菜也要吃，这叫什么？",
+     "a": "eat_veggies",
+     "w": [
+      "apple",
+      "drink_water"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "有礼貌",
+   "items": [
+    {
+     "img": "say_thanks",
+     "word": "说谢谢",
+     "say": "说谢谢，别人帮助我们要说谢谢"
+    },
+    {
+     "img": "share",
+     "word": "分享",
+     "say": "分享，好东西和小朋友一起吃"
+    },
+    {
+     "img": "queue",
+     "word": "排队",
+     "say": "排队，一个一个来，不插队"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "别人送你礼物，要说什么？",
+     "a": "say_thanks",
+     "w": [
+      "queue",
+      "share"
+     ]
+    },
+    {
+     "q": "很多人买东西，要怎么做？",
+     "a": "queue",
+     "w": [
+      "share",
+      "say_thanks"
+     ]
+    }
+   ]
+  }
+ ]
+}

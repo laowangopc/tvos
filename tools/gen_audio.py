@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""用 ElevenLabs 批量生成「启蒙乐园」的固定语音，放到 enlighten/src/main/assets/audio/。
+"""用 ElevenLabs 批量生成「启蒙乐园」的固定语音，放到素材库 art/audio/（之后运行 tools/build_content.py）。
 
   ./gradlew :enlighten:testDebugUnitTest      # 先跑测试：会把要说的每句话写到 enlighten/build/phrases.txt
   python3 tools/gen_audio.py                  # 生成还没有录音的句子（已有的跳过）
@@ -21,21 +21,30 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 LIST = ROOT / "enlighten/build/phrases.txt"
-OUT = ROOT / "enlighten/src/main/assets"
+# 录音存在素材库 art/audio/；哪些打包进应用、哪些放到服务器由 tools/build_content.py 决定
+OUT = ROOT / "art"
 VOICE = os.environ.get("ELEVEN_VOICE", "I23uc91tu5zY2PA1tKEN")  # Lin：标准普通话、温和的年轻女声
+VOICE_EN = os.environ.get("ELEVEN_VOICE_EN", "oClOrzqamOXmtcB8iqTj")  # Emma：美式英语，给幼儿上课的老师声音
+
+
+def english(text: str) -> bool:
+    """纯英文的句子（英语单词）用英语老师的声音读"""
+    return re.fullmatch(r"[A-Za-z][A-Za-z '\-.!?,]*", text) is not None
 MODEL = os.environ.get("ELEVEN_MODEL", "eleven_v4")
 CN = "零一二三四五六七八九十"
 
 
 def spoken(text: str) -> str:
     """送去合成的文字：阿拉伯数字改成汉字，避免被读成英文"""
+    if english(text):
+        return text
     return re.sub(r"\d+", lambda m: CN[int(m.group())] if int(m.group()) <= 10 else m.group(), text).replace(" ", "")
 
 
 def tts(text: str) -> bytes:
     body = json.dumps({"text": spoken(text), "model_id": MODEL}).encode()
     req = urllib.request.Request(
-        f"https://api.elevenlabs.io/v1/text-to-speech/{VOICE}?output_format=mp3_44100_64", data=body,
+        f"https://api.elevenlabs.io/v1/text-to-speech/{VOICE_EN if english(text) else VOICE}?output_format=mp3_22050_32", data=body,
         headers={"Content-Type": "application/json", "Accept": "audio/mpeg",
                  "xi-api-key": os.environ.get("ELEVEN_API_KEY", "proxy-injected")})
     with urllib.request.urlopen(req, timeout=120) as r:

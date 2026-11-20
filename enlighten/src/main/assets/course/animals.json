@@ -1,0 +1,315 @@
+{
+ "id": "animals",
+ "name": "动物王国",
+ "desc": "动物园、森林、农场、鸟儿",
+ "lang": "zh",
+ "lessons": [
+  {
+   "title": "动物园里",
+   "items": [
+    {
+     "img": "giraffe",
+     "word": "长颈鹿",
+     "say": "长颈鹿，脖子长长的"
+    },
+    {
+     "img": "zebra",
+     "word": "斑马",
+     "say": "斑马，身上黑白条纹"
+    },
+    {
+     "img": "crocodile",
+     "word": "鳄鱼",
+     "say": "鳄鱼，嘴巴大大的，牙齿尖尖的"
+    },
+    {
+     "img": "rhino",
+     "word": "犀牛",
+     "say": "犀牛，鼻子上有角"
+    },
+    {
+     "img": "wolf",
+     "word": "狼",
+     "say": "狼，会嗷呜嗷呜地叫"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "脖子最长的是谁？",
+     "a": "giraffe",
+     "w": [
+      "zebra",
+      "rhino"
+     ]
+    },
+    {
+     "q": "身上有黑白条纹的是谁？",
+     "a": "zebra",
+     "w": [
+      "wolf",
+      "crocodile"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "森林里",
+   "items": [
+    {
+     "img": "squirrel",
+     "word": "松鼠",
+     "say": "松鼠，尾巴大大的，爱吃松果"
+    },
+    {
+     "img": "fox",
+     "word": "狐狸",
+     "say": "狐狸，尾巴毛茸茸"
+    },
+    {
+     "img": "deer",
+     "word": "小鹿",
+     "say": "小鹿，身上有白点点"
+    },
+    {
+     "img": "hedgehog",
+     "word": "刺猬",
+     "say": "刺猬，身上长满了刺"
+    },
+    {
+     "img": "mouse",
+     "word": "老鼠",
+     "say": "老鼠，个子小小的"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "身上长满了刺的是谁？",
+     "a": "hedgehog",
+     "w": [
+      "squirrel",
+      "deer"
+     ]
+    },
+    {
+     "q": "爱吃松果的是谁？",
+     "a": "squirrel",
+     "w": [
+      "fox",
+      "mouse"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "农场里",
+   "items": [
+    {
+     "img": "farm",
+     "word": "农场",
+     "say": "农场，有很多小动物"
+    },
+    {
+     "img": "donkey",
+     "word": "驴",
+     "say": "驴，耳朵长长的"
+    },
+    {
+     "img": "goat",
+     "word": "山羊",
+     "say": "山羊，有胡子，咩咩叫"
+    },
+    {
+     "img": "goose",
+     "word": "大鹅",
+     "say": "大鹅，嘎嘎嘎地叫"
+    },
+    {
+     "img": "hen_chicks",
+     "word": "鸡妈妈和小鸡",
+     "say": "鸡妈妈带着小鸡"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "有胡子，咩咩叫的是谁？",
+     "a": "goat",
+     "w": [
+      "donkey",
+      "goose"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "鸟儿多",
+   "items": [
+    {
+     "img": "peacock",
+     "word": "孔雀",
+     "say": "孔雀，会开屏，尾巴很漂亮"
+    },
+    {
+     "img": "parrot",
+     "word": "鹦鹉",
+     "say": "鹦鹉，会学人说话"
+    },
+    {
+     "img": "pigeon",
+     "word": "鸽子",
+     "say": "鸽子，代表和平"
+    },
+    {
+     "img": "crane_bird",
+     "word": "丹顶鹤",
+     "say": "丹顶鹤，头顶红红的"
+    },
+    {
+     "img": "sparrow",
+     "word": "麻雀",
+     "say": "麻雀，叽叽喳喳"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "会学人说话的是谁？",
+     "a": "parrot",
+     "w": [
+      "peacock",
+      "sparrow"
+     ]
+    },
+    {
+     "q": "会开屏的是谁？",
+     "a": "peacock",
+     "w": [
+      "pigeon",
+      "crane_bird"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "特别的动物",
+   "items": [
+    {
+     "img": "bat",
+     "word": "蝙蝠",
+     "say": "蝙蝠，倒挂着睡觉"
+    },
+    {
+     "img": "ostrich",
+     "word": "鸵鸟",
+     "say": "鸵鸟，不会飞，跑得很快"
+    },
+    {
+     "img": "seal",
+     "word": "海豹",
+     "say": "海豹，会顶球"
+    },
+    {
+     "img": "beaver",
+     "word": "河狸",
+     "say": "河狸，会用树枝搭房子"
+    },
+    {
+     "img": "swallow",
+     "word": "燕子",
+     "say": "燕子，春天飞回来"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "倒挂着睡觉的是谁？",
+     "a": "bat",
+     "w": [
+      "seal",
+      "ostrich"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "小可爱",
+   "items": [
+    {
+     "img": "puppy",
+     "word": "小狗",
+     "say": "小狗，睡得香香的"
+    },
+    {
+     "img": "kitten",
+     "word": "小猫",
+     "say": "小猫，爱玩毛线球"
+    },
+    {
+     "img": "dolphin",
+     "word": "海豚",
+     "say": "海豚，很聪明"
+    },
+    {
+     "img": "sea_turtle",
+     "word": "海龟",
+     "say": "海龟，在大海里游"
+    },
+    {
+     "img": "snail",
+     "word": "蜗牛",
+     "say": "蜗牛，背着房子慢慢爬"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "背着房子慢慢爬的是谁？",
+     "a": "snail",
+     "w": [
+      "kitten",
+      "dolphin"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "小虫和贝壳",
+   "items": [
+    {
+     "img": "butterfly",
+     "word": "蝴蝶",
+     "say": "蝴蝶，翅膀很漂亮"
+    },
+    {
+     "img": "firefly",
+     "word": "萤火虫",
+     "say": "萤火虫，晚上会发光"
+    },
+    {
+     "img": "spider",
+     "word": "蜘蛛",
+     "say": "蜘蛛，会织网"
+    },
+    {
+     "img": "shell",
+     "word": "贝壳",
+     "say": "贝壳，在沙滩上捡"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "晚上会发光的是谁？",
+     "a": "firefly",
+     "w": [
+      "butterfly",
+      "spider"
+     ]
+    },
+    {
+     "q": "会织网的是谁？",
+     "a": "spider",
+     "w": [
+      "firefly",
+      "shell"
+     ]
+    }
+   ]
+  }
+ ]
+}

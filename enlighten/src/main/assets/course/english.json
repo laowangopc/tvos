@@ -1,0 +1,752 @@
+{
+ "id": "english",
+ "name": "英语启蒙",
+ "desc": "听单词、认图片",
+ "lang": "en",
+ "lessons": [
+  {
+   "title": "小动物",
+   "items": [
+    {
+     "img": "cat",
+     "word": "cat",
+     "zh": "猫"
+    },
+    {
+     "img": "dog",
+     "word": "dog",
+     "zh": "狗"
+    },
+    {
+     "img": "duck",
+     "word": "duck",
+     "zh": "鸭子"
+    },
+    {
+     "img": "pig",
+     "word": "pig",
+     "zh": "猪"
+    },
+    {
+     "img": "rabbit",
+     "word": "rabbit",
+     "zh": "兔子"
+    }
+   ],
+   "quiz": []
+  },
+  {
+   "title": "动物园",
+   "items": [
+    {
+     "img": "lion",
+     "word": "lion",
+     "zh": "狮子"
+    },
+    {
+     "img": "tiger",
+     "word": "tiger",
+     "zh": "老虎"
+    },
+    {
+     "img": "monkey",
+     "word": "monkey",
+     "zh": "猴子"
+    },
+    {
+     "img": "panda",
+     "word": "panda",
+     "zh": "熊猫"
+    },
+    {
+     "img": "elephant",
+     "word": "elephant",
+     "zh": "大象"
+    }
+   ],
+   "quiz": []
+  },
+  {
+   "title": "水果",
+   "items": [
+    {
+     "img": "apple",
+     "word": "apple",
+     "zh": "苹果"
+    },
+    {
+     "img": "banana",
+     "word": "banana",
+     "zh": "香蕉"
+    },
+    {
+     "img": "orange",
+     "word": "orange",
+     "zh": "橙子"
+    },
+    {
+     "img": "grape",
+     "word": "grapes",
+     "zh": "葡萄"
+    },
+    {
+     "img": "pear",
+     "word": "pear",
+     "zh": "梨"
+    }
+   ],
+   "quiz": []
+  },
+  {
+   "title": "好吃的",
+   "items": [
+    {
+     "img": "cake",
+     "word": "cake",
+     "zh": "蛋糕"
+    },
+    {
+     "img": "bread",
+     "word": "bread",
+     "zh": "面包"
+    },
+    {
+     "img": "milk",
+     "word": "milk",
+     "zh": "牛奶"
+    },
+    {
+     "img": "egg",
+     "word": "egg",
+     "zh": "鸡蛋"
+    },
+    {
+     "img": "noodles",
+     "word": "noodles",
+     "zh": "面条"
+    }
+   ],
+   "quiz": []
+  },
+  {
+   "title": "我的家",
+   "items": [
+    {
+     "img": "dad",
+     "word": "dad",
+     "zh": "爸爸"
+    },
+    {
+     "img": "mom",
+     "word": "mom",
+     "zh": "妈妈"
+    },
+    {
+     "img": "brother",
+     "word": "brother",
+     "zh": "哥哥"
+    },
+    {
+     "img": "sister",
+     "word": "sister",
+     "zh": "姐姐"
+    },
+    {
+     "img": "baby",
+     "word": "baby",
+     "zh": "宝宝"
+    }
+   ],
+   "quiz": []
+  },
+  {
+   "title": "我的身体",
+   "items": [
+    {
+     "img": "head",
+     "word": "head",
+     "zh": "头"
+    },
+    {
+     "img": "eye",
+     "word": "eye",
+     "zh": "眼睛"
+    },
+    {
+     "img": "er",
+     "word": "ear",
+     "zh": "耳朵"
+    },
+    {
+     "img": "nose",
+     "word": "nose",
+     "zh": "鼻子"
+    },
+    {
+     "img": "shou",
+     "word": "hand",
+     "zh": "手"
+    }
+   ],
+   "quiz": []
+  },
+  {
+   "title": "出行",
+   "items": [
+    {
+     "img": "bus",
+     "word": "bus",
+     "zh": "公交车"
+    },
+    {
+     "img": "che",
+     "word": "car",
+     "zh": "汽车"
+    },
+    {
+     "img": "train",
+     "word": "train",
+     "zh": "火车"
+    },
+    {
+     "img": "plane",
+     "word": "plane",
+     "zh": "飞机"
+    },
+    {
+     "img": "boat",
+     "word": "boat",
+     "zh": "小船"
+    }
+   ],
+   "quiz": []
+  },
+  {
+   "title": "我的东西",
+   "items": [
+    {
+     "img": "book",
+     "word": "book",
+     "zh": "书"
+    },
+    {
+     "img": "pencil",
+     "word": "pencil",
+     "zh": "铅笔"
+    },
+    {
+     "img": "cup",
+     "word": "cup",
+     "zh": "杯子"
+    },
+    {
+     "img": "ball",
+     "word": "ball",
+     "zh": "球"
+    },
+    {
+     "img": "hat",
+     "word": "hat",
+     "zh": "帽子"
+    }
+   ],
+   "quiz": []
+  },
+  {
+   "title": "颜色",
+   "items": [
+    {
+     "img": "red",
+     "word": "red",
+     "zh": "红色"
+    },
+    {
+     "img": "yellow",
+     "word": "yellow",
+     "zh": "黄色"
+    },
+    {
+     "img": "blue",
+     "word": "blue",
+     "zh": "蓝色"
+    },
+    {
+     "img": "green",
+     "word": "green",
+     "zh": "绿色"
+    },
+    {
+     "img": "pink",
+     "word": "pink",
+     "zh": "粉色"
+    }
+   ],
+   "quiz": []
+  },
+  {
+   "title": "动作",
+   "items": [
+    {
+     "img": "walk",
+     "word": "walk",
+     "zh": "走"
+    },
+    {
+     "img": "run",
+     "word": "run",
+     "zh": "跑"
+    },
+    {
+     "img": "jump",
+     "word": "jump",
+     "zh": "跳"
+    },
+    {
+     "img": "sit",
+     "word": "sit",
+     "zh": "坐"
+    },
+    {
+     "img": "sleep",
+     "word": "sleep",
+     "zh": "睡觉"
+    }
+   ],
+   "quiz": []
+  },
+  {
+   "title": "心情",
+   "items": [
+    {
+     "img": "happy",
+     "word": "happy",
+     "zh": "开心"
+    },
+    {
+     "img": "sad",
+     "word": "sad",
+     "zh": "难过"
+    },
+    {
+     "img": "angry",
+     "word": "angry",
+     "zh": "生气"
+    },
+    {
+     "img": "scared",
+     "word": "scared",
+     "zh": "害怕"
+    },
+    {
+     "img": "tired",
+     "word": "tired",
+     "zh": "累"
+    }
+   ],
+   "quiz": []
+  },
+  {
+   "title": "更多水果",
+   "items": [
+    {
+     "img": "strawberry",
+     "word": "strawberry",
+     "zh": "草莓"
+    },
+    {
+     "img": "peach",
+     "word": "peach",
+     "zh": "桃子"
+    },
+    {
+     "img": "melon",
+     "word": "watermelon",
+     "zh": "西瓜"
+    },
+    {
+     "img": "cherry",
+     "word": "cherry",
+     "zh": "樱桃"
+    },
+    {
+     "img": "pineapple",
+     "word": "pineapple",
+     "zh": "菠萝"
+    }
+   ],
+   "quiz": []
+  },
+  {
+   "title": "衣服",
+   "items": [
+    {
+     "img": "coat",
+     "word": "coat",
+     "zh": "外套"
+    },
+    {
+     "img": "dress",
+     "word": "dress",
+     "zh": "裙子"
+    },
+    {
+     "img": "pants",
+     "word": "pants",
+     "zh": "裤子"
+    },
+    {
+     "img": "socks",
+     "word": "socks",
+     "zh": "袜子"
+    },
+    {
+     "img": "scarf",
+     "word": "scarf",
+     "zh": "围巾"
+    }
+   ],
+   "quiz": []
+  },
+  {
+   "title": "天气",
+   "items": [
+    {
+     "img": "sunny",
+     "word": "sunny",
+     "zh": "晴天"
+    },
+    {
+     "img": "yu_rain",
+     "word": "rainy",
+     "zh": "下雨"
+    },
+    {
+     "img": "snow",
+     "word": "snowy",
+     "zh": "下雪"
+    },
+    {
+     "img": "wind",
+     "word": "windy",
+     "zh": "刮风"
+    },
+    {
+     "img": "cloudy",
+     "word": "cloudy",
+     "zh": "阴天"
+    }
+   ],
+   "quiz": []
+  },
+  {
+   "title": "交通",
+   "items": [
+    {
+     "img": "bicycle",
+     "word": "bike",
+     "zh": "自行车"
+    },
+    {
+     "img": "ship",
+     "word": "ship",
+     "zh": "轮船"
+    },
+    {
+     "img": "truck",
+     "word": "truck",
+     "zh": "卡车"
+    },
+    {
+     "img": "taxi",
+     "word": "taxi",
+     "zh": "出租车"
+    },
+    {
+     "img": "helicopter",
+     "word": "helicopter",
+     "zh": "直升机"
+    }
+   ],
+   "quiz": []
+  },
+  {
+   "title": "海洋动物",
+   "items": [
+    {
+     "img": "yu_fish",
+     "word": "fish",
+     "zh": "鱼"
+    },
+    {
+     "img": "shark",
+     "word": "shark",
+     "zh": "鲨鱼"
+    },
+    {
+     "img": "crab",
+     "word": "crab",
+     "zh": "螃蟹"
+    },
+    {
+     "img": "octopus",
+     "word": "octopus",
+     "zh": "章鱼"
+    },
+    {
+     "img": "whale",
+     "word": "whale",
+     "zh": "鲸鱼"
+    }
+   ],
+   "quiz": []
+  },
+  {
+   "title": "动物园（二）",
+   "items": [
+    {
+     "img": "giraffe",
+     "word": "giraffe",
+     "zh": "长颈鹿"
+    },
+    {
+     "img": "zebra",
+     "word": "zebra",
+     "zh": "斑马"
+    },
+    {
+     "img": "fox",
+     "word": "fox",
+     "zh": "狐狸"
+    },
+    {
+     "img": "deer",
+     "word": "deer",
+     "zh": "小鹿"
+    },
+    {
+     "img": "mouse",
+     "word": "mouse",
+     "zh": "老鼠"
+    }
+   ],
+   "quiz": []
+  },
+  {
+   "title": "蔬菜",
+   "items": [
+    {
+     "img": "carrot",
+     "word": "carrot",
+     "zh": "胡萝卜"
+    },
+    {
+     "img": "tomato",
+     "word": "tomato",
+     "zh": "西红柿"
+    },
+    {
+     "img": "potato",
+     "word": "potato",
+     "zh": "土豆"
+    },
+    {
+     "img": "cucumber",
+     "word": "cucumber",
+     "zh": "黄瓜"
+    },
+    {
+     "img": "onion",
+     "word": "onion",
+     "zh": "洋葱"
+    }
+   ],
+   "quiz": []
+  },
+  {
+   "title": "好吃的（二）",
+   "items": [
+    {
+     "img": "sandwich",
+     "word": "sandwich",
+     "zh": "三明治"
+    },
+    {
+     "img": "hamburger",
+     "word": "hamburger",
+     "zh": "汉堡"
+    },
+    {
+     "img": "pizza",
+     "word": "pizza",
+     "zh": "披萨"
+    },
+    {
+     "img": "ice_cream",
+     "word": "ice cream",
+     "zh": "冰淇淋"
+    },
+    {
+     "img": "cookie",
+     "word": "cookie",
+     "zh": "饼干"
+    }
+   ],
+   "quiz": []
+  },
+  {
+   "title": "玩具",
+   "items": [
+    {
+     "img": "teddy_bear",
+     "word": "teddy bear",
+     "zh": "玩具熊"
+    },
+    {
+     "img": "doll",
+     "word": "doll",
+     "zh": "洋娃娃"
+    },
+    {
+     "img": "blocks",
+     "word": "blocks",
+     "zh": "积木"
+    },
+    {
+     "img": "puzzle",
+     "word": "puzzle",
+     "zh": "拼图"
+    },
+    {
+     "img": "kite",
+     "word": "kite",
+     "zh": "风筝"
+    }
+   ],
+   "quiz": []
+  },
+  {
+   "title": "乐器",
+   "items": [
+    {
+     "img": "piano",
+     "word": "piano",
+     "zh": "钢琴"
+    },
+    {
+     "img": "guitar",
+     "word": "guitar",
+     "zh": "吉他"
+    },
+    {
+     "img": "violin",
+     "word": "violin",
+     "zh": "小提琴"
+    },
+    {
+     "img": "trumpet",
+     "word": "trumpet",
+     "zh": "小号"
+    },
+    {
+     "img": "drum",
+     "word": "drum",
+     "zh": "鼓"
+    }
+   ],
+   "quiz": []
+  },
+  {
+   "title": "学习用品",
+   "items": [
+    {
+     "img": "eraser",
+     "word": "eraser",
+     "zh": "橡皮"
+    },
+    {
+     "img": "ruler",
+     "word": "ruler",
+     "zh": "尺子"
+    },
+    {
+     "img": "crayons",
+     "word": "crayons",
+     "zh": "蜡笔"
+    },
+    {
+     "img": "notebook",
+     "word": "notebook",
+     "zh": "本子"
+    },
+    {
+     "img": "globe",
+     "word": "globe",
+     "zh": "地球仪"
+    }
+   ],
+   "quiz": []
+  },
+  {
+   "title": "家里",
+   "items": [
+    {
+     "img": "sofa",
+     "word": "sofa",
+     "zh": "沙发"
+    },
+    {
+     "img": "fridge",
+     "word": "fridge",
+     "zh": "冰箱"
+    },
+    {
+     "img": "tv",
+     "word": "TV",
+     "zh": "电视"
+    },
+    {
+     "img": "phone",
+     "word": "phone",
+     "zh": "电话"
+    },
+    {
+     "img": "key",
+     "word": "key",
+     "zh": "钥匙"
+    }
+   ],
+   "quiz": []
+  },
+  {
+   "title": "运动",
+   "items": [
+    {
+     "img": "football",
+     "word": "football",
+     "zh": "足球"
+    },
+    {
+     "img": "basketball",
+     "word": "basketball",
+     "zh": "篮球"
+    },
+    {
+     "img": "swim",
+     "word": "swim",
+     "zh": "游泳"
+    },
+    {
+     "img": "bicycle",
+     "word": "bike",
+     "zh": "自行车"
+    },
+    {
+     "img": "skipping",
+     "word": "jump rope",
+     "zh": "跳绳"
+    }
+   ],
+   "quiz": []
+  }
+ ]
+}

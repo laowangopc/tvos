@@ -1,0 +1,174 @@
+{
+ "id": "people",
+ "name": "身边的人",
+ "desc": "家人和各行各业",
+ "lang": "zh",
+ "lessons": [
+  {
+   "title": "我的家人",
+   "items": [
+    {
+     "img": "grandpa",
+     "word": "爷爷",
+     "say": "爷爷，爸爸的爸爸"
+    },
+    {
+     "img": "grandma",
+     "word": "奶奶",
+     "say": "奶奶，爸爸的妈妈"
+    },
+    {
+     "img": "dad",
+     "word": "爸爸",
+     "say": "爸爸，很爱我"
+    },
+    {
+     "img": "mom",
+     "word": "妈妈",
+     "say": "妈妈，很爱我"
+    },
+    {
+     "img": "baby",
+     "word": "宝宝",
+     "say": "宝宝，家里最小的"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "爸爸的妈妈叫什么？",
+     "a": "grandma",
+     "w": [
+      "mom",
+      "baby"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "他们在工作（一）",
+   "items": [
+    {
+     "img": "driver",
+     "word": "司机",
+     "say": "司机，开车送大家"
+    },
+    {
+     "img": "waiter",
+     "word": "服务员",
+     "say": "服务员，给客人端菜"
+    },
+    {
+     "img": "cleaner",
+     "word": "清洁工",
+     "say": "清洁工，把街道扫干净"
+    },
+    {
+     "img": "barber",
+     "word": "理发师",
+     "say": "理发师，给我们剪头发"
+    },
+    {
+     "img": "musician",
+     "word": "音乐家",
+     "say": "音乐家，演奏好听的音乐"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "头发长了，要找谁？",
+     "a": "barber",
+     "w": [
+      "driver",
+      "cleaner"
+     ]
+    },
+    {
+     "q": "把街道扫干净的是谁？",
+     "a": "cleaner",
+     "w": [
+      "waiter",
+      "musician"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "他们在工作（二）",
+   "items": [
+    {
+     "img": "fisherman",
+     "word": "渔民",
+     "say": "渔民，在海上打鱼"
+    },
+    {
+     "img": "librarian",
+     "word": "图书管理员",
+     "say": "图书管理员，整理图书"
+    },
+    {
+     "img": "zookeeper",
+     "word": "饲养员",
+     "say": "饲养员，照顾动物园的动物"
+    },
+    {
+     "img": "gardener",
+     "word": "园丁",
+     "say": "园丁，修剪花草"
+    },
+    {
+     "img": "photographer",
+     "word": "摄影师",
+     "say": "摄影师，拍好看的照片"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "在海上打鱼的是谁？",
+     "a": "fisherman",
+     "w": [
+      "gardener",
+      "librarian"
+     ]
+    },
+    {
+     "q": "照顾动物园动物的是谁？",
+     "a": "zookeeper",
+     "w": [
+      "photographer",
+      "fisherman"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "他们在工作（三）",
+   "items": [
+    {
+     "img": "singer",
+     "word": "歌手",
+     "say": "歌手，唱好听的歌"
+    },
+    {
+     "img": "baker",
+     "word": "面包师",
+     "say": "面包师，烤香喷喷的面包"
+    },
+    {
+     "img": "go_school",
+     "word": "学生",
+     "say": "我是学生，背着书包去上学"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "烤面包的是谁？",
+     "a": "baker",
+     "w": [
+      "singer",
+      "go_school"
+     ]
+    }
+   ]
+  }
+ ]
+}

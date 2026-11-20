@@ -1,0 +1,70 @@
+{
+ "id": "opposites",
+ "name": "反义词",
+ "desc": "大和小、高和矮……",
+ "lang": "zh",
+ "lessons": [
+  {
+   "title": "反义词（一）",
+   "items": [
+    {
+     "img": "big_small",
+     "word": "大和小",
+     "say": "大和小，大象大，老鼠小"
+    },
+    {
+     "img": "tall_short",
+     "word": "高和矮",
+     "say": "高和矮，长颈鹿高，乌龟矮"
+    },
+    {
+     "img": "many_few",
+     "word": "多和少",
+     "say": "多和少，这边多，那边少"
+    },
+    {
+     "img": "long_short",
+     "word": "长和短",
+     "say": "长和短，这支铅笔长，那支铅笔短"
+    },
+    {
+     "img": "fast_slow",
+     "word": "快和慢",
+     "say": "快和慢，兔子跑得快，蜗牛爬得慢"
+    }
+   ],
+   "quiz": []
+  },
+  {
+   "title": "反义词（二）",
+   "items": [
+    {
+     "img": "hot_cold",
+     "word": "冷和热",
+     "say": "冷和热，热热的可可，冷冷的冰棍"
+    },
+    {
+     "img": "open_close",
+     "word": "开和关",
+     "say": "开和关，一扇门开着，一扇门关着"
+    },
+    {
+     "img": "full_empty",
+     "word": "满和空",
+     "say": "满和空，一杯满，一杯空"
+    },
+    {
+     "img": "clean_dirty",
+     "word": "干净和脏",
+     "say": "干净和脏，一件干净，一件脏了"
+    },
+    {
+     "img": "up_down",
+     "word": "上和下",
+     "say": "上和下，气球往上飞，皮球往下掉"
+    }
+   ],
+   "quiz": []
+  }
+ ]
+}

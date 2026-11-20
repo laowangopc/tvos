@@ -25,9 +25,19 @@ class Learning {
     companion object {
         val io = Executors.newSingleThreadExecutor()
 
-        fun hanzi(ctx: Context): List<Hanzi> = Courses.parseHanzi(
-            ctx.assets.open("course/hanzi1.json").use { it.readBytes().toString(Charsets.UTF_8) })
+        private fun read(ctx: Context, name: String) = ctx.assets.open("course/$name").use { it.readBytes().toString(Charsets.UTF_8) }
 
-        fun courses(ctx: Context) = Courses.all(hanzi(ctx))
+        @Volatile private var cached: List<Course>? = null
+
+        /** 课程内容：识字各级 hanzi1.json、hanzi2.json……，看图认词 english.json、world.json */
+        fun content(ctx: Context): Content {
+            val files = ctx.assets.list("course").orEmpty().toSet()
+            val hanzi = generateSequence(1) { it + 1 }.map { "hanzi$it.json" }.takeWhile { it in files }
+                .map { Courses.parseHanzi(read(ctx, it)) }.toList()
+            val words = Courses.WORD_FILES.map { "$it.json" }.filter { it in files }.map { Courses.parseWords(read(ctx, it)) }
+            return Content(hanzi, words)
+        }
+
+        fun courses(ctx: Context): List<Course> = cached ?: Courses.all(content(ctx)).also { cached = it }
     }
 }

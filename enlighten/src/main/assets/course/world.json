@@ -1,0 +1,1060 @@
+{
+ "id": "world",
+ "name": "认识世界",
+ "desc": "交通、职业、四季、安全",
+ "lang": "zh",
+ "lessons": [
+  {
+   "title": "交通工具",
+   "items": [
+    {
+     "img": "bus",
+     "word": "公交车",
+     "say": "公交车，很多人一起坐的车"
+    },
+    {
+     "img": "train",
+     "word": "火车",
+     "say": "火车，长长的，在铁轨上跑"
+    },
+    {
+     "img": "plane",
+     "word": "飞机",
+     "say": "飞机，在天上飞"
+    },
+    {
+     "img": "ship",
+     "word": "轮船",
+     "say": "轮船，在大海上航行"
+    },
+    {
+     "img": "bicycle",
+     "word": "自行车",
+     "say": "自行车，两个轮子，用脚蹬"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "在天上飞的是什么？",
+     "a": "plane",
+     "w": [
+      "bus",
+      "bicycle"
+     ]
+    },
+    {
+     "q": "在大海上航行的是什么？",
+     "a": "ship",
+     "w": [
+      "train",
+      "bus"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "特别的车",
+   "items": [
+    {
+     "img": "fire_engine",
+     "word": "消防车",
+     "say": "消防车，着火了来灭火"
+    },
+    {
+     "img": "ambulance",
+     "word": "救护车",
+     "say": "救护车，送病人去医院"
+    },
+    {
+     "img": "police_car",
+     "word": "警车",
+     "say": "警车，警察叔叔开的车"
+    },
+    {
+     "img": "taxi",
+     "word": "出租车",
+     "say": "出租车，招手就能坐"
+    },
+    {
+     "img": "rocket",
+     "word": "火箭",
+     "say": "火箭，飞向太空"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "着火了，哪辆车会来？",
+     "a": "fire_engine",
+     "w": [
+      "ambulance",
+      "taxi"
+     ]
+    },
+    {
+     "q": "有人受伤了，哪辆车送他去医院？",
+     "a": "ambulance",
+     "w": [
+      "rocket",
+      "taxi"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "各行各业（一）",
+   "items": [
+    {
+     "img": "doctor",
+     "word": "医生",
+     "say": "医生，给病人看病"
+    },
+    {
+     "img": "nurse",
+     "word": "护士",
+     "say": "护士，照顾病人"
+    },
+    {
+     "img": "teacher",
+     "word": "老师",
+     "say": "老师，教我们知识"
+    },
+    {
+     "img": "police",
+     "word": "警察",
+     "say": "警察，保护大家的安全"
+    },
+    {
+     "img": "firefighter",
+     "word": "消防员",
+     "say": "消防员，勇敢地去灭火"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "生病了，要找谁看病？",
+     "a": "doctor",
+     "w": [
+      "teacher",
+      "firefighter"
+     ]
+    },
+    {
+     "q": "在学校里教我们知识的是谁？",
+     "a": "teacher",
+     "w": [
+      "doctor",
+      "firefighter"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "各行各业（二）",
+   "items": [
+    {
+     "img": "chef",
+     "word": "厨师",
+     "say": "厨师，做出好吃的饭菜"
+    },
+    {
+     "img": "farmer",
+     "word": "农民",
+     "say": "农民，种粮食和蔬菜"
+    },
+    {
+     "img": "pilot",
+     "word": "飞行员",
+     "say": "飞行员，开飞机"
+    },
+    {
+     "img": "courier",
+     "word": "快递员",
+     "say": "快递员，把包裹送到家"
+    },
+    {
+     "img": "builder",
+     "word": "建筑工人",
+     "say": "建筑工人，盖起高楼大房子"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "谁种出了我们吃的粮食和蔬菜？",
+     "a": "farmer",
+     "w": [
+      "pilot",
+      "courier"
+     ]
+    },
+    {
+     "q": "谁开飞机？",
+     "a": "pilot",
+     "w": [
+      "chef",
+      "builder"
+     ]
+    },
+    {
+     "q": "谁盖房子？",
+     "a": "builder",
+     "w": [
+      "chef",
+      "farmer"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "四季",
+   "items": [
+    {
+     "img": "spring",
+     "word": "春天",
+     "say": "春天，花开了，小燕子飞回来了"
+    },
+    {
+     "img": "summer",
+     "word": "夏天",
+     "say": "夏天，天气很热，可以去海边玩"
+    },
+    {
+     "img": "autumn",
+     "word": "秋天",
+     "say": "秋天，树叶变黄，落下来"
+    },
+    {
+     "img": "winter",
+     "word": "冬天",
+     "say": "冬天，很冷，会下雪"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "下雪了，可以堆雪人，是什么季节？",
+     "a": "winter",
+     "w": [
+      "summer",
+      "spring"
+     ]
+    },
+    {
+     "q": "树叶变黄，一片片落下来，是什么季节？",
+     "a": "autumn",
+     "w": [
+      "spring",
+      "summer"
+     ]
+    },
+    {
+     "q": "天气很热，可以去海边玩水，是什么季节？",
+     "a": "summer",
+     "w": [
+      "winter",
+      "autumn"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "天气",
+   "items": [
+    {
+     "img": "yu_rain",
+     "word": "下雨",
+     "say": "下雨，天上落下雨点"
+    },
+    {
+     "img": "snow",
+     "word": "下雪",
+     "say": "下雪，白白的雪花飘下来"
+    },
+    {
+     "img": "wind",
+     "word": "刮风",
+     "say": "刮风，树叶被风吹得摇来摇去"
+    },
+    {
+     "img": "lightning",
+     "word": "打雷",
+     "say": "打雷，天上有闪电，轰隆隆"
+    },
+    {
+     "img": "rainbow",
+     "word": "彩虹",
+     "say": "彩虹，雨停了，天上出现七种颜色"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "雨停了，天上出现了好多颜色，那是什么？",
+     "a": "rainbow",
+     "w": [
+      "snow",
+      "wind"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "安全小常识",
+   "items": [
+    {
+     "img": "crossing",
+     "word": "斑马线",
+     "say": "斑马线，过马路要走斑马线"
+    },
+    {
+     "img": "traffic_light",
+     "word": "红绿灯",
+     "say": "红绿灯，红灯停，绿灯行"
+    },
+    {
+     "img": "wash_hands",
+     "word": "洗手",
+     "say": "洗手，吃饭前要把手洗干净"
+    },
+    {
+     "img": "umbrella",
+     "word": "雨伞",
+     "say": "雨伞，下雨出门要带伞"
+    },
+    {
+     "img": "toothbrush",
+     "word": "刷牙",
+     "say": "刷牙，早上晚上都要刷牙"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "过马路，要走哪里？",
+     "a": "crossing",
+     "w": [
+      "wash_hands",
+      "umbrella"
+     ]
+    },
+    {
+     "q": "吃饭前，要先做什么？",
+     "a": "wash_hands",
+     "w": [
+      "umbrella",
+      "crossing"
+     ]
+    },
+    {
+     "q": "下雨了，出门要带什么？",
+     "a": "umbrella",
+     "w": [
+      "toothbrush",
+      "crossing"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "动物朋友",
+   "items": [
+    {
+     "img": "whale",
+     "word": "鲸鱼",
+     "say": "鲸鱼，住在大海里，个子特别大"
+    },
+    {
+     "img": "penguin",
+     "word": "企鹅",
+     "say": "企鹅，住在冰天雪地里"
+    },
+    {
+     "img": "owl",
+     "word": "猫头鹰",
+     "say": "猫头鹰，白天睡觉，晚上醒着"
+    },
+    {
+     "img": "bee",
+     "word": "蜜蜂",
+     "say": "蜜蜂，会采花蜜"
+    },
+    {
+     "img": "frog",
+     "word": "青蛙",
+     "say": "青蛙，会捉害虫，呱呱叫"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "谁住在大海里？",
+     "a": "whale",
+     "w": [
+      "owl",
+      "bee"
+     ]
+    },
+    {
+     "q": "谁白天睡觉，晚上醒着？",
+     "a": "owl",
+     "w": [
+      "bee",
+      "frog"
+     ]
+    },
+    {
+     "q": "谁会采花蜜？",
+     "a": "bee",
+     "w": [
+      "penguin",
+      "whale"
+     ]
+    },
+    {
+     "q": "谁住在冰天雪地里？",
+     "a": "penguin",
+     "w": [
+      "frog",
+      "bee"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "海洋动物",
+   "items": [
+    {
+     "img": "shark",
+     "word": "鲨鱼",
+     "say": "鲨鱼，海里游得很快"
+    },
+    {
+     "img": "starfish",
+     "word": "海星",
+     "say": "海星，像一颗星星"
+    },
+    {
+     "img": "seahorse",
+     "word": "海马",
+     "say": "海马，长得像小马"
+    },
+    {
+     "img": "jellyfish",
+     "word": "水母",
+     "say": "水母，软软的，在水里飘"
+    },
+    {
+     "img": "octopus",
+     "word": "章鱼",
+     "say": "章鱼，有八条腿"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "有八条腿的是谁？",
+     "a": "octopus",
+     "w": [
+      "starfish",
+      "shark"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "小昆虫",
+   "items": [
+    {
+     "img": "ladybug",
+     "word": "瓢虫",
+     "say": "瓢虫，红衣服上有黑点点"
+    },
+    {
+     "img": "dragonfly",
+     "word": "蜻蜓",
+     "say": "蜻蜓，会吃蚊子"
+    },
+    {
+     "img": "cicada",
+     "word": "知了",
+     "say": "知了，夏天在树上叫"
+    },
+    {
+     "img": "grasshopper",
+     "word": "蚂蚱",
+     "say": "蚂蚱，跳得很远"
+    },
+    {
+     "img": "ant",
+     "word": "蚂蚁",
+     "say": "蚂蚁，力气很大，会搬东西"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "夏天在树上知了知了叫的是谁？",
+     "a": "cicada",
+     "w": [
+      "ladybug",
+      "ant"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "植物",
+   "items": [
+    {
+     "img": "sunflower",
+     "word": "向日葵",
+     "say": "向日葵，跟着太阳转"
+    },
+    {
+     "img": "lotus",
+     "word": "荷花",
+     "say": "荷花，长在池塘里"
+    },
+    {
+     "img": "cactus",
+     "word": "仙人掌",
+     "say": "仙人掌，身上有刺，不怕干"
+    },
+    {
+     "img": "pine",
+     "word": "松树",
+     "say": "松树，冬天也是绿的"
+    },
+    {
+     "img": "maple_leaf",
+     "word": "枫叶",
+     "say": "枫叶，秋天变红"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "长在池塘里的花是什么？",
+     "a": "lotus",
+     "w": [
+      "sunflower",
+      "cactus"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "田里的庄稼",
+   "items": [
+    {
+     "img": "wheat",
+     "word": "小麦",
+     "say": "小麦，可以做面粉"
+    },
+    {
+     "img": "rice_plant",
+     "word": "水稻",
+     "say": "水稻，结出大米"
+    },
+    {
+     "img": "cotton",
+     "word": "棉花",
+     "say": "棉花，可以做棉衣"
+    },
+    {
+     "img": "corn",
+     "word": "玉米",
+     "say": "玉米，黄黄的一粒一粒"
+    },
+    {
+     "img": "bamboo_shoot",
+     "word": "竹笋",
+     "say": "竹笋，长大会变成竹子"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "我们吃的大米是从哪里来的？",
+     "a": "rice_plant",
+     "w": [
+      "wheat",
+      "cotton"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "天空和太空",
+   "items": [
+    {
+     "img": "earth_planet",
+     "word": "地球",
+     "say": "地球，我们住的地方"
+    },
+    {
+     "img": "moon_surface",
+     "word": "月球",
+     "say": "月球，绕着地球转"
+    },
+    {
+     "img": "astronaut",
+     "word": "宇航员",
+     "say": "宇航员，飞到太空去"
+    },
+    {
+     "img": "rocket",
+     "word": "火箭",
+     "say": "火箭，把宇航员送上太空"
+    },
+    {
+     "img": "telescope",
+     "word": "望远镜",
+     "say": "望远镜，看远处的星星"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "我们住在哪个星球上？",
+     "a": "earth_planet",
+     "w": [
+      "moon_surface",
+      "rocket"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "工程车",
+   "items": [
+    {
+     "img": "excavator",
+     "word": "挖掘机",
+     "say": "挖掘机，挖土挖坑"
+    },
+    {
+     "img": "crane_truck",
+     "word": "吊车",
+     "say": "吊车，把重东西吊起来"
+    },
+    {
+     "img": "mixer_truck",
+     "word": "水泥搅拌车",
+     "say": "水泥搅拌车，一边走一边转"
+    },
+    {
+     "img": "garbage_truck",
+     "word": "垃圾车",
+     "say": "垃圾车，把垃圾运走"
+    },
+    {
+     "img": "tractor",
+     "word": "拖拉机",
+     "say": "拖拉机，在田里干活"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "把垃圾运走的是哪辆车？",
+     "a": "garbage_truck",
+     "w": [
+      "excavator",
+      "tractor"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "我们的城市",
+   "items": [
+    {
+     "img": "school",
+     "word": "学校",
+     "say": "学校，小朋友上学的地方"
+    },
+    {
+     "img": "hospital",
+     "word": "医院",
+     "say": "医院，生病了去看医生"
+    },
+    {
+     "img": "supermarket",
+     "word": "超市",
+     "say": "超市，买东西的地方"
+    },
+    {
+     "img": "park",
+     "word": "公园",
+     "say": "公园，散步玩耍的地方"
+    },
+    {
+     "img": "library",
+     "word": "图书馆",
+     "say": "图书馆，借书看书的地方"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "生病了，要去哪里？",
+     "a": "hospital",
+     "w": [
+      "school",
+      "park"
+     ]
+    },
+    {
+     "q": "想看书，可以去哪里？",
+     "a": "library",
+     "w": [
+      "supermarket",
+      "hospital"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "更多职业",
+   "items": [
+    {
+     "img": "postman",
+     "word": "邮递员",
+     "say": "邮递员，送信送包裹"
+    },
+    {
+     "img": "dentist",
+     "word": "牙医",
+     "say": "牙医，给我们看牙齿"
+    },
+    {
+     "img": "vet",
+     "word": "兽医",
+     "say": "兽医，给小动物看病"
+    },
+    {
+     "img": "scientist",
+     "word": "科学家",
+     "say": "科学家，做实验，发明新东西"
+    },
+    {
+     "img": "artist",
+     "word": "画家",
+     "say": "画家，画出美丽的画"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "小狗生病了，要找谁？",
+     "a": "vet",
+     "w": [
+      "dentist",
+      "postman"
+     ]
+    },
+    {
+     "q": "牙疼了，要找谁？",
+     "a": "dentist",
+     "w": [
+      "vet",
+      "artist"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "自然风光",
+   "items": [
+    {
+     "img": "desert",
+     "word": "沙漠",
+     "say": "沙漠，到处都是沙子"
+    },
+    {
+     "img": "waterfall",
+     "word": "瀑布",
+     "say": "瀑布，水从高处流下来"
+    },
+    {
+     "img": "volcano",
+     "word": "火山",
+     "say": "火山，会喷出火和烟"
+    },
+    {
+     "img": "island",
+     "word": "小岛",
+     "say": "小岛，四面都是水"
+    },
+    {
+     "img": "snow_mountain",
+     "word": "雪山",
+     "say": "雪山，山顶有白白的雪"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "四面都是水的地方叫什么？",
+     "a": "island",
+     "w": [
+      "desert",
+      "volcano"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "一天的时间",
+   "items": [
+    {
+     "img": "sunrise",
+     "word": "早上",
+     "say": "早上，太阳升起来了"
+    },
+    {
+     "img": "noon",
+     "word": "中午",
+     "say": "中午，太阳在头顶上"
+    },
+    {
+     "img": "sunset",
+     "word": "傍晚",
+     "say": "傍晚，太阳要下山了"
+    },
+    {
+     "img": "night",
+     "word": "夜晚",
+     "say": "夜晚，月亮和星星出来了"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "太阳要下山了，是什么时候？",
+     "a": "sunset",
+     "w": [
+      "sunrise",
+      "noon"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "更多动物",
+   "items": [
+    {
+     "img": "camel",
+     "word": "骆驼",
+     "say": "骆驼，住在沙漠里"
+    },
+    {
+     "img": "koala",
+     "word": "考拉",
+     "say": "考拉，抱着树睡觉"
+    },
+    {
+     "img": "polar_bear",
+     "word": "北极熊",
+     "say": "北极熊，住在冰天雪地里"
+    },
+    {
+     "img": "kangaroo",
+     "word": "袋鼠",
+     "say": "袋鼠，把宝宝装在口袋里"
+    },
+    {
+     "img": "hippo",
+     "word": "河马",
+     "say": "河马，喜欢泡在水里"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "把宝宝装在口袋里的是谁？",
+     "a": "kangaroo",
+     "w": [
+      "koala",
+      "camel"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "鸟儿",
+   "items": [
+    {
+     "img": "magpie",
+     "word": "喜鹊",
+     "say": "喜鹊，叫起来喳喳喳"
+    },
+    {
+     "img": "swan",
+     "word": "天鹅",
+     "say": "天鹅，在湖里游"
+    },
+    {
+     "img": "flamingo",
+     "word": "火烈鸟",
+     "say": "火烈鸟，粉红色，一只脚站着"
+    },
+    {
+     "img": "woodpecker",
+     "word": "啄木鸟",
+     "say": "啄木鸟，给大树捉虫子"
+    },
+    {
+     "img": "eagle",
+     "word": "老鹰",
+     "say": "老鹰，飞得又高又远"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "给大树捉虫子的是谁？",
+     "a": "woodpecker",
+     "w": [
+      "swan",
+      "magpie"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "美丽的花",
+   "items": [
+    {
+     "img": "rose",
+     "word": "玫瑰",
+     "say": "玫瑰，红红的，有刺"
+    },
+    {
+     "img": "tulip",
+     "word": "郁金香",
+     "say": "郁金香，像一个小杯子"
+    },
+    {
+     "img": "chrysanthemum",
+     "word": "菊花",
+     "say": "菊花，秋天开放"
+    },
+    {
+     "img": "plum_blossom",
+     "word": "梅花",
+     "say": "梅花，冬天开放，不怕冷"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "冬天开放，不怕冷的花是什么？",
+     "a": "plum_blossom",
+     "w": [
+      "rose",
+      "tulip"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "树和种子",
+   "items": [
+    {
+     "img": "willow",
+     "word": "柳树",
+     "say": "柳树，长长的枝条"
+    },
+    {
+     "img": "apple_tree",
+     "word": "苹果树",
+     "say": "苹果树，结出红苹果"
+    },
+    {
+     "img": "seed",
+     "word": "种子",
+     "say": "种子，种在土里会发芽"
+    },
+    {
+     "img": "tea_plant",
+     "word": "茶树",
+     "say": "茶树，叶子能做茶叶"
+    },
+    {
+     "img": "sugarcane",
+     "word": "甘蔗",
+     "say": "甘蔗，甜甜的，可以做糖"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "种在土里会发芽的是什么？",
+     "a": "seed",
+     "w": [
+      "willow",
+      "sugarcane"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "太空（二）",
+   "items": [
+    {
+     "img": "sun_space",
+     "word": "太阳",
+     "say": "太阳，一颗很大很热的星星"
+    },
+    {
+     "img": "planet_ring",
+     "word": "土星",
+     "say": "土星，身上有一个大圆环"
+    },
+    {
+     "img": "spaceship",
+     "word": "空间站",
+     "say": "空间站，宇航员住在太空里的家"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "身上有一个大圆环的星球是哪个？",
+     "a": "planet_ring",
+     "w": [
+      "sun_space",
+      "spaceship"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "天气和风景",
+   "items": [
+    {
+     "img": "foggy",
+     "word": "雾",
+     "say": "雾，白茫茫的看不清"
+    },
+    {
+     "img": "storm",
+     "word": "雷雨",
+     "say": "雷雨，又打雷又下雨"
+    },
+    {
+     "img": "lake",
+     "word": "湖",
+     "say": "湖，平平静静的水"
+    },
+    {
+     "img": "grassland",
+     "word": "草原",
+     "say": "草原，一望无际的草"
+    },
+    {
+     "img": "beach",
+     "word": "沙滩",
+     "say": "沙滩，可以堆沙堡"
+    },
+    {
+     "img": "cave",
+     "word": "山洞",
+     "say": "山洞，山里面的洞"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "可以堆沙堡的地方是哪里？",
+     "a": "beach",
+     "w": [
+      "lake",
+      "grassland"
+     ]
+    }
+   ]
+  }
+ ]
+}
