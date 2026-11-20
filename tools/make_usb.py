@@ -5,7 +5,7 @@
   python3 tools/make_usb.py
 
 解压后把「简桌面」文件夹整个拷到 U 盘根目录即可。家长只需要在电视上装一个「简桌面」，
-打开后的设置向导会从 U 盘里自动装上另外两个应用（文件名 quiz.apk / manager.apk 不要改）。
+打开后的设置向导会从 U 盘里自动装上其他应用（文件名 quiz.apk / manager.apk / enlighten.apk 不要改）。
 """
 import shutil
 import sys
@@ -33,6 +33,8 @@ GUIDE = """简桌面 · 安装说明
 三、按向导设置（U 盘先不要拔）
 打开后会出现「开始使用」，从上到下做完：
   第 1 步  装上「每日一练」和「电视管家」——向导会自动从 U 盘里装，点一下就行
+          家里有学龄前的小朋友，再装上「启蒙乐园」（识字、数学、英语、认识世界）
+          装好后在 桌面设置 → 孩子模式 里把「启蒙乐园」勾成「孩子可用」
   第 2 步  设置家长密码、孩子的年级、多久答一次题
   第 3 步  把简桌面设为默认桌面、开启无障碍守护（向导会告诉你这台电视该点哪里）
 做完选「设置好了，交给孩子」。之后可以拔掉 U 盘。
@@ -52,7 +54,7 @@ def main():
     out = ROOT / "dist" / "usb" / FOLDER
     shutil.rmtree(out.parent, ignore_errors=True)
     out.mkdir(parents=True)
-    for module, name in (("launcher", FIRST), ("quiz", "quiz.apk"), ("manager", "manager.apk")):
+    for module, name in (("launcher", FIRST), ("quiz", "quiz.apk"), ("manager", "manager.apk"), ("enlighten", "enlighten.apk")):
         src = ROOT / module / "build" / "outputs" / "apk" / "release" / f"{module}-release.apk"
         if not src.exists():
             sys.exit(f"找不到 {src.relative_to(ROOT)}，请先运行 ./gradlew assembleRelease")
