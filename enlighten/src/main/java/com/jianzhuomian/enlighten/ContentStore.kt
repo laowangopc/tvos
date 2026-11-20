@@ -25,6 +25,9 @@ object ContentStore {
 
     class Entry(val path: String, val sha: String, val size: Long)
 
+    /** 一门课：整课包（第一次一次下载完）+ 每个文件 */
+    class Pack(val sha: String, val size: Long, val files: List<Entry>)
+
     private fun dir(ctx: Context) = File(ctx.filesDir, "content")
     private fun sp(ctx: Context) = ctx.getSharedPreferences("content", Context.MODE_PRIVATE)
 
@@ -33,18 +36,21 @@ object ContentStore {
 
     // ---------------------------------------------------------------- 清单
 
-    @Volatile private var index: Map<String, List<Entry>>? = null
+    @Volatile private var index: Map<String, Pack>? = null
 
-    fun parse(json: String): Map<String, List<Entry>> {
+    fun parse(json: String): Map<String, Pack> {
         val cs = JSONObject(json).getJSONObject("courses")
         return cs.keys().asSequence().associateWith { id ->
-            val a = cs.getJSONArray(id)
-            (0 until a.length()).map { i -> a.getJSONArray(i).let { Entry(it.getString(0), it.getString(1), it.getLong(2)) } }
+            val o = cs.getJSONObject(id)
+            val a = o.getJSONArray("files")
+            val pk = o.optJSONArray("pack")
+            Pack(pk?.getString(0) ?: "", pk?.getLong(1) ?: 0L,
+                (0 until a.length()).map { i -> a.getJSONArray(i).let { Entry(it.getString(0), it.getString(1), it.getLong(2)) } })
         }
     }
 
     /** 读清单：本机有、而且不太旧就用本机的；否则联网取（阻塞，后台线程调用） */
-    private fun index(ctx: Context, refresh: Boolean): Map<String, List<Entry>>? {
+    private fun index(ctx: Context, refresh: Boolean): Map<String, Pack>? {
         val local = File(dir(ctx), "index.json")
         val fresh = System.currentTimeMillis() - sp(ctx).getLong("index_at", 0) < INDEX_MAX_AGE
         if (!refresh && fresh) index?.let { return it }
@@ -66,9 +72,9 @@ object ContentStore {
     // ---------------------------------------------------------------- 下载
 
     /** 这门课还缺哪些文件。打包在应用里的课返回空 */
-    fun missing(ctx: Context, course: String, idx: Map<String, List<Entry>>): List<Entry> {
+    fun missing(ctx: Context, course: String, idx: Map<String, Pack>): List<Entry> {
         val s = sp(ctx)
-        return idx[course].orEmpty().filter { e -> file(ctx, e.path) == null || s.getString("h:" + e.path, null) != e.sha }
+        return idx[course]?.files.orEmpty().filter { e -> file(ctx, e.path) == null || s.getString("h:" + e.path, null) != e.sha }
     }
 
     /** 这门课的文件是不是都在本机（不联网，界面线程可以调） */
@@ -87,24 +93,108 @@ object ContentStore {
     val BUNDLED = setOf(Courses.HANZI, Courses.MATH)
 
     /**
-     * 把这门课缺的文件下载好（阻塞，后台线程调用）。progress(已完成, 总数)。
+     * 把这门课缺的文件下载好（阻塞，后台线程调用）。progress(已完成, 总数)：按字节算。
+     * 缺得多时下载整课包（一次请求，快）；只缺几个时单个下载。
      * 返回 true = 齐了；false = 没网或服务器有问题（课照样能上：没有图的用文字卡，没有录音的用电视朗读）
      */
-    fun ensure(ctx: Context, course: String, progress: (Int, Int) -> Unit = { _, _ -> }): Boolean {
+    fun ensure(ctx: Context, course: String, progress: (Long, Long) -> Unit = { _, _ -> }): Boolean {
         val idx = index(ctx, refresh = false) ?: return course in BUNDLED
-        var todo = missing(ctx, course, idx)
-        if (todo.isEmpty()) return true
+        if (missing(ctx, course, idx).isEmpty()) return true
         // 清单可能旧了（服务器上换过文件）：重新取一次
         val idx2 = index(ctx, refresh = true) ?: idx
-        todo = missing(ctx, course, idx2)
-        var done = 0
-        progress(0, todo.size)
-        var ok = true
-        for (e in todo) {
-            if (!download(ctx, e)) ok = false
-            progress(++done, todo.size)
+        val pack = idx2[course] ?: return true
+        var todo = missing(ctx, course, idx2)
+        if (todo.isEmpty()) return true
+        if (todo.size > PACK_THRESHOLD && pack.sha.isNotEmpty()) {
+            downloadPack(ctx, pack) { got -> progress(got, pack.size) }
+            todo = missing(ctx, course, idx2)
         }
-        return ok && missing(ctx, course, idx2).isEmpty()
+        // 剩下的（或者本来就缺得少）一个个下载
+        val total = todo.sumOf { it.size }
+        var done = 0L
+        if (todo.isNotEmpty()) progress(0, total)
+        for (e in todo) {
+            download(ctx, e)
+            done += e.size
+            progress(done, total)
+        }
+        return missing(ctx, course, idx2).isEmpty()
+    }
+
+    /** 缺的文件超过这么多就下载整课包 */
+    private const val PACK_THRESHOLD = 8
+    private const val MAX_PACK = 64L * 1024 * 1024
+
+    /** 下载整课包：核对整个包，再逐个核对包里的文件，只留下对得上的 */
+    private fun downloadPack(ctx: Context, pack: Pack, progress: (Long) -> Unit): Boolean {
+        if (pack.size > MAX_PACK || !Regex("^[0-9a-f]{64}$").matches(pack.sha)) return false
+        val tmp = File(dir(ctx), "pack.part")
+        return try {
+            dir(ctx).mkdirs()
+            val h = fetchTo("$base/f/${pack.sha.take(20)}.zip", tmp, MAX_PACK, progress)
+            if (h != pack.sha) return false
+            val want = pack.files.associateBy { it.path }
+            val edit = sp(ctx).edit()
+            java.util.zip.ZipInputStream(tmp.inputStream().buffered()).use { z ->
+                while (true) {
+                    val ze = z.nextEntry ?: break
+                    val e = want[ze.name] ?: continue
+                    if (!Regex("^(img|audio)/[A-Za-z0-9_.-]+$").matches(e.path) || e.size > MAX_FILE) continue
+                    val bytes = z.readBytes()
+                    if (sha256(bytes) != e.sha) continue
+                    if (save(ctx, e.path, bytes)) edit.putString("h:" + e.path, e.sha)
+                }
+            }
+            edit.apply()
+            true
+        } catch (_: Exception) {
+            false
+        } finally {
+            tmp.delete()
+        }
+    }
+
+    private fun sha256(b: ByteArray) = MessageDigest.getInstance("SHA-256").digest(b).joinToString("") { "%02x".format(it) }
+
+    private fun save(ctx: Context, path: String, bytes: ByteArray): Boolean {
+        val dst = File(dir(ctx), path)
+        dst.parentFile?.mkdirs()
+        val tmp = File(dst.path + ".part")
+        tmp.writeBytes(bytes)
+        if (tmp.renameTo(dst)) return true
+        dst.delete()
+        return tmp.renameTo(dst)
+    }
+
+    /** 下载到文件，边下边算 sha256（大文件不占内存）。返回 sha256 */
+    private fun fetchTo(url: String, dst: File, max: Long, progress: (Long) -> Unit): String {
+        val c = Net.open(url)
+        c.connectTimeout = 8000
+        c.readTimeout = 20000
+        try {
+            if (c.responseCode != 200) throw java.io.IOException("HTTP ${c.responseCode}")
+            val md = MessageDigest.getInstance("SHA-256")
+            var got = 0L
+            var lastReport = 0L
+            c.inputStream.use { input ->
+                dst.outputStream().use { out ->
+                    val buf = ByteArray(64 * 1024)
+                    while (true) {
+                        val n = input.read(buf)
+                        if (n < 0) break
+                        got += n
+                        if (got > max) throw java.io.IOException("too large")
+                        md.update(buf, 0, n)
+                        out.write(buf, 0, n)
+                        if (got - lastReport > 128 * 1024) { lastReport = got; progress(got) }
+                    }
+                }
+            }
+            progress(got)
+            return md.digest().joinToString("") { "%02x".format(it) }
+        } finally {
+            c.disconnect()
+        }
     }
 
     private fun download(ctx: Context, e: Entry): Boolean {
@@ -112,13 +202,7 @@ object ContentStore {
         val ext = e.path.substringAfterLast('.', "")
         return try {
             val bytes = get("$base/f/${e.sha.take(20)}.$ext", MAX_FILE)
-            val h = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
-            if (h != e.sha) return false
-            val dst = File(dir(ctx), e.path)
-            dst.parentFile?.mkdirs()
-            val tmp = File(dst.path + ".part")
-            tmp.writeBytes(bytes)
-            if (!tmp.renameTo(dst)) { dst.delete(); if (!tmp.renameTo(dst)) return false }
+            if (sha256(bytes) != e.sha || !save(ctx, e.path, bytes)) return false
             sp(ctx).edit().putString("h:" + e.path, e.sha).apply()
             true
         } catch (_: Exception) {

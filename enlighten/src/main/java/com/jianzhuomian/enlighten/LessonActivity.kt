@@ -77,7 +77,9 @@ class LessonActivity : TvActivity() {
         stage.addView(col, FrameLayout.LayoutParams(MATCH, MATCH))
         Learning.io.execute {
             val ok = ContentStore.ensure(this, courseId) { done, total ->
-                runOnUiThread { if (!isFinishing && total > 0) note.text = "已准备 $done / $total" }
+                runOnUiThread {
+                    if (!isFinishing && total > 0) note.text = "已下载 ${done * 100 / total}%（共 ${"%.1f".format(total / 1e6)}MB）"
+                }
             }
             runOnUiThread {
                 if (isFinishing) return@runOnUiThread
@@ -135,6 +137,8 @@ class LessonActivity : TvActivity() {
             is Step.Learn -> showLearn(s.card)
             is Step.Choice -> showChoice(s)
         }
+        // 下一题的图先在后台解码好
+        steps.getOrNull(index + 1)?.let { Pics.prefetch(this, imagesOf(it)) }
     }
 
     private fun next() { index++; show() }
@@ -192,16 +196,28 @@ class LessonActivity : TvActivity() {
 
     // ---------------------------------------------------------------- 选一选
 
+    /** 屏幕高度只有 540dp 左右：上面有题目时，选项卡片小一点 */
+    private fun optionSize(s: Step.Choice) = when {
+        s.prompt != Prompt.None -> dp(176)
+        s.options.size <= 2 -> dp(280)
+        else -> dp(240)
+    }
+
+    /** 这一步要显示的插图和尺寸（和下面画界面时用的一致，提前解码才能用上缓存） */
+    private fun imagesOf(step: Step): List<Pair<String, Int>> = when (step) {
+        is Step.Learn -> listOf(step.card.img to dp(270))
+        is Step.Choice -> {
+            val size = optionSize(step)
+            val prompt = (step.prompt as? Prompt.Picture)?.let { listOf(it.img to dp(172)) }.orEmpty()
+            prompt + step.options.filterIsInstance<Opt.Pic>().map { it.img to size - dp(32) }
+        }
+    }
+
     private fun showChoice(s: Step.Choice) {
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; clipChildren = false }
         promptView(s.prompt)?.let { col.addView(it.first, it.second) }
         val opts = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; clipChildren = false }
-        // 屏幕高度只有 540dp 左右：上面有题目时，选项卡片小一点
-        val size = when {
-            s.prompt != Prompt.None -> dp(176)
-            s.options.size <= 2 -> dp(280)
-            else -> dp(240)
-        }
+        val size = optionSize(s)
         val cards = s.options.mapIndexed { i, o ->
             optionView(o, size).also { card ->
                 card.setOnClickListener { choose(s, i, card) }

@@ -34,7 +34,7 @@ STATIC = HERE / "static"
 # 对外发布的文件（题库、适配档案、应用升级包），由部署工作流上传，这里只读地提供下载
 DIST_TYPES = {".json": "application/json; charset=utf-8", ".apk": "application/vnd.android.package-archive",
               # 启蒙乐园的课程内容（用到时下载）
-              ".webp": "image/webp", ".mp3": "audio/mpeg"}
+              ".webp": "image/webp", ".mp3": "audio/mpeg", ".zip": "application/zip"}
 
 POLL_SEC = 15            # 电视同步间隔（由服务器下发，以后可按负载调整）
 OFFLINE_SEC = 75         # 超过这么久没同步，认为电视关了

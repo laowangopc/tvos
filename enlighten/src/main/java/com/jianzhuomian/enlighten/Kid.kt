@@ -48,7 +48,25 @@ fun Context.kidCard(radiusDp: Int = 28, fill: Int = K.CARD) = StateListDrawable(
  * 还没有图的先画一张占位卡（彩色底 + 词），上线前换成正式插图。
  */
 object Pics {
-    private val cache = LruCache<String, Bitmap>(24)
+    /** 按内存算的缓存：最多用应用可用内存的 1/8（不超过 24MB），老电视内存小也不会撑爆 */
+    private val cache = object : LruCache<String, Bitmap>(
+        minOf(Runtime.getRuntime().maxMemory() / 8, 24L * 1024 * 1024).toInt()
+    ) {
+        override fun sizeOf(key: String, value: Bitmap) = value.byteCount
+    }
+
+    private val io = java.util.concurrent.Executors.newSingleThreadExecutor()
+
+    /** 提前在后台解码（下一题要用的图），换题时不卡 */
+    fun prefetch(ctx: Context, wanted: List<Pair<String, Int>>) {
+        val app = ctx.applicationContext
+        io.execute {
+            for ((img, size) in wanted) {
+                val key = "$img@$size"
+                if (cache.get(key) == null) load(app, img, size)?.let { cache.put(key, it) }
+            }
+        }
+    }
 
     fun has(ctx: Context, img: String) = try {
         ctx.assets.open("img/$img.webp").close(); true
@@ -79,7 +97,8 @@ object Pics {
             var s = 1
             while (o.outWidth / (s * 2) >= size) s *= 2
             (open(ctx, img) ?: return null).use {
-                BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = s })
+                // 插图没有透明部分：用 RGB_565，内存只要一半
+                BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = s; inPreferredConfig = Bitmap.Config.RGB_565 })
             }?.let { Bitmap.createScaledBitmap(it, size, size, true) }
         } catch (_: Exception) {
             null

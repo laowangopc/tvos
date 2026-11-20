@@ -10,6 +10,7 @@
 
 打包进应用的：每门课都会说的话 + BUNDLED 里的课（装好就能离线上课）。
 其余课程的文件放到服务器 /dist/enlighten/f/<内容指纹>.<后缀>：文件名由内容决定，内容变了地址就变，电视不会拿到旧缓存。
+每门课另有一个整课包（zip）：第一次打开时一次下载完；以后只缺几个文件时单独下载。
 """
 import argparse
 import hashlib
@@ -72,9 +73,10 @@ def main():
         print(f"应用里打包：{len(want)} 个文件，{size / 1e6:.1f}MB（删 {len(extra)}，更新 {len(wrong)}）")
 
     if a.dist:
+        import zipfile
         shutil.rmtree(DIST, ignore_errors=True)
         (DIST / "f").mkdir(parents=True)
-        index, total, files = {}, 0, {}
+        index, files = {}, {}
         for cid, fs in sorted(packs["courses"].items()):
             if cid in BUNDLED:
                 continue
@@ -87,11 +89,22 @@ def main():
                     shutil.copyfile(p, DIST / "f" / name)
                     files[name] = p.stat().st_size
                 entries.append([f, h, p.stat().st_size])
-            index[cid] = entries
+            # 整门课打成一个包：第一次打开时一次下载完，比几百个小文件快得多。
+            # 只存不压缩（webp、mp3 本来就压缩过），文件顺序和时间固定，内容不变时包也不变
+            tmp = DIST / f"{cid}.zip"
+            with zipfile.ZipFile(tmp, "w", zipfile.ZIP_STORED) as z:
+                for f, _, _ in entries:
+                    info = zipfile.ZipInfo(f, date_time=(2020, 1, 1, 0, 0, 0))
+                    z.writestr(info, source(f).read_bytes())
+            ph = sha(tmp)
+            pack = DIST / "f" / f"{ph[:20]}.zip"
+            tmp.rename(pack)
+            index[cid] = {"pack": [ph, pack.stat().st_size], "files": entries}
         total = sum(files.values())
+        packs_total = sum(v["pack"][1] for v in index.values())
         version = hashlib.sha256(json.dumps(index, sort_keys=True).encode()).hexdigest()[:16]
         (DIST / "index.json").write_text(json.dumps({"version": version, "courses": index}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-        print(f"服务器下载内容：{len(index)} 门课，{len(files)} 个文件，{total / 1e6:.1f}MB，版本 {version}")
+        print(f"服务器下载内容：{len(index)} 门课（整课包共 {packs_total / 1e6:.1f}MB），单个文件 {len(files)} 个 {total / 1e6:.1f}MB，版本 {version}")
 
 
 if __name__ == "__main__":
