@@ -144,10 +144,11 @@ class SetupActivity : TvActivity() {
         val c = caps
         val done = "✓ 已完成"
 
-        header("第 1 步 · 装上另外两个应用")
+        header("第 1 步 · 装上其他应用")
         for ((name, pkg, label, sub) in listOf(
             Quad("quiz", Peers.QUIZ, "每日一练", "定时出题，答对了才能继续看电视"),
             Quad("manager", Peers.MANAGER, "电视管家", "卸载应用、会员、手机远程管理、自动升级"),
+            Quad("enlighten", Peers.ENLIGHTEN, "启蒙乐园（可选）", "学龄前识字、数学、英语、认识世界，学完一课也能看电视"),
         )) {
             val has = Peers.installed(act, pkg)
             action("install:$name", label, when {
