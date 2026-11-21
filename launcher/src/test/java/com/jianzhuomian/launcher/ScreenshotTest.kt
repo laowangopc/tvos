@@ -217,6 +217,9 @@ class ScreenshotTest {
     fun bingCaption() {
         Family.enterParentMode()
         Family.put(Family.THEME, "midnight")
+        com.jianzhuomian.core.Pro.override = true
+        Layout.showWeather = true
+        Layout.clockStyle = "small"
         Layout.layoutMode = "grid"
         Layout.wallpaper = "bing"
         Layout.putCache("bing_title", "法国普罗旺斯-阿尔卑斯-蔚蓝海岸大区尼斯 (© Sinpong Kaewkam/Getty Images)", "bing_title_at")
