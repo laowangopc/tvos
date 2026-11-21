@@ -487,7 +487,8 @@ class HomeActivity : TvActivity() {
         topBar.removeAllViews()
         timePill = null; studyRing = null; studyText = null
         val modeLabel = if (parent) {
-            if (Family.isParentForever()) "家长模式" else "家长模式 · ${hm(Family.parentUntil())}"
+            // 显示的是家长模式自动结束的时间（不是现在几点），写清楚免得和右上角时钟混淆
+            if (Family.isParentForever()) "家长模式" else "家长模式 · ${hm(Family.parentUntil())} 自动结束"
         } else "孩子模式"
         topBar.addView(pill(if (parent) com.jianzhuomian.core.R.drawable.tv_ic_person else com.jianzhuomian.core.R.drawable.tv_ic_lock, modeLabel, "chip:mode") {
             if (Family.isParentMode()) {
@@ -784,7 +785,7 @@ class HomeActivity : TvActivity() {
         t.setTextIfChanged(when {
             s == null -> "每日一练"
             !s.enabled -> "答题已关闭"
-            Family.isParentMode() -> "家长模式"
+            Family.isParentMode() -> "家长模式不答题"
             s.paused -> "已暂停"
             s.locked || left <= 0 -> "该答题啦"
             else -> "还剩 ${(left + 59_999) / 60_000} 分钟"
