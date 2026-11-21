@@ -19,6 +19,7 @@ object Peers {
 
     const val EXTRA_UNINSTALL = "com.jianzhuomian.extra.UNINSTALL"
     const val EXTRA_MEMBER = "com.jianzhuomian.extra.MEMBER"
+    const val EXTRA_ONECLICK = "com.jianzhuomian.extra.ONECLICK"
 
     fun installed(ctx: Context, pkg: String) = try {
         ctx.packageManager.getPackageInfo(pkg, 0); true
@@ -45,6 +46,9 @@ object Peers {
     fun openManager(ctx: Context, uninstall: String? = null) = start(ctx, MANAGER, "$MANAGER.ManagerActivity") {
         if (uninstall != null) putExtra(EXTRA_UNINSTALL, uninstall)
     }
+
+    /** 在电视管家里做「一键开启」（悬浮窗、无障碍守护、默认桌面、后台白名单），不需要电脑 */
+    fun openOneClick(ctx: Context): Boolean = start(ctx, MANAGER, "$MANAGER.ManagerActivity") { putExtra(EXTRA_ONECLICK, true) }
 
     /** 打开「家长会员」页（在电视管家里） */
     fun openMember(ctx: Context): Boolean =

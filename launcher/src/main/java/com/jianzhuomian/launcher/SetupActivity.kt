@@ -187,6 +187,13 @@ class SetupActivity : TvActivity() {
         }
 
         header("第 3 步 · 让守护生效")
+        // 很多电视（比如创维酷开）找不到这些设置入口：用电视管家的「一键开启」自动打开，不需要电脑
+        if (Peers.installed(act, Peers.MANAGER) && (c?.isDefaultHome != true || c.accessibilityOn != true)) {
+            action("oneclick", "一键开启（推荐）", "▶",
+                sub = "自动设为默认桌面、开启无障碍守护和悬浮窗。需要先在开发者选项里打开「网络调试」") {
+                if (!Peers.openOneClick(act)) toast("请先装上电视管家")
+            }
+        }
         action("home", "把简桌面设为默认桌面", if (c?.isDefaultHome == true) done else "去设置 ▶",
             sub = "按遥控器主页键时回到简桌面，而不是电视原来的桌面") {
             guideThenOpen("设为默认桌面", "home",

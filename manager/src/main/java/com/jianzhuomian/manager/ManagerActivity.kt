@@ -99,8 +99,13 @@ class ManagerActivity : TvActivity() {
         if (ready) reload()
     }
 
-    /** 其他应用里点了会员功能，跳过来开通 */
+    /** 其他应用里点了会员功能，跳过来开通；设置向导点了「一键开启」，跳到设备检测并直接开始 */
     private fun openMemberIfAsked(i: Intent?): Boolean {
+        if (i?.getBooleanExtra(Peers.EXTRA_ONECLICK, false) == true) {
+            i.removeExtra(Peers.EXTRA_ONECLICK)
+            startActivity(Intent(this, DeviceActivity::class.java).putExtra(DeviceActivity.EXTRA_AUTO_ONECLICK, true))
+            return true
+        }
         if (i?.getBooleanExtra(Peers.EXTRA_MEMBER, false) != true) return false
         i.removeExtra(Peers.EXTRA_MEMBER)
         Legal.ensure(this) { startActivity(Intent(this, MemberActivity::class.java)) }
