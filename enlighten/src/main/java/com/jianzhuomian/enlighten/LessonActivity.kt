@@ -151,6 +151,9 @@ class LessonActivity : TvActivity() {
     /** 仅供截图测试：直接跳到第 i 步 */
     internal fun jumpTo(i: Int) { index = i; show() }
 
+    /** 仅供测试 */
+    internal fun stepAt(i: Int): Step? = steps.getOrNull(i)
+
     // ---------------------------------------------------------------- 认识新字
 
     /**
@@ -203,10 +206,14 @@ class LessonActivity : TvActivity() {
 
     /** 屏幕高度只有 540dp 左右：上面有题目时，选项卡片小一点 */
     private fun optionSize(s: Step.Choice) = when {
-        s.prompt != Prompt.None -> dp(176)
+        s.prompt != Prompt.None -> if (s.options.size >= 4) dp(168) else dp(176)
         s.options.size <= 2 -> dp(280)
+        s.options.size >= 4 -> dp(190)
         else -> dp(240)
     }
+
+    /** 选项之间的空隙：4 个选项时收紧，一行放得下 */
+    private fun optionGap(s: Step.Choice) = if (s.options.size >= 4) dp(10) else dp(22)
 
     /** 这一步要显示的插图和尺寸（和下面画界面时用的一致，提前解码才能用上缓存） */
     private fun imagesOf(step: Step): List<Pair<String, Int>> = when (step) {
@@ -230,7 +237,7 @@ class LessonActivity : TvActivity() {
                     v.animate().scaleX(if (has) 1.08f else 1f).scaleY(if (has) 1.08f else 1f).setDuration(160).start()
                     if (has && !busy) Voice.say(o.spoken)
                 } else card.scaleOnFocus(1.08f)
-                opts.addView(card, lp(size, size).apply { leftMargin = dp(22); rightMargin = dp(22) })
+                opts.addView(card, lp(size, size).apply { leftMargin = optionGap(s); rightMargin = optionGap(s) })
             }
         }
         col.addView(opts, lp(WRAP, WRAP).apply { topMargin = dp(if (s.prompt == Prompt.None) 0 else 22) })
@@ -261,6 +268,18 @@ class LessonActivity : TvActivity() {
                 .apply { background = kidCard(24) }, lp(dp(230), dp(156)))
             addView(text("＝ ？", 64f, K.INK, bold = true).apply { setPadding(dp(20), 0, 0, 0) })
         } to lp(WRAP, WRAP)
+        is Prompt.Minus -> LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
+            addView(ShapesView(context, p.shape, p.color, p.a, crossed = p.b).apply { background = kidCard(24) }, lp(dp(420), dp(156)))
+            addView(text("＝ ？", 64f, K.INK, bold = true).apply { setPadding(dp(24), 0, 0, 0) })
+        } to lp(WRAP, WRAP)
+        is Prompt.Pattern -> LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
+            background = kidCard(24); setPadding(dp(16), dp(10), dp(16), dp(10))
+            for (o in p.items) addView(ShapesView(context, o.shape, o.color, 1), lp(dp(92), dp(92)))
+            addView(text("？", 64f, K.FOCUS, bold = true).apply { gravity = Gravity.CENTER }, lp(dp(92), dp(92)))
+        } to lp(WRAP, WRAP)
+        is Prompt.Clock -> ClockView(this, p.hour) to lp(dp(180), dp(180))
         Prompt.None -> null
     }
 
@@ -319,7 +338,7 @@ class LessonActivity : TvActivity() {
 
     private fun finishLesson() {
         renderDots()
-        val stars = Progress.starsFor(mistakes)
+        val stars = Progress.starsFor(mistakes, lesson.review)
         Progress.save(this, lesson.id, stars)
         listenBtn.visibility = View.GONE
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER }

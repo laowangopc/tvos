@@ -121,8 +121,9 @@ object Pics {
 }
 
 /** 画 count 个同样的形状，自动排成几行 */
-class ShapesView(ctx: Context, var shape: Shape, var color: Int, var count: Int) : View(ctx) {
+class ShapesView(ctx: Context, var shape: Shape, var color: Int, var count: Int, var crossed: Int = 0) : View(ctx) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val cross = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = K.INK; strokeCap = Paint.Cap.ROUND }
 
     override fun onDraw(canvas: Canvas) {
         if (count <= 0) return
@@ -145,8 +146,17 @@ class ShapesView(ctx: Context, var shape: Shape, var color: Int, var count: Int)
             val rowOx = ox + (cols - inRow) * cell / 2
             val cx = rowOx + (i % cols + 0.5f) * cell
             val cy = oy + (row + 0.5f) * cell
+            // 减法：最后 crossed 个画淡一点，再打个叉（拿走了）
+            val gone = i >= count - crossed
+            paint.alpha = if (gone) 70 else 255
             draw(canvas, shape, cx, cy, r, paint)
+            if (gone) {
+                cross.strokeWidth = r * 0.22f
+                canvas.drawLine(cx - r * 0.8f, cy - r * 0.8f, cx + r * 0.8f, cy + r * 0.8f, cross)
+                canvas.drawLine(cx + r * 0.8f, cy - r * 0.8f, cx - r * 0.8f, cy + r * 0.8f, cross)
+            }
         }
+        paint.alpha = 255
     }
 
     companion object {
@@ -180,10 +190,45 @@ object Progress {
         if (stars > stars(ctx, lesson)) sp(ctx).edit().putInt(lesson, stars).apply()
     }
 
-    /** 错得越少星越多 */
-    fun starsFor(mistakes: Int) = when {
+    /** 错得越少星越多。闯关复习更严：全对才三颗星 */
+    fun starsFor(mistakes: Int, review: Boolean = false) = if (review) when {
+        mistakes == 0 -> 3
+        mistakes <= 2 -> 2
+        else -> 1
+    } else when {
         mistakes <= 1 -> 3
         mistakes <= 3 -> 2
         else -> 1
+    }
+}
+
+/** 钟表：只画整点（时针指向几，分针指 12） */
+class ClockView(ctx: Context, var hour: Int) : View(ctx) {
+    private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+
+    override fun onDraw(c: Canvas) {
+        val cx = width / 2f; val cy = height / 2f
+        val r = min(width, height) * 0.45f
+        p.style = Paint.Style.FILL; p.color = Color.WHITE
+        c.drawCircle(cx, cy, r, p)
+        p.style = Paint.Style.STROKE; p.strokeWidth = r * 0.07f; p.color = K.FOCUS
+        c.drawCircle(cx, cy, r, p)
+        // 刻度和数字
+        p.style = Paint.Style.FILL; p.color = K.INK; p.textAlign = Paint.Align.CENTER
+        p.textSize = r * 0.2f; p.typeface = Typeface.DEFAULT_BOLD
+        for (h in 1..12) {
+            val a = Math.toRadians(h * 30.0 - 90)
+            val tx = cx + (r * 0.78f * cos(a)).toFloat(); val ty = cy + (r * 0.78f * sin(a)).toFloat()
+            c.drawText(h.toString(), tx, ty - (p.descent() + p.ascent()) / 2, p)
+        }
+        fun hand(angleDeg: Double, len: Float, w: Float, color: Int) {
+            val a = Math.toRadians(angleDeg - 90)
+            p.color = color; p.strokeWidth = w; p.strokeCap = Paint.Cap.ROUND; p.style = Paint.Style.STROKE
+            c.drawLine(cx, cy, cx + (len * cos(a)).toFloat(), cy + (len * sin(a)).toFloat(), p)
+        }
+        hand(0.0, r * 0.68f, r * 0.06f, K.SUB)               // 分针指 12
+        hand((hour % 12) * 30.0, r * 0.45f, r * 0.1f, K.INK)  // 时针
+        p.style = Paint.Style.FILL; p.color = K.FOCUS
+        c.drawCircle(cx, cy, r * 0.07f, p)
     }
 }

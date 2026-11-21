@@ -20,7 +20,7 @@ class CourseTest {
         assertEquals(30, hanzi.size)
         assertEquals(30, hanzi.map { it.c }.toSet().size)
         assertEquals(30, hanzi.map { it.img }.toSet().size)
-        assertEquals(6, Courses.hanzi(hanzi).lessons.size)
+        assertEquals(6, Courses.hanzi(hanzi).lessons.count { !it.review })
     }
 
     @Test fun everyChoiceIsWellFormed() {
@@ -31,6 +31,14 @@ class CourseTest {
                 when (val p = s.prompt) {
                     is Prompt.Count -> assertEquals(p.n, (s.options[s.answer] as Opt.Num).n)
                     is Prompt.Sum -> assertEquals(p.a + p.b, (s.options[s.answer] as Opt.Num).n)
+                    is Prompt.Minus -> assertEquals(p.a - p.b, (s.options[s.answer] as Opt.Num).n)
+                    is Prompt.Clock -> assertEquals("${p.hour} 点", (s.options[s.answer] as Opt.Text).t)
+                    is Prompt.Pattern -> {
+                        // 规律：第 6 个和周期前面的一样
+                        val seq = p.items
+                        val period = (1..3).first { k -> (k until seq.size).all { seq[it] == seq[it - k] } }
+                        assertEquals(seq[5 - period], s.options[s.answer])
+                    }
                     else -> {}
                 }
             }
@@ -86,7 +94,7 @@ class CourseTest {
 
     @Test fun wordLessonsTeachEveryItemAndQuizAtTheEnd() {
         for (w in content.words) for ((i, wl) in w.lessons.withIndex()) {
-            val steps = courses.first { it.id == w.id }.lessons[i].build(Random(i))
+            val steps = courses.first { it.id == w.id }.lessons.first { it.id == "${w.id}-${i + 1}" }.build(Random(i))
             assertEquals(wl.items.map { it.word }, steps.filterIsInstance<Step.Learn>().map { it.card.big })
             val choices = steps.filterIsInstance<Step.Choice>()
             val practised = choices.map { s -> (s.options[s.answer] as? Opt.Pic)?.img ?: wl.items.first { it.word == (s.options[s.answer] as Opt.Text).t }.img }.toSet()
@@ -101,5 +109,44 @@ class CourseTest {
             assertEquals(Courses.LISTEN_EN, s.speech)
             assertEquals((s.options[s.answer] as Opt.Pic).word, s.extra)
         }
+    }
+
+    @Test fun reviewLessonsEveryThree() {
+        for (c in courses) {
+            val plain = c.lessons.count { !it.review }
+            assertEquals("${c.id} 复习课数量", plain / Courses.REVIEW_EVERY, c.lessons.count { it.review })
+            c.lessons.forEachIndexed { i, l -> if (l.review) assertTrue("${c.id} 复习课位置", i % (Courses.REVIEW_EVERY + 1) == Courses.REVIEW_EVERY) }
+            for (l in c.lessons.filter { it.review }) {
+                val steps = l.build(Random(1))
+                assertTrue("${l.id} 复习课只考不教", steps.none { it is Step.Learn })
+                assertTrue("${l.id} 至少 ${Courses.REVIEW_QUESTIONS} 题", steps.size >= Courses.REVIEW_QUESTIONS)
+            }
+        }
+    }
+
+    @Test fun laterLessonsHaveFourOptionsAndLookalikes() {
+        val h = courses.first { it.id == "hanzi" }
+        val third = h.lessons.first { it.id == "hanzi-3" }.build(Random(3)).filterIsInstance<Step.Choice>()
+        assertTrue(third.all { it.options.size == 4 })
+        val first = h.lessons.first { it.id == "hanzi-1" }.build(Random(3)).filterIsInstance<Step.Choice>()
+        assertTrue(first.all { it.options.size == 3 })
+        // 「目」的题里会出现形近字（日、田、白……学过的）
+        var sawLookalike = false
+        for (seed in 0 until 50) for (st in h.lessons.first { it.id == "hanzi-2" }.build(Random(seed))) if (st is Step.Choice) {
+            val chars = st.options.mapNotNull { (it as? Opt.Char)?.c }
+            if ("目" in chars && chars.any { it in Courses.lookalikes("目") }) sawLookalike = true
+        }
+        assertTrue(sawLookalike)
+    }
+
+    @Test fun riddlesDoNotSayTheName() {
+        val zebra = WordItem("zebra", "斑马", "", "斑马，身上黑白条纹")
+        assertEquals("身上黑白条纹，是哪个？", Courses.riddle(zebra))
+        assertEquals(null, Courses.riddle(WordItem("x", "风", "", "风")))
+    }
+
+    @Test fun reviewStarsAreStricter() {
+        assertEquals(3, Progress.starsFor(1)); assertEquals(2, Progress.starsFor(1, review = true))
+        assertEquals(3, Progress.starsFor(0, review = true))
     }
 }

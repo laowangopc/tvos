@@ -34,11 +34,22 @@ MODEL = os.environ.get("ELEVEN_MODEL", "eleven_v4")
 CN = "零一二三四五六七八九十"
 
 
+def cn_number(n: int) -> str:
+    """0～99 的汉字读法：12 → 十二，20 → 二十"""
+    if n <= 10:
+        return CN[n]
+    if n < 20:
+        return "十" + CN[n - 10]
+    tens, ones = divmod(n, 10)
+    return CN[tens] + "十" + (CN[ones] if ones else "")
+
+
 def spoken(text: str) -> str:
-    """送去合成的文字：阿拉伯数字改成汉字，避免被读成英文"""
+    """送去合成的文字：阿拉伯数字改成汉字，避免被读成英文；「2 点」读「两点」"""
     if english(text):
         return text
-    return re.sub(r"\d+", lambda m: CN[int(m.group())] if int(m.group()) <= 10 else m.group(), text).replace(" ", "")
+    text = re.sub(r"(?<!\d)2 点", "两点", text)
+    return re.sub(r"\d+", lambda m: cn_number(int(m.group())) if int(m.group()) < 100 else m.group(), text).replace(" ", "")
 
 
 def tts(text: str) -> bytes:

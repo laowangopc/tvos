@@ -45,6 +45,12 @@ sealed class Prompt {
     data class BigChar(val c: String) : Prompt()
     data class Count(val shape: Shape, val color: Int, val n: Int) : Prompt()
     data class Sum(val a: Int, val b: Int, val shape: Shape, val color: Int) : Prompt()
+    /** 减法：a 个形状，最后 b 个划掉 */
+    data class Minus(val a: Int, val b: Int, val shape: Shape, val color: Int) : Prompt()
+    /** 找规律：一排形状，最后一个是问号 */
+    data class Pattern(val items: List<Opt.Shapes>) : Prompt()
+    /** 认钟表：整点 */
+    data class Clock(val hour: Int) : Prompt()
     object None : Prompt()
 }
 
@@ -95,7 +101,14 @@ object Phrases {
     fun common(): List<String> = PRAISE + AGAIN + (1..3).map { done(it) }
 }
 
-class Lesson(val id: String, val title: String, val sub: String, val build: (Random) -> List<Step>)
+/**
+ * 一课。cover：地图上这一关显示的插图；review：闯关复习课（题多、选项多，全对才三颗星）
+ */
+class Lesson(
+    val id: String, val title: String, val sub: String,
+    val cover: String? = null, val review: Boolean = false,
+    val build: (Random) -> List<Step>,
+)
 
 /** phrases：这门课可能说的每一句话（用来生成录音） */
 class Course(
@@ -157,20 +170,59 @@ object Courses {
     }
 
     /** 首页的课程顺序：识字各级、数学启蒙、英语启蒙、认识世界 */
+    /** 首页的课程顺序：识字各级、数学启蒙、看图认词的各门课 */
     fun all(c: Content): List<Course> =
-        c.hanzi.mapIndexed { i, list -> hanzi(list, i + 1) } + math() + c.words.mapIndexed { i, w -> words(w, COLORS[(i + 2) % COLORS.size]) }
+        c.hanzi.mapIndexed { i, list -> hanzi(list, i + 1, c.hanzi.take(i).flatten()) } + math() +
+            c.words.mapIndexed { i, w -> words(w, COLORS[(i + 2) % COLORS.size]) }
+
+    /** 每学完几课插一个闯关复习 */
+    const val REVIEW_EVERY = 3
+    const val REVIEW_QUESTIONS = 10
+
+    /** 前面每 [REVIEW_EVERY] 课后面插一个复习课（课程编号不变，学习进度不丢） */
+    private fun withReviews(id: String, lessons: List<Lesson>, review: (k: Int, group: List<Int>) -> Lesson): List<Lesson> {
+        val out = ArrayList<Lesson>()
+        lessons.forEachIndexed { i, l ->
+            out += l
+            if ((i + 1) % REVIEW_EVERY == 0) out += review((i + 1) / REVIEW_EVERY, (i + 1 - REVIEW_EVERY..i).toList())
+        }
+        return out
+    }
+
+    /** 选项个数：前两课 3 个，后面 4 个 */
+    fun optionCount(lessonIndex: Int) = if (lessonIndex < 2) 3 else 4
 
     // ---------------------------------------------------------------- 识字
 
     /** 第 1 级沿用原来的编号（hanzi），学习进度不丢 */
     fun hanziId(level: Int) = if (level == 1) HANZI else "$HANZI$level"
 
-    fun hanzi(list: List<Hanzi>, level: Int = 1): Course {
+    /** 形近字：放在一起做干扰项，要看清楚才分得开 */
+    val LOOKALIKE = listOf("日目田白百自", "人入大天太夫", "木本禾米术", "土士工王", "口日中回", "牛午", "手毛", "山出",
+        "月用", "儿几", "鸟马乌", "鱼角", "叶吐", "虫中", "门问们", "火灭", "云去", "爸把", "妈吗", "哥歌", "跑抱", "跳挑",
+        "看着", "吃乞", "推堆", "拉啦", "睡垂", "坐座", "走赶", "画面", "笑竺", "哭器")
+
+    fun lookalikes(c: String): Set<String> = LOOKALIKE.filter { c in it }.flatMap { g -> g.map { it.toString() } }.toSet() - c
+
+    /**
+     * earlier：前面几级学过的字（也可以当干扰项，尤其是形近字）
+     */
+    fun hanzi(list: List<Hanzi>, level: Int = 1, earlier: List<Hanzi> = emptyList()): Course {
         val id = hanziId(level)
-        val lessons = list.chunked(5).mapIndexed { i, five ->
-            // 干扰项：这一课和前面学过的字
-            val pool = list.take((i + 1) * 5)
-            Lesson("$id-${i + 1}", "第 ${i + 1} 课", five.joinToString(" ") { it.c }) { rnd -> hanziSteps(five, pool, rnd) }
+        val chunks = list.chunked(5)
+        val plain = chunks.mapIndexed { i, five ->
+            // 干扰项：前面几级 + 这一课和前面学过的字
+            val pool = earlier + list.take((i + 1) * 5)
+            Lesson("$id-${i + 1}", "第 ${i + 1} 课", five.joinToString(" ") { it.c }, cover = five[0].img) { rnd ->
+                hanziSteps(five, pool, rnd, optionCount(i))
+            }
+        }
+        val lessons = withReviews(id, plain) { k, group ->
+            val chars = group.flatMap { chunks[it] }
+            val pool = earlier + list.take((group.last() + 1) * 5)
+            Lesson("$id-r$k", "闯关复习 $k", chars.joinToString("") { it.c }, cover = "review_chest", review = true) { rnd ->
+                hanziReview(chars, pool, rnd)
+            }
         }
         val phrases = LinkedHashSet<String>()
         for (h in list) {
@@ -179,30 +231,45 @@ object Courses {
             phrases += "这是${h.w}，它是哪个字？"
             phrases += "这个字读“${h.c}”，它是哪张图？"
         }
-        return Course(id, "识字 · 第 $level 级", "看图认字、听音找字", COLORS[0], lessons, phrases, list.map { it.img }.toSet())
+        return Course(id, "识字 · 第 $level 级", "看图认字、听音找字", COLORS[0], lessons, phrases,
+            (list + earlier).map { it.img }.toSet() + "review_chest")
     }
 
-    fun hanziSteps(five: List<Hanzi>, pool: List<Hanzi>, rnd: Random): List<Step> {
+    /** 选干扰项：先放形近字，再随机；同音字不放在一起（只听声音分不出来） */
+    private fun hanziGroup(h: Hanzi, pool: List<Hanzi>, n: Int, rnd: Random): List<Hanzi> {
+        val near = lookalikes(h.c)
+        val candidates = pool.filter { it.c != h.c }.distinctBy { it.c }.shuffled(rnd).sortedByDescending { it.c in near }
+        val others = ArrayList<Hanzi>()
+        for (x in candidates) {
+            if (others.size == n - 1) break
+            if (x.py != h.py && others.none { it.py == x.py }) others += x
+        }
+        return (others + h).shuffled(rnd)
+    }
+
+    private fun hanziChoice(h: Hanzi, pool: List<Hanzi>, n: Int, type: Int, rnd: Random): Step.Choice {
+        val group = hanziGroup(h, pool, n, rnd)
+        val ans = group.indexOf(h)
+        return when (type % 3) {
+            0 -> Step.Choice(Prompt.Listen, "找一找，哪个是“${h.c}”？", group.map { Opt.Char(it.c) }, ans)
+            1 -> Step.Choice(Prompt.Picture(h.img, h.w), "这是${h.w}，它是哪个字？", group.map { Opt.Char(it.c) }, ans)
+            else -> Step.Choice(Prompt.BigChar(h.c), "这个字读“${h.c}”，它是哪张图？", group.map { Opt.Pic(it.img, it.w) }, ans)
+        }
+    }
+
+    fun hanziSteps(five: List<Hanzi>, pool: List<Hanzi>, rnd: Random, options: Int = 3): List<Step> {
         val out = ArrayList<Step>()
         five.forEach { out += Step.Learn(Card(it.img, it.c, it.py, it.w, listOf(it.say))) }
         // 每个字至少练一次，再多练一个；三种题型轮流
         val targets = five.shuffled(rnd) + five[rnd.nextInt(five.size)]
-        targets.forEachIndexed { i, h ->
-            // 同音字（比如「木」和「目」都读 mù）不放在一起：只听声音分不出来
-            val others = ArrayList<Hanzi>()
-            for (x in pool.shuffled(rnd)) {
-                if (others.size == 2) break
-                if (x.py != h.py && others.none { it.py == x.py }) others += x
-            }
-            val group = (others + h).shuffled(rnd)
-            val ans = group.indexOf(h)
-            out += when (i % 3) {
-                0 -> Step.Choice(Prompt.Listen, "找一找，哪个是“${h.c}”？", group.map { Opt.Char(it.c) }, ans)
-                1 -> Step.Choice(Prompt.Picture(h.img, h.w), "这是${h.w}，它是哪个字？", group.map { Opt.Char(it.c) }, ans)
-                else -> Step.Choice(Prompt.BigChar(h.c), "这个字读“${h.c}”，它是哪张图？", group.map { Opt.Pic(it.img, it.w) }, ans)
-            }
-        }
+        targets.forEachIndexed { i, h -> out += hanziChoice(h, pool, options, i, rnd) }
         return out
+    }
+
+    /** 闯关复习：不再认字，直接考；每个字都考到，题型打乱，4 个选项 */
+    fun hanziReview(chars: List<Hanzi>, pool: List<Hanzi>, rnd: Random): List<Step> {
+        val targets = (chars.shuffled(rnd) + chars.shuffled(rnd)).take(maxOf(REVIEW_QUESTIONS, chars.size))
+        return targets.mapIndexed { i, h -> hanziChoice(h, pool, 4, i + rnd.nextInt(3), rnd) }
     }
 
     // ---------------------------------------------------------------- 看图认词（英语启蒙、认识世界）
@@ -210,48 +277,66 @@ object Courses {
     const val LISTEN_EN = "听一听，是哪张图？"
     const val SAY_EN = "这个用英语怎么说？"
 
+    /** 猜一猜：只说特点不说名字（「斑马，身上黑白条纹」→「身上黑白条纹，是哪个？」） */
+    fun riddle(it: WordItem): String? {
+        val desc = it.say.substringAfter("，", "").trim()
+        return if (desc.isEmpty() || desc.startsWith(it.word)) null else "$desc，是哪个？"
+    }
+
     fun words(w: WordCourse, color: Int): Course {
         val en = w.lang == "en"
-        val lessons = w.lessons.mapIndexed { i, l ->
+        val plain = w.lessons.mapIndexed { i, l ->
             val pool = w.lessons.take(i + 1).flatMap { it.items }
-            val sub = l.items.joinToString(" ") { if (en) it.word else it.word }
-            Lesson("${w.id}-${i + 1}", l.title, sub) { rnd -> wordSteps(l, pool, en, rnd) }
+            val sub = l.items.joinToString(" ") { it.word }
+            Lesson("${w.id}-${i + 1}", l.title, sub, cover = l.items[0].img) { rnd -> wordSteps(l, pool, en, rnd, optionCount(i)) }
+        }
+        val lessons = withReviews(w.id, plain) { k, group ->
+            val items = group.flatMap { w.lessons[it].items }
+            val pool = w.lessons.take(group.last() + 1).flatMap { it.items }
+            Lesson("${w.id}-r$k", "闯关复习 $k", group.joinToString("、") { w.lessons[it].title }, cover = "review_chest", review = true) { rnd ->
+                wordReview(items, pool, en, rnd)
+            }
         }
         val phrases = LinkedHashSet<String>()
         if (en) { phrases += LISTEN_EN; phrases += SAY_EN }
         for (l in w.lessons) {
             for (it in l.items) {
                 phrases += speakOf(it, en)
-                if (!en) phrases += "找一找，哪个是${it.word}？"
+                if (!en) { phrases += "找一找，哪个是${it.word}？"; riddle(it)?.let { r -> phrases += r } }
             }
             l.quiz.forEach { phrases += it.q }
         }
-        val images = w.lessons.flatMap { l -> l.items.map { it.img } + l.quiz.flatMap { it.w + it.a } }.toSet()
+        val images = w.lessons.flatMap { l -> l.items.map { it.img } + l.quiz.flatMap { it.w + it.a } }.toSet() + "review_chest"
         return Course(w.id, w.name, w.desc, color, lessons, phrases, images)
     }
 
     /** 认词卡读什么：英语先读单词再读中文；中文读介绍 */
     fun speakOf(it: WordItem, en: Boolean) = if (en) listOf(it.word, it.zh) else listOf(it.say.ifEmpty { it.word })
 
-    fun wordSteps(l: WordLesson, pool: List<WordItem>, en: Boolean, rnd: Random): List<Step> {
+    private fun wordChoice(x: WordItem, pool: List<WordItem>, en: Boolean, n: Int, type: Int, rnd: Random): Step.Choice {
+        // 同一样东西可能在几课里都出现（比如火箭）：按图片去重
+        val others = pool.filter { it.img != x.img && it.word != x.word }.distinctBy { it.img }.distinctBy { it.word }.shuffled(rnd).take(n - 1)
+        val group = (others + x).shuffled(rnd)
+        val ans = group.indexOf(x)
+        val pics = group.map { Opt.Pic(it.img, it.word) }
+        return if (!en) {
+            // 一半听名字找图，一半只听特点猜（更难）
+            val r = riddle(x)
+            if (type % 2 == 1 && r != null) Step.Choice(Prompt.Listen, r, pics, ans)
+            else Step.Choice(Prompt.Listen, "找一找，哪个是${x.word}？", pics, ans)
+        } else when (type % 3) {
+            0 -> Step.Choice(Prompt.Listen, LISTEN_EN, pics, ans, extra = x.word)
+            // 选项是英语单词：焦点移到上面就读出来，不认识字母也能做
+            1 -> Step.Choice(Prompt.Picture(x.img, x.word), SAY_EN, group.map { Opt.Text(it.word) }, ans, readOnFocus = true)
+            else -> Step.Choice(Prompt.BigChar(x.word), x.word, pics, ans)
+        }
+    }
+
+    fun wordSteps(l: WordLesson, pool: List<WordItem>, en: Boolean, rnd: Random, options: Int = 3): List<Step> {
         val out = ArrayList<Step>()
         l.items.forEach { out += Step.Learn(Card(it.img, it.word, "", if (en) it.zh else "", speakOf(it, en))) }
         val targets = l.items.shuffled(rnd) + l.items[rnd.nextInt(l.items.size)]
-        targets.forEachIndexed { i, x ->
-            // 同一样东西可能在几课里都出现（比如火箭）：按图片去重
-            val others = pool.filter { it.img != x.img && it.word != x.word }.distinctBy { it.img }.distinctBy { it.word }.shuffled(rnd).take(2)
-            val group = (others + x).shuffled(rnd)
-            val ans = group.indexOf(x)
-            val pics = group.map { Opt.Pic(it.img, it.word) }
-            out += if (!en) {
-                Step.Choice(Prompt.Listen, "找一找，哪个是${x.word}？", pics, ans)
-            } else when (i % 3) {
-                0 -> Step.Choice(Prompt.Listen, LISTEN_EN, pics, ans, extra = x.word)
-                // 选项是英语单词：焦点移到上面就读出来，不认识字母也能做
-                1 -> Step.Choice(Prompt.Picture(x.img, x.word), SAY_EN, group.map { Opt.Text(it.word) }, ans, readOnFocus = true)
-                else -> Step.Choice(Prompt.BigChar(x.word), x.word, pics, ans)
-            }
-        }
+        targets.forEachIndexed { i, x -> out += wordChoice(x, pool, en, options, i, rnd) }
         // 常识题（认识世界）：放在最后
         val byImg = pool.associateBy { it.img }
         for (q in l.quiz.shuffled(rnd)) {
@@ -261,33 +346,66 @@ object Courses {
         return out
     }
 
+    /** 闯关复习：前几课的东西混在一起考，4 个选项 */
+    fun wordReview(items: List<WordItem>, pool: List<WordItem>, en: Boolean, rnd: Random): List<Step> {
+        val distinct = items.distinctBy { it.img }
+        val targets = (distinct.shuffled(rnd) + distinct.shuffled(rnd)).take(maxOf(REVIEW_QUESTIONS, minOf(distinct.size, 15)))
+        return targets.mapIndexed { i, x -> wordChoice(x, pool, en, minOf(4, pool.distinctBy { it.img }.size), i + rnd.nextInt(3), rnd) }
+    }
+
     // ---------------------------------------------------------------- 数学启蒙
 
-    fun math(): Course = Course(MATH, "数学启蒙", "数一数、认数字、认形状", COLORS[1], mathLessons(), mathPhrases())
+    fun math(): Course = Course(MATH, "数学启蒙", "数一数、加减法、找规律、认钟表", COLORS[1], mathLessons(), mathPhrases(), setOf("review_chest"))
 
     private fun mathPhrases(): Set<String> {
         val out = LinkedHashSet<String>()
-        for (n in 1..10) { out += n.toString(); out += "找一找，哪个是 $n？" }
+        for (n in 1..20) out += n.toString()
+        for (n in 1..10) out += "找一找，哪个是 $n？"
         for (s in Shape.values()) { out += "数一数，有几个${s.thing}？"; out += "哪个是${s.label}？" }
-        out += "哪边多？"; out += "哪边少？"
+        out += "哪边多？"; out += "哪边少？"; out += BIGGEST; out += SMALLEST; out += NEXT; out += WHAT_TIME
         for (a in 1..9) for (b in 1..(10 - a)) out += "$a 加 $b 等于几？"
+        for (a in 2..10) for (b in 1 until a) out += "$a 减 $b 等于几？"
+        for (h in 1..12) out += "$h 点"
         return out
     }
 
-    private fun mathLessons() = listOf(
-        Lesson("$MATH-1", "数一数", "1 到 5") { r -> List(8) { count(1..5, r) } },
-        Lesson("$MATH-2", "认数字", "1 到 10") { r -> List(8) { findNumber(r) } },
-        Lesson("$MATH-3", "数一数", "6 到 10") { r -> List(8) { count(6..10, r) } },
-        Lesson("$MATH-4", "认形状", "圆形、三角形……") { r -> List(8) { findShape(r) } },
-        Lesson("$MATH-5", "比多少", "哪边多，哪边少") { r -> List(8) { compare(r) } },
-        Lesson("$MATH-6", "加一加", "10 以内") { r -> List(8) { add(r) } },
+    const val BIGGEST = "哪个数最大？"
+    const val SMALLEST = "哪个数最小？"
+    const val NEXT = "接下来是哪个？"
+    const val WHAT_TIME = "现在是几点？"
+
+    private class MathLesson(val title: String, val sub: String, val gen: (Random) -> Step.Choice)
+
+    private val MATH_LESSONS = listOf(
+        MathLesson("数一数", "1 到 5") { count(1..5, it) },
+        MathLesson("认数字", "1 到 10") { findNumber(it) },
+        MathLesson("数一数", "6 到 10") { count(6..10, it) },
+        MathLesson("认形状", "圆形、三角形……") { findShape(it) },
+        MathLesson("比多少", "哪边多，哪边少") { compare(it) },
+        MathLesson("加一加", "10 以内") { add(it) },
+        MathLesson("数一数", "11 到 20") { count(11..20, it) },
+        MathLesson("比大小", "哪个数最大") { biggest(it) },
+        MathLesson("减一减", "10 以内") { minus(it) },
+        MathLesson("找规律", "接下来是哪个") { pattern(it) },
+        MathLesson("认钟表", "几点了") { clock(it) },
+        MathLesson("算一算", "加法和减法") { if (it.nextBoolean()) add(it, 4) else minus(it, 4) },
     )
+
+    private fun mathLessons(): List<Lesson> {
+        val plain = MATH_LESSONS.mapIndexed { i, m -> Lesson("$MATH-${i + 1}", m.title, m.sub) { r -> List(8) { m.gen(r) } } }
+        return withReviews(MATH, plain) { k, group ->
+            val gens = group.map { MATH_LESSONS[it].gen }
+            Lesson("$MATH-r$k", "闯关复习 $k", group.joinToString("、") { MATH_LESSONS[it].title }, cover = "review_chest", review = true) { r ->
+                List(REVIEW_QUESTIONS) { gens[it % gens.size](r) }.shuffled(r)
+            }
+        }
+    }
 
     private fun color(r: Random) = COLORS[r.nextInt(COLORS.size)]
 
-    /** 三个不同的数字选项，答案在 range 里 */
-    private fun numbers(n: Int, range: IntRange, r: Random): Pair<List<Opt>, Int> {
-        val pool = (maxOf(1, range.first - 1)..minOf(10, range.last + 1)).filter { it != n }.shuffled(r).take(2)
+    /** 几个不同的数字选项（默认 3 个），答案是 n，其余在答案附近 */
+    private fun numbers(n: Int, range: IntRange, r: Random, count: Int = 3, max: Int = 20): Pair<List<Opt>, Int> {
+        val pool = (maxOf(1, range.first - 2)..minOf(max, range.last + 2)).filter { it != n }.shuffled(r).take(count - 1)
         val nums = (pool + n).shuffled(r)
         return nums.map { Opt.Num(it) } to nums.indexOf(n)
     }
@@ -295,13 +413,13 @@ object Courses {
     fun count(range: IntRange, r: Random): Step.Choice {
         val n = range.random(r)
         val s = listOf(Shape.CIRCLE, Shape.STAR, Shape.TRIANGLE, Shape.SQUARE).random(r)
-        val (opts, ans) = numbers(n, range, r)
+        val (opts, ans) = numbers(n, range, r, if (range.last > 10) 4 else 3)
         return Step.Choice(Prompt.Count(s, color(r), n), "数一数，有几个${s.thing}？", opts, ans, readOnFocus = true)
     }
 
     fun findNumber(r: Random): Step.Choice {
         val n = r.nextInt(1, 11)
-        val (opts, ans) = numbers(n, 1..10, r)
+        val (opts, ans) = numbers(n, 1..10, r, max = 10)
         return Step.Choice(Prompt.Listen, "找一找，哪个是 $n？", opts, ans)
     }
 
@@ -323,10 +441,42 @@ object Courses {
         return Step.Choice(Prompt.None, if (more) "哪边多？" else "哪边少？", opts, ans)
     }
 
-    fun add(r: Random): Step.Choice {
+    fun add(r: Random, options: Int = 3): Step.Choice {
         val a = r.nextInt(1, 10)
         val b = r.nextInt(1, 11 - a)
-        val (opts, ans) = numbers(a + b, 2..10, r)
+        val (opts, ans) = numbers(a + b, 2..10, r, options, max = 12)
         return Step.Choice(Prompt.Sum(a, b, Shape.CIRCLE, color(r)), "$a 加 $b 等于几？", opts, ans, readOnFocus = true)
+    }
+
+    fun minus(r: Random, options: Int = 3): Step.Choice {
+        val a = r.nextInt(2, 11)
+        val b = r.nextInt(1, a)
+        val (opts, ans) = numbers(a - b, 1 until a, r, options, max = 10)
+        return Step.Choice(Prompt.Minus(a, b, Shape.CIRCLE, color(r)), "$a 减 $b 等于几？", opts, ans, readOnFocus = true)
+    }
+
+    /** 三个不同的数（1～20），问最大或最小 */
+    fun biggest(r: Random): Step.Choice {
+        val nums = (1..20).shuffled(r).take(3)
+        val big = r.nextBoolean()
+        val ans = nums.indexOf(if (big) nums.max() else nums.min())
+        return Step.Choice(Prompt.None, if (big) BIGGEST else SMALLEST, nums.map { Opt.Num(it) }, ans, readOnFocus = true)
+    }
+
+    /** 找规律：ABAB、AAB、ABC 三种，给 5 个，问第 6 个 */
+    fun pattern(r: Random): Step.Choice {
+        val units = Shape.values().toList().shuffled(r).zip(COLORS.toList().shuffled(r)).take(3).map { (s, c) -> Opt.Shapes(s, c) }
+        val rule = when (r.nextInt(3)) { 0 -> listOf(0, 1); 1 -> listOf(0, 0, 1); else -> listOf(0, 1, 2) }
+        val seq = List(6) { units[rule[it % rule.size]] }
+        val answer = seq[5]
+        val group = (units.filter { it != answer }.take(2) + answer).shuffled(r)
+        return Step.Choice(Prompt.Pattern(seq.take(5)), NEXT, group, group.indexOf(answer))
+    }
+
+    fun clock(r: Random): Step.Choice {
+        val hours = (1..12).shuffled(r).take(3)
+        val h = hours[0]
+        val opts = hours.shuffled(r)
+        return Step.Choice(Prompt.Clock(h), WHAT_TIME, opts.map { Opt.Text("$it 点") }, opts.indexOf(h), readOnFocus = true)
     }
 }
