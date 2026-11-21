@@ -33,7 +33,7 @@ class SettingsActivity : TvActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Prefs.init(this)
-        ui = SettingsList(this, "答题设置", "◀ ▶ 调整数值\nOK 切换 · 返回键退出") { build() }
+        ui = SettingsList(this, "答题设置", "◀ ▶ 调整数值\nOK 切换 · 返回键退出", R.drawable.hero_quiz_settings) { build() }
         setContentView(ui.view)
         Speech.init(this) { runOnUiThread { speechChecked = true; if (!isFinishing && ready) ui.render() } }
         if (intent.getBooleanExtra(EXTRA_VERIFIED, false)) show()

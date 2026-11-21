@@ -25,7 +25,7 @@ class LauncherSettingsActivity : TvActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Layout.init(this)
-        ui = SettingsList(this, "桌面设置", "◀ ▶ 调整数值\nOK 切换 · 返回键退出") { build() }
+        ui = SettingsList(this, "桌面设置", "◀ ▶ 调整数值\nOK 切换 · 返回键退出", R.drawable.hero_launcher_settings) { build() }
         setContentView(ui.view)
         ui.render(null)
         // 应用列表在后台读（只有「隐藏的应用」等几项用到），读好再刷新

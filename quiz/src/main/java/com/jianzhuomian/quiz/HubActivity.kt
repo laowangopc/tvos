@@ -44,7 +44,20 @@ class HubActivity : TvActivity() {
             startActivity(Intent(this, SettingsActivity::class.java))
         }.apply { setPadding(dp(44), dp(16), dp(44), dp(16)) }, lp(WRAP, WRAP))
         col.addView(row, lp(WRAP, WRAP))
-        root.addView(col, FrameLayout.LayoutParams(MATCH, MATCH))
+        // 左边是猫头鹰，轻轻上下浮动
+        val owl = android.widget.ImageView(this).apply {
+            setImageResource(R.drawable.quiz_owl)
+            importantForAccessibility = android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+        android.animation.ObjectAnimator.ofFloat(owl, "translationY", 0f, -dpf(10f)).apply {
+            duration = 1800; repeatMode = android.animation.ValueAnimator.REVERSE
+            repeatCount = android.animation.ValueAnimator.INFINITE
+            interpolator = android.view.animation.AccelerateDecelerateInterpolator()
+        }.start()
+        val stage = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+        stage.addView(owl, lp(dp(280), dp(280)).apply { rightMargin = dp(56) })
+        stage.addView(col, lp(WRAP, WRAP))
+        root.addView(stage, FrameLayout.LayoutParams(MATCH, MATCH))
         setContentView(root)
         start.requestFocus()
     }

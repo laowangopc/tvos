@@ -57,7 +57,7 @@ class DeviceActivity : TvActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         info = Device.info(this)
-        ui = SettingsList(this, "设备检测", "这台电视的适配情况 · OK 查看指引") { build() }
+        ui = SettingsList(this, "设备检测", "这台电视的适配情况 · OK 查看指引", R.drawable.hero_device) { build() }
         setContentView(ui.view)
         refresh()
         if (intent.getBooleanExtra(EXTRA_AUTO_ONECLICK, false)) {

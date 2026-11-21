@@ -20,6 +20,8 @@ class SettingsList(
     private val act: Activity,
     private val title: String,
     private val subtitle: String,
+    /** 左栏标题下方的插画（drawable 资源），0 表示不放 */
+    private val hero: Int = 0,
     private val build: SettingsList.() -> Unit
 ) {
     private val list = LinearLayout(act).apply {
@@ -49,6 +51,11 @@ class SettingsList(
         }
         left.addView(act.text(title, 40f).apply { typeface = Typeface.create("sans-serif-light", Typeface.NORMAL) })
         left.addView(act.text(subtitle, 15f, P.dim).apply { setPadding(0, act.dp(12), 0, 0); setLineSpacing(0f, 1.3f) })
+        if (hero != 0) left.addView(ImageView(act).apply {
+            setImageResource(hero)
+            scaleType = ImageView.ScaleType.FIT_START
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }, lp(act.dp(210), act.dp(210)).apply { topMargin = act.dp(28) })
         cols.addView(left, lp(act.dp(300), MATCH))
         list.clipChildren = false
         scroll.addView(list, FrameLayout.LayoutParams(MATCH, WRAP))

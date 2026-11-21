@@ -21,11 +21,22 @@ import java.util.Locale
 /** 壁纸：跟随主题的渐变 / 极光 / 纯色 / 必应每日一图 / 自定义图片 */
 object Wallpaper {
 
-    val CHOICES = listOf("flow", "aurora", "theme", "solid", "bing", "custom")
-    /** 会员壁纸：自定义图片 */
-    val PRO = setOf("custom")
+    /** 应用里自带的插画壁纸 → 图片资源 */
+    private val ART = linkedMapOf(
+        "art_night" to R.drawable.wall_night,
+        "art_aurora" to R.drawable.wall_aurora,
+        "art_ocean" to R.drawable.wall_ocean,
+        "art_forest" to R.drawable.wall_forest,
+    )
+    val CHOICES = listOf("flow", "art_night", "art_aurora", "art_ocean", "art_forest", "aurora", "theme", "solid", "bing", "custom")
+    /** 会员壁纸：自定义图片，以及星空以外的插画壁纸 */
+    val PRO = setOf("custom", "art_aurora", "art_ocean", "art_forest")
     fun name(id: String) = when (id) {
         "flow" -> "流光（动态渐变）"
+        "art_night" -> "星空山丘"
+        "art_aurora" -> "雪山极光"
+        "art_ocean" -> "海边灯塔"
+        "art_forest" -> "森林萤火"
         "theme" -> "主题渐变"
         "aurora" -> "极光（静态）"
         "solid" -> "纯色"
@@ -34,7 +45,7 @@ object Wallpaper {
         else -> id
     }
 
-    fun isImage(id: String) = id == "bing" || id == "custom"
+    fun isImage(id: String) = id == "bing" || id == "custom" || id in ART
 
     fun bingFile(ctx: Context) = File(ctx.filesDir, "bing.jpg")
     fun customFile(ctx: Context) = File(ctx.filesDir, "custom.jpg")
@@ -48,6 +59,9 @@ object Wallpaper {
     }
 
     fun loadImage(ctx: Context, id: String): Bitmap? {
+        ART[id]?.let { res ->
+            return BitmapFactory.decodeResource(ctx.resources, res, BitmapFactory.Options().apply { inScaled = false })
+        }
         val f = if (id == "bing") bingFile(ctx) else customFile(ctx)
         if (!f.exists()) return null
         return decode(f, ctx.resources.displayMetrics.widthPixels.coerceAtLeast(1280))

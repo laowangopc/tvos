@@ -123,8 +123,8 @@ class QuizActivity : TvActivity() {
     private lateinit var nextBtn: TextView
     private lateinit var quizPanel: View
     private lateinit var donePanel: View
-    private lateinit var doneRing: RingView
-    private lateinit var doneCheck: ImageView
+    private lateinit var doneArt: ImageView
+    private lateinit var owl: ImageView
     private lateinit var doneTitle: TextView
     private lateinit var doneText: TextView
     private lateinit var doneBtn: TextView
@@ -293,6 +293,9 @@ class QuizActivity : TvActivity() {
             gravity = Gravity.CENTER_VERTICAL
             minimumHeight = dp(64)
         }
+        // 答错时出现的猫头鹰，鼓励孩子再想想
+        owl = ImageView(this).apply { setImageResource(R.drawable.quiz_think); visibility = View.GONE }
+        bottom.addView(owl, lp(dp(64), dp(64)).apply { leftMargin = dp(4) })
         feedback = text("", 18f).apply { maxLines = 3; setLineSpacing(0f, 1.2f) }
         bottom.addView(feedback, lp(0, WRAP, 1f).apply { leftMargin = dp(8) })
         nextBtn = tvButton("下一题", 19f) { nextQuestion() }.apply { visibility = View.GONE }
@@ -308,16 +311,10 @@ class QuizActivity : TvActivity() {
         }
         val ringBox = FrameLayout(this).apply { clipChildren = false }
         // 圆环后面呼吸的光环
-        ringBox.addView(HaloView(this, P.accent), FrameLayout.LayoutParams(dp(240), dp(240), Gravity.CENTER))
-        doneRing = RingView(this, 6f).apply { color = P.accent; trackColor = Art.withAlpha(P.text, 0x22) }
-        ringBox.addView(doneRing, FrameLayout.LayoutParams(dp(120), dp(120)))
-        doneCheck = ImageView(this).apply {
-            setImageResource(com.jianzhuomian.core.R.drawable.tv_ic_check)
-            imageTintList = ColorStateList.valueOf(P.accent)
-            scaleX = 0f; scaleY = 0f
-        }
-        ringBox.addView(doneCheck, FrameLayout.LayoutParams(dp(56), dp(56), Gravity.CENTER))
-        dp2.addView(ringBox, lp(dp(120), dp(120)))
+        ringBox.addView(HaloView(this, P.accent), FrameLayout.LayoutParams(dp(320), dp(320), Gravity.CENTER))
+        doneArt = ImageView(this).apply { setImageResource(R.drawable.quiz_done); scaleX = 0f; scaleY = 0f }
+        ringBox.addView(doneArt, FrameLayout.LayoutParams(dp(200), dp(200), Gravity.CENTER))
+        dp2.addView(ringBox, lp(dp(200), dp(200)))
         doneTitle = text("太棒了！", 48f, P.text).apply {
             luminous(18f)
             typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
@@ -388,6 +385,7 @@ class QuizActivity : TvActivity() {
             }
         }
         feedback.text = ""
+        owl.visibility = View.GONE
         nextBtn.visibility = View.GONE
         answered = false
         // 新题目淡入
@@ -436,6 +434,8 @@ class QuizActivity : TvActivity() {
             Prefs.recordAnswer(false)
             Motion.shake(opts[i].root)
             feedback.setTextColor(P.text)
+            owl.visibility = View.VISIBLE
+            Motion.enter(owl, 0, 12f)
             feedback.text = "正确答案是 ${LETTERS[correctIdx]}：${qq.answer}" +
                 if (qq.explain.isNotEmpty()) "\n${qq.explain}" else ""
             if (autoRead()) Speech.speak(Speech.say(feedback.text.toString()))
@@ -453,9 +453,7 @@ class QuizActivity : TvActivity() {
         donePanel.visibility = View.VISIBLE
         doneText.text = "答对了 $need 道题，可以继续看 $minutes 分钟"
         Motion.enter(donePanel, 150, 20f)
-        doneRing.progress = 0f
-        handler.postDelayed({ doneRing.animateTo(1f, 800) }, 250)
-        doneCheck.animate().scaleX(1f).scaleY(1f).setStartDelay(900).setDuration(380).setInterpolator(Motion.spring).start()
+        doneArt.animate().scaleX(1f).scaleY(1f).setStartDelay(250).setDuration(520).setInterpolator(Motion.spring).start()
         doneBtn.requestFocus()
         handler.postDelayed({ if (!isFinishing) finish() }, 6000)
     }

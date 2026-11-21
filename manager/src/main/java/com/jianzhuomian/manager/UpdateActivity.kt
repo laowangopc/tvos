@@ -26,7 +26,7 @@ class UpdateActivity : TvActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        ui = SettingsList(this, "应用更新", "桌面、每日一练、电视管家\n一起更新\n\n返回键退出") { build() }
+        ui = SettingsList(this, "应用更新", "桌面、每日一练、电视管家\n一起更新\n\n返回键退出", R.drawable.hero_update) { build() }
         setContentView(ui.view)
         ui.render()
         check()
