@@ -141,6 +141,14 @@ class LauncherSettingsActivity : TvActivity() {
         val guardOn = Device.guardAccessibilityOn(act)
         toggle("guard_home", "被顶替时自动切回简桌面", { Layout.guardHome },
             sub = if (guardOn) "无障碍守护已开启" else "需先开启无障碍守护（电视管家 → 设备检测）") { Layout.guardHome = it }
+        action("bootlog", "开机记录", "查看 ▶", sub = "开机进不了简桌面时，拍下这一页发给客服") {
+            val lines = BootLog.lines(act)
+            val home = Apps.defaultHome(act) ?: "（没有设置）"
+            val others = Apps.homeApps(act).map { it.packageName }.filter { it != packageName }
+            Ui.info(act, "最近一次开机", (listOf("默认桌面：$home", "其他桌面：${others.joinToString().ifEmpty { "无" }}",
+                "无障碍守护：${if (Device.guardAccessibilityOn(act)) "已开启" else "未开启"}", "") +
+                lines.ifEmpty { listOf("还没有记录：开着无障碍守护重启一次电视再来看") }).joinToString("\n"))
+        }
         if (Peers.installed(act, Peers.MANAGER)) action("manager", "打开电视管家", "▶", sub = "卸载应用、隐藏预装应用、安装新应用") {
             Peers.openManager(act)
         }

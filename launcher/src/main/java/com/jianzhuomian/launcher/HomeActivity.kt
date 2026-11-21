@@ -149,7 +149,10 @@ class HomeActivity : TvActivity() {
     override fun onResume() {
         super.onResume()
         resumed = true
-        if (shownAt == 0L) shownAt = android.os.SystemClock.elapsedRealtime()
+        if (shownAt == 0L) {
+            shownAt = android.os.SystemClock.elapsedRealtime()
+            BootLog.addEarly(this, "简桌面显示出来了")
+        }
         applyWallpaper()
         render() // 外框、时钟、顶栏马上显示；应用行等后台读好再补上
         if (appsDirty) reloadApps() else showFirst()
