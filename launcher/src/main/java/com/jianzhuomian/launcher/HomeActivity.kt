@@ -47,6 +47,8 @@ class HomeActivity : TvActivity() {
     companion object {
         /** 这次开机以来是否已经自动弹过设置向导 */
         private var setupShown = false
+        /** 这次开机以来简桌面第一次显示出来的时间（开机守护用：显示过就不再抢） */
+        @Volatile var shownAt = 0L
     }
 
 
@@ -147,6 +149,7 @@ class HomeActivity : TvActivity() {
     override fun onResume() {
         super.onResume()
         resumed = true
+        if (shownAt == 0L) shownAt = android.os.SystemClock.elapsedRealtime()
         applyWallpaper()
         render() // 外框、时钟、顶栏马上显示；应用行等后台读好再补上
         if (appsDirty) reloadApps() else showFirst()
@@ -331,9 +334,10 @@ class HomeActivity : TvActivity() {
         root.addView(topBar, FrameLayout.LayoutParams(MATCH, WRAP).apply {
             leftMargin = dp(56); rightMargin = dp(56); topMargin = dp(26)
         })
-        caption = text("", 11f, P.dim).apply { alpha = 0.7f }
-        root.addView(caption, FrameLayout.LayoutParams(WRAP, WRAP, Gravity.BOTTOM or Gravity.END).apply {
-            rightMargin = dp(24); bottomMargin = dp(12)
+        // 壁纸的出处（必应每日一图）：放在右上角状态栏下面，不压在应用图标中间
+        caption = text("", 12f, P.dim).apply { alpha = 0.75f; maxLines = 1; maxWidth = dp(560); ellipsize = android.text.TextUtils.TruncateAt.END }
+        root.addView(caption, FrameLayout.LayoutParams(WRAP, WRAP, Gravity.TOP or Gravity.END).apply {
+            rightMargin = dp(60); topMargin = dp(84)
         })
         return root
     }
@@ -484,7 +488,8 @@ class HomeActivity : TvActivity() {
         topBar.removeAllViews()
         timePill = null; studyRing = null; studyText = null
         val modeLabel = if (parent) {
-            if (Family.isParentForever()) "家长模式" else "家长模式 · ${hm(Family.parentUntil())}"
+            // 显示的是家长模式到几点自动结束（不是现在几点），写「到」免得和右上角时钟混淆
+            if (Family.isParentForever()) "家长模式" else "家长模式 · 到 ${hm(Family.parentUntil())}"
         } else "孩子模式"
         topBar.addView(pill(if (parent) com.jianzhuomian.core.R.drawable.tv_ic_person else com.jianzhuomian.core.R.drawable.tv_ic_lock, modeLabel, "chip:mode") {
             if (Family.isParentMode()) {
@@ -521,13 +526,14 @@ class HomeActivity : TvActivity() {
             val w = Weather.cached()
             topBar.addView(pill(weatherIcon(w?.code), if (w == null) Layout.city else "${w.temp}°  ${w.text}"), gap())
         }
+        if (parent) topBar.addView(pill(com.jianzhuomian.core.R.drawable.tv_ic_gear, "设置", "chip:settings") { openSettings() }, gap())
+        // 时钟放在最右边，不夹在几个标签中间
         if (Layout.clockStyle != "none") {
             timePill = text("", 22f).apply { typeface = Typeface.create("sans-serif-light", Typeface.NORMAL); tabularDigits() }
             // 大号时钟：平时显示在上半屏，浏览态（大时钟淡出）时才在顶栏出现
             if (Layout.clockStyle == "big") timePill!!.visibility = if (browsing) View.VISIBLE else View.GONE
-            topBar.addView(timePill, gap().apply { leftMargin = dp(18) })
+            topBar.addView(timePill, gap().apply { leftMargin = dp(28) })
         }
-        if (parent) topBar.addView(pill(com.jianzhuomian.core.R.drawable.tv_ic_gear, "设置", "chip:settings") { openSettings() }, gap())
     }
 
     private fun weatherIcon(code: Int?) = when (code) {
@@ -781,7 +787,7 @@ class HomeActivity : TvActivity() {
         t.setTextIfChanged(when {
             s == null -> "每日一练"
             !s.enabled -> "答题已关闭"
-            Family.isParentMode() -> "家长模式"
+            Family.isParentMode() -> "家长模式不答题"
             s.paused -> "已暂停"
             s.locked || left <= 0 -> "该答题啦"
             else -> "还剩 ${(left + 59_999) / 60_000} 分钟"

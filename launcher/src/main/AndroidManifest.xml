@@ -3,6 +3,9 @@
 
     <!-- 天气、必应每日壁纸 -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- 开机时把简桌面叫到前台（安卓 10 起后台弹界面需要；由一键开启授予） -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <!-- 没有图片选择器的电视：从下载目录读取自定义壁纸 -->
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
     <!-- 没装电视管家时，长按菜单里的"卸载"直接调起系统卸载 -->
@@ -20,6 +23,16 @@
         android:label="@string/app_name"
         android:supportsRtl="false"
         android:theme="@style/AppTheme">
+
+        <!-- 开机直接进简桌面（不少电视开机固定先进原厂桌面） -->
+        <receiver
+            android:name=".BootReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+            </intent-filter>
+        </receiver>
 
         <activity
             android:name=".HomeActivity"

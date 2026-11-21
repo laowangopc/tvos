@@ -52,6 +52,8 @@ object LocalAdb {
             val out = ArrayList<Step>()
             val (c1, o1) = adb.sh("appops set ${Peers.QUIZ} SYSTEM_ALERT_WINDOW allow")
             out += Step("在其他应用上层显示", c1 == 0, o1)
+            // 简桌面也要：开机广播里把自己叫到前台（安卓 10 起后台弹界面需要这个权限）。失败不影响别的
+            adb.sh("appops set ${Peers.LAUNCHER} SYSTEM_ALERT_WINDOW allow")
 
             val guard = "${Peers.LAUNCHER}/${Peers.LAUNCHER}.GuardAccessibilityService"
             val cur = adb.sh("settings get secure enabled_accessibility_services").second

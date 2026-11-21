@@ -212,6 +212,23 @@ class ScreenshotTest {
         }
     }
 
+    /** 必应壁纸：出处文字在右上角，不压在应用上；家长模式写明到几点 */
+    @Test
+    fun bingCaption() {
+        Family.enterParentMode()
+        Family.put(Family.THEME, "midnight")
+        Layout.layoutMode = "grid"
+        Layout.wallpaper = "bing"
+        Layout.putCache("bing_title", "法国普罗旺斯-阿尔卑斯-蔚蓝海岸大区尼斯 (© Sinpong Kaewkam/Getty Images)", "bing_title_at")
+        Layout.putCache("bing_day", java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US).format(java.util.Date()), "bing_at")
+        val app = RuntimeEnvironment.getApplication()
+        app.resources.openRawResource(R.drawable.wall_ocean).use { i -> Wallpaper.bingFile(app).outputStream().use { i.copyTo(it) } }
+        val a = home()
+        Thread.sleep(800)
+        shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(1))
+        snap(a, "launcher-bing-caption")
+    }
+
     @Test
     fun graphite() {
         Family.enterKidMode()
