@@ -70,7 +70,9 @@ def make(item: dict) -> str:
     for _ in range(3):
         try:
             wide = item.get("style") == "scene"
-            prompt = f"{item['subject']}. {SCENE_STYLE if wide else STYLE}"
+            # 方形场景（古诗插图）：像场景图一样画满画面，但还是 512 的方图
+            square_scene = item.get("style") == "square_scene"
+            prompt = f"{item['subject']}. {SCENE_STYLE.replace('wide landscape scene', 'square scene') if square_scene else SCENE_STYLE if wide else STYLE}"
             dest.write_bytes(shrink(generate(prompt, "1536x1024" if wide else "1024x1024"), wide))
             return f"✓ {item['name']}（{item['zh']}）"
         except urllib.error.HTTPError as e:

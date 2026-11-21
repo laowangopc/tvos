@@ -24,7 +24,8 @@ APPS = {
 # 页面插画放在哪个模块（core 里的给所有应用共用）
 HEROES = {
     "manager": ["hero_manager", "hero_device", "hero_member", "hero_remote", "hero_update", "hero_about"],
-    "quiz": ["quiz_owl", "quiz_done", "quiz_think", "hero_quiz_settings", "hero_mistakes"],
+    "quiz": ["quiz_owl", "quiz_done", "quiz_think", "hero_quiz_settings", "hero_mistakes",
+             "move_reach", "move_neck", "move_twist", "move_march", "move_far", "move_blink", "move_clap", "move_squat"],
     "launcher": ["hero_launcher_settings", "hero_setup"],
     "core": ["hero_lock"],
 }

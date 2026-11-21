@@ -115,6 +115,10 @@ class SettingsActivity : TvActivity() {
             }
         }
 
+        header("动一动")
+        choice("move", "看电视时起来活动", Move.CHOICES, { if (it == 0) "关闭" else "每 $it 分钟" }, { Prefs.moveEvery },
+            sub = "连续看一段时间后，猫头鹰带着做 1 分钟伸展、看远处，保护眼睛。只在孩子模式下生效") { Prefs.moveEvery = it }
+
         header("快捷操作")
         action("quiz_now", "马上出一轮题") { Prefs.lockNow(); finish() }
         action("pause", "暂停出题", if (Prefs.isPaused()) "到 ${hm(Prefs.pauseUntil)} ▶" else "未暂停 ▶") { pauseDialog() }

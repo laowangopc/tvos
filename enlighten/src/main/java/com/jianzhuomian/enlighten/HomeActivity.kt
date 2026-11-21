@@ -11,13 +11,13 @@ import android.widget.TextView
 import com.jianzhuomian.core.*
 
 /**
- * 首页：乐园大地图。三张地图拼成一长条，21 门课是路上的一个个地点，
+ * 首页：乐园大地图。四张地图拼成一长条，每门课是路上的一个个地点，
  * 遥控器左右键沿着小路走，按确定进入这门课的闯关路线。
  */
 class HomeActivity : TvActivity() {
     companion object {
         /** 地图拼图：每张 1536x1024，按屏幕高度铺开 */
-        val PANELS = listOf("map_1", "map_2", "map_3")
+        val PANELS = listOf("map_1", "map_2", "map_3", "map_4")
         /** 每张地图上放几个地点 */
         const val PER_PANEL = 7
         private val XS = floatArrayOf(0.10f, 0.23f, 0.36f, 0.49f, 0.62f, 0.75f, 0.88f)

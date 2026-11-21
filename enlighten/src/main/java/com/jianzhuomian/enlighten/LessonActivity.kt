@@ -140,6 +140,7 @@ class LessonActivity : TvActivity() {
         renderDots()
         when (val s = steps[index]) {
             is Step.Learn -> showLearn(s.card)
+            is Step.Poem -> showPoem(s)
             is Step.Choice -> showChoice(s)
         }
         // 下一题的图先在后台解码好
@@ -202,6 +203,60 @@ class LessonActivity : TvActivity() {
         say(h.speak)
     }
 
+    // ---------------------------------------------------------------- 读古诗
+
+    /** 左边插图，右边题目、作者和整首诗（每个字上面标拼音）；读到哪一句，哪一句就亮起来 */
+    private fun showPoem(s: Step.Poem) {
+        val p = s.poem
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(48), 0, dp(24), 0)
+        }
+        val picSize = dp(280)
+        val pic = ImageView(this).apply {
+            setImageBitmap(Pics.get(this@LessonActivity, p.img, p.title, picSize))
+            background = kidCard(32)
+            setPadding(dp(12), dp(12), dp(12), dp(12))
+        }
+        row.addView(pic, lp(picSize + dp(24), picSize + dp(24)).apply { rightMargin = dp(48) })
+        val right = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        right.addView(text(p.title, 32f, K.INK, bold = true))
+        right.addView(text("${p.dynasty} · ${p.author}", 18f, K.SUB).apply { setPadding(0, 0, 0, dp(4)) })
+        val lines = p.lines.mapIndexed { i, line ->
+            val py = p.py.getOrNull(i)?.split(" ").orEmpty()
+            val lineRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                setPadding(dp(8), 0, dp(8), dp(2))
+            }
+            line.forEachIndexed { j, ch ->
+                val cell = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
+                cell.addView(text(py.getOrElse(j) { "" }, 13f, K.SUB).apply { maxLines = 1; gravity = Gravity.CENTER })
+                cell.addView(text(ch.toString(), 30f, K.INK, bold = true).apply { includeFontPadding = false; gravity = Gravity.CENTER })
+                lineRow.addView(cell, lp(dp(54), WRAP))
+            }
+            right.addView(lineRow, lp(WRAP, WRAP))
+            lineRow
+        }
+        val read = {
+            currentSpeech = s.speak
+            Voice.sayAll(s.speak) { k ->
+                // 第 0 句是题目和作者；1～4 是诗句；-1 读完了
+                lines.forEachIndexed { i, v -> v.background = if (i == k - 1) round(0x40FFB84B, 16) else null }
+            }
+        }
+        val btns = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        btns.addView(pill("听一听") { read() })
+        val nextBtn = pill("下一个 ▶") { next() }.apply { tag = "next" }
+        btns.addView(nextBtn, lp(WRAP, WRAP).apply { leftMargin = dp(20) })
+        right.addView(btns, lp(WRAP, WRAP).apply { topMargin = dp(12) })
+        row.addView(right, lp(0, WRAP, 1f))
+        stage.addView(row, FrameLayout.LayoutParams(MATCH, MATCH))
+        Motion.enter(pic, 0, 30f)
+        Motion.enter(right, 120, 30f)
+        nextBtn.requestFocus()
+        handler.postDelayed({ read() }, 300)
+    }
+
     // ---------------------------------------------------------------- 选一选
 
     /** 屏幕高度只有 540dp 左右：上面有题目时，选项卡片小一点 */
@@ -218,6 +273,7 @@ class LessonActivity : TvActivity() {
     /** 这一步要显示的插图和尺寸（和下面画界面时用的一致，提前解码才能用上缓存） */
     private fun imagesOf(step: Step): List<Pair<String, Int>> = when (step) {
         is Step.Learn -> listOf(step.card.img to dp(270))
+        is Step.Poem -> listOf(step.poem.img to dp(280))
         is Step.Choice -> {
             val size = optionSize(step)
             val prompt = (step.prompt as? Prompt.Picture)?.let { listOf(it.img to dp(172)) }.orEmpty()
@@ -225,7 +281,40 @@ class LessonActivity : TvActivity() {
         }
     }
 
+    /** 选项是长句子（古诗接下句）：排成两行两列的宽卡片，字才够大 */
+    private fun wideOptions(s: Step.Choice) = s.options.size == 4 && s.options.all { it is Opt.Text && it.t.length >= 5 }
+
+    private fun showWideChoice(s: Step.Choice) {
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; clipChildren = false }
+        promptView(s.prompt)?.let { col.addView(it.first, it.second) }
+        val cards = ArrayList<View>()
+        for (r in 0 until 2) {
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; clipChildren = false }
+            for (c in 0 until 2) {
+                val i = r * 2 + c
+                val o = s.options[i] as Opt.Text
+                val card = text(o.t, minOf(38f, 290f / o.t.length), K.INK, bold = true).oneLine().apply {
+                    isFocusable = true; background = kidCard(28); gravity = Gravity.CENTER; includeFontPadding = false
+                    setOnClickListener { choose(s, i, this) }
+                    setOnFocusChangeListener { v, has ->
+                        v.animate().scaleX(if (has) 1.06f else 1f).scaleY(if (has) 1.06f else 1f).setDuration(160).start()
+                        if (has && s.readOnFocus && !busy) Voice.say(o.spoken)
+                    }
+                }
+                cards += card
+                row.addView(card, lp(dp(340), dp(96)).apply { setMargins(dp(12), dp(8), dp(12), dp(8)) })
+            }
+            col.addView(row, lp(WRAP, WRAP))
+        }
+        (col.getChildAt(if (s.prompt == Prompt.None) 0 else 1).layoutParams as LinearLayout.LayoutParams).topMargin = dp(18)
+        stage.addView(col, FrameLayout.LayoutParams(MATCH, MATCH))
+        Motion.enter(col, 0, 24f)
+        cards[0].requestFocus()
+        say(s.speak)
+    }
+
     private fun showChoice(s: Step.Choice) {
+        if (wideOptions(s)) { showWideChoice(s); return }
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; clipChildren = false }
         promptView(s.prompt)?.let { col.addView(it.first, it.second) }
         val opts = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; clipChildren = false }

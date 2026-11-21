@@ -47,6 +47,22 @@ class ScreenshotTest {
         FileOutputStream(File(dir, "$name.png")).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
+    /** 动一动：开场、做动作、做完 */
+    @Test
+    fun move() {
+        Prefs.moveEvery = 30
+        // 关掉动画：否则倒计时圆环一直在动，测试时钟跟着往前走，几个动作一下就做完了
+        android.animation.ValueAnimator::class.java.getMethod("setDurationScale", Float::class.javaPrimitiveType).invoke(null, 0f)
+        val a = Robolectric.buildActivity(MoveActivity::class.java).setup().get()
+        snap(a, "10-move-intro")
+        a.jumpTo(0)
+        snap(a, "10-move-1")
+        a.jumpTo(3)
+        snap(a, "10-move-4")
+        a.jumpTo(Move.COUNT)
+        snap(a, "10-move-done")
+    }
+
     @Test
     fun hub() {
         Prefs.enabled = true

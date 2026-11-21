@@ -20,19 +20,30 @@ object Voice {
         return "audio/" + h.take(8).joinToString("") { "%02x".format(it) } + ".mp3"
     }
 
-    /** 依次说几句（比如英语单词 + 中文意思） */
-    fun sayAll(texts: List<String>) {
+    /**
+     * 依次说几句（比如英语单词 + 中文意思）。onLine：开始说第几句时回调（古诗一句一句高亮）；
+     * 说完最后一句回调 -1
+     */
+    fun sayAll(texts: List<String>, onLine: ((Int) -> Unit)? = null) {
         stop()
         queue.clear()
         queue.addAll(texts.drop(1))
-        texts.firstOrNull()?.let { play(it) }
+        lineCallback = onLine
+        lineIndex = 0
+        texts.firstOrNull()?.let { onLine?.invoke(0); play(it) }
     }
 
     private val queue = ArrayDeque<String>()
+    private var lineCallback: ((Int) -> Unit)? = null
+    private var lineIndex = 0
 
     /** 说完一句接着说下一句；用电视朗读时整串一起读 */
     private fun next() {
-        queue.removeFirstOrNull()?.let { play(it) }
+        val t = queue.removeFirstOrNull()
+        if (t == null) { lineCallback?.invoke(-1); lineCallback = null; return }
+        lineIndex++
+        lineCallback?.invoke(lineIndex)
+        play(t)
     }
 
     fun say(text: String) = sayAll(listOf(text))
@@ -63,6 +74,7 @@ object Voice {
 
     fun stop() {
         queue.clear()
+        lineCallback = null
         Speech.stop()
         player?.let { try { it.stop() } catch (_: Exception) {}; it.release() }
         player = null

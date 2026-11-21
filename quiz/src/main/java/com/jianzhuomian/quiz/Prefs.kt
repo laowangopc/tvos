@@ -29,6 +29,11 @@ object Prefs {
         get() = sp.getInt("interval", 30)
         set(v) = sp.edit().putInt("interval", v).apply()
 
+    /** 动一动：连续看电视多少分钟后起来活动一下；0 表示关闭 */
+    var moveEvery: Int
+        get() = sp.getInt("move_every", 30)
+        set(v) = sp.edit().putInt("move_every", v).apply()
+
     /** 每轮需要答对几道题 */
     var questionsPerUnlock: Int
         get() = sp.getInt("count", 3)

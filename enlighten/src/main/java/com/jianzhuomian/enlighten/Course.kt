@@ -64,6 +64,11 @@ sealed class Step {
     /** 认识一样新东西 */
     class Learn(val card: Card) : Step()
 
+    /** 读一首古诗：左边插图，右边整首诗（带拼音），一句一句读 */
+    class Poem(val poem: com.jianzhuomian.enlighten.Poem) : Step() {
+        val speak: List<String> get() = listOf(poem.intro) + poem.lines
+    }
+
     /**
      * 选一选。speech 是题目的读法；readOnFocus：焦点移到选项上时读出选项
      * （数字题读数字帮孩子认数；听音找字这类题不能读，否则就把答案说出来了）
@@ -123,8 +128,23 @@ class Quiz(val q: String, val a: String, val w: List<String>)
 class WordLesson(val title: String, val items: List<WordItem>, val quiz: List<Quiz>)
 class WordCourse(val id: String, val name: String, val desc: String, val lang: String, val lessons: List<WordLesson>)
 
+/** 拼音：p 拼音，r 读法（呼读音），w 例词，ch 例词里的那个字，py 例词拼音，img 插图 */
+class PinyinItem(val p: String, val r: String, val w: String, val ch: String, val py: String, val img: String)
+/** kind：声母 / 韵母 */
+class PinyinLesson(val title: String, val kind: String, val items: List<PinyinItem>)
+
+/** 一首古诗：每句一行，py 是每句的拼音（空格分开，一个字一个） */
+class Poem(val id: String, val title: String, val dynasty: String, val author: String,
+           val lines: List<String>, val py: List<String>, val img: String) {
+    /** 读诗之前先读题目和作者 */
+    val intro get() = "$title，${dynasty}代，$author"
+}
+
 /** 所有课程内容（从 assets/course/ 读出来） */
-class Content(val hanzi: List<List<Hanzi>>, val words: List<WordCourse>)
+class Content(
+    val hanzi: List<List<Hanzi>>, val words: List<WordCourse>,
+    val pinyin: List<PinyinLesson> = emptyList(), val poems: List<Poem> = emptyList(),
+)
 
 object Courses {
     const val HANZI = "hanzi"
@@ -169,10 +189,34 @@ object Courses {
             })
     }
 
-    /** 首页的课程顺序：识字各级、数学启蒙、英语启蒙、认识世界 */
-    /** 首页的课程顺序：识字各级、数学启蒙、看图认词的各门课 */
+    fun parsePinyin(json: String): List<PinyinLesson> {
+        val ls = org.json.JSONObject(json).getJSONArray("lessons")
+        return (0 until ls.length()).map { i ->
+            val l = ls.getJSONObject(i)
+            val its = l.getJSONArray("items")
+            PinyinLesson(l.getString("title"), l.getString("kind"), (0 until its.length()).map { j ->
+                val x = its.getJSONObject(j)
+                PinyinItem(x.getString("p"), x.getString("r"), x.getString("w"), x.getString("ch"), x.getString("py"), x.getString("img"))
+            })
+        }
+    }
+
+    fun parsePoems(json: String): List<Poem> {
+        val ps = org.json.JSONObject(json).getJSONArray("poems")
+        fun strs(a: JSONArray) = (0 until a.length()).map { a.getString(it) }
+        return (0 until ps.length()).map { i ->
+            val o = ps.getJSONObject(i)
+            Poem(o.getString("id"), o.getString("title"), o.getString("dynasty"), o.getString("author"),
+                strs(o.getJSONArray("lines")), strs(o.getJSONArray("py")), o.getString("img"))
+        }
+    }
+
+    /** 首页的课程顺序：识字各级、拼音、数学、古诗、看图认词的各门课 */
     fun all(c: Content): List<Course> =
-        c.hanzi.mapIndexed { i, list -> hanzi(list, i + 1, c.hanzi.take(i).flatten()) } + math() +
+        c.hanzi.mapIndexed { i, list -> hanzi(list, i + 1, c.hanzi.take(i).flatten()) } +
+            listOfNotNull(if (c.pinyin.isEmpty()) null else pinyin(c.pinyin, c.hanzi.firstOrNull().orEmpty())) +
+            math() +
+            listOfNotNull(if (c.poems.isEmpty()) null else poems(c.poems)) +
             c.words.mapIndexed { i, w -> words(w, COLORS[(i + 2) % COLORS.size]) }
 
     /** 每学完几课插一个闯关复习 */
@@ -478,5 +522,163 @@ object Courses {
         val h = hours[0]
         val opts = hours.shuffled(r)
         return Step.Choice(Prompt.Clock(h), WHAT_TIME, opts.map { Opt.Text("$it 点") }, opts.indexOf(h), readOnFocus = true)
+    }
+
+    // ---------------------------------------------------------------- 拼音
+
+    const val PINYIN = "pinyin"
+    const val PINYIN_PIC = "看一看，这个拼音配哪张图？"
+    const val SPELL_READ = "这个拼音读什么？是哪个字？"
+
+    /** 拼音卡片读什么：「玻，菠萝的菠」 */
+    fun pinyinSay(x: PinyinItem) = "${x.r}，${x.w}的${x.ch}"
+    fun pinyinFind(x: PinyinItem) = "找一找，哪个是“${x.r}”？"
+    fun pinyinPic(x: PinyinItem, kind: String) = "${x.w}的“${x.ch}”，是哪个$kind？"
+    fun spellAsk(h: Hanzi) = "“${h.c}”的拼音是哪个？"
+
+    /** 长得像、容易看错的拼音：放在一起做干扰项 */
+    val PINYIN_LOOKALIKE = listOf(setOf("b", "d", "p", "q"), setOf("m", "n"), setOf("f", "t"), setOf("u", "n", "ü"),
+        setOf("ie", "ei"), setOf("ui", "iu"), setOf("an", "ang"), setOf("en", "eng"), setOf("in", "ing"), setOf("un", "ün"),
+        setOf("zh", "z"), setOf("ch", "c"), setOf("sh", "s"), setOf("ao", "ou"))
+
+    private val INITIALS = listOf("zh", "ch", "sh", "b", "p", "m", "f", "d", "t", "n", "l", "g", "k", "h", "j", "q", "x", "r", "z", "c", "s", "y", "w")
+
+    /** 音节拆成声母 + 韵母：shān → sh + ān（没有声母的直接返回） */
+    fun splitSyllable(py: String): String {
+        val ini = INITIALS.firstOrNull { py.startsWith(it) && py.length > it.length } ?: return py
+        return "$ini + ${py.removePrefix(ini)}"
+    }
+
+    private val TONES = listOf("āáǎà", "ōóǒò", "ēéěè", "īíǐì", "ūúǔù", "ǖǘǚǜ")
+
+    /** 同一个音节换一个声调（考声调：shān 和 shàn） */
+    fun otherTone(py: String, r: Random): String? {
+        for ((i, ch) in py.withIndex()) {
+            val g = TONES.firstOrNull { ch in it } ?: continue
+            val other = g.filter { it != ch }.random(r)
+            return py.substring(0, i) + other + py.substring(i + 1)
+        }
+        return null
+    }
+
+    /** 一课的内容：先认，再出题。ask(随机数, 第几题) 出一道题；闯关复习把几课的 ask 混在一起 */
+    private class LessonUnit(val title: String, val sub: String, val cover: String, val learn: List<Step>, val questions: Int,
+                       val ask: (Random, Int) -> Step.Choice)
+
+    private fun unitLessons(id: String, units: List<LessonUnit>): List<Lesson> {
+        val plain = units.mapIndexed { i, u ->
+            Lesson("$id-${i + 1}", u.title, u.sub, cover = u.cover) { r -> u.learn + List(u.questions) { k -> u.ask(r, k) } }
+        }
+        return withReviews(id, plain) { k, group ->
+            Lesson("$id-r$k", "闯关复习 $k", group.joinToString("、") { units[it].title }, cover = "review_chest", review = true) { r ->
+                List(REVIEW_QUESTIONS) { q -> units[group[q % group.size]].ask(r, q + r.nextInt(3)) }.shuffled(r)
+            }
+        }
+    }
+
+    /** spell：拼一拼用的字（识字第 1 级前 20 个，图和读音都有了） */
+    fun pinyin(lessons: List<PinyinLesson>, spell: List<Hanzi>): Course {
+        val units = ArrayList<LessonUnit>()
+        lessons.forEachIndexed { i, l ->
+            val pool = lessons.take(i + 1).flatMap { it.items }
+            val n = optionCount(i)
+            units += LessonUnit(l.title, l.items.joinToString(" ") { it.p }, l.items[0].img,
+                l.items.map { Step.Learn(Card(it.img, it.p, "", "${it.w}  ${it.py}", listOf(pinyinSay(it)))) },
+                l.items.size * 2) { r, k -> pinyinChoice(l.items[k % l.items.size], l.kind, pool, n, k / l.items.size + k, r) }
+        }
+        val chars = spell.filter { it.c.length == 1 && ' ' !in it.py }.take(20)
+        chars.chunked(5).forEachIndexed { i, five ->
+            val pool = chars.take((i + 1) * 5)
+            units += LessonUnit("拼一拼 ${i + 1}", five.joinToString(" ") { it.py }, five[0].img,
+                five.map { Step.Learn(Card(it.img, it.py, splitSyllable(it.py), "${it.c}  ${it.w}", listOf(it.say))) },
+                8) { r, k -> spellChoice(five[k % five.size], pool, 4, k / five.size + k, r) }
+        }
+        val phrases = LinkedHashSet<String>()
+        phrases += PINYIN_PIC; phrases += SPELL_READ
+        for (l in lessons) for (x in l.items) { phrases += pinyinSay(x); phrases += pinyinFind(x); phrases += pinyinPic(x, l.kind) }
+        for (h in chars) { phrases += h.say; phrases += spellAsk(h) }
+        val images = lessons.flatMap { l -> l.items.map { it.img } }.toSet() + chars.map { it.img } + "review_chest"
+        return Course(PINYIN, "拼音乐园", "声母、韵母、拼一拼", COLORS[4], unitLessons(PINYIN, units), phrases, images)
+    }
+
+    private fun pinyinChoice(x: PinyinItem, kind: String, pool: List<PinyinItem>, n: Int, type: Int, r: Random): Step.Choice {
+        val near = PINYIN_LOOKALIKE.filter { x.p in it }.flatten().toSet()
+        val others = pool.filter { it.p != x.p && it.r != x.r && it.img != x.img }.distinctBy { it.r }
+            .shuffled(r).sortedByDescending { it.p in near }.take(n - 1)
+        val group = (others + x).shuffled(r)
+        val ans = group.indexOf(x)
+        return when (type % 3) {
+            0 -> Step.Choice(Prompt.Listen, pinyinFind(x), group.map { Opt.Text(it.p) }, ans)
+            1 -> Step.Choice(Prompt.Picture(x.img, x.w), pinyinPic(x, kind), group.map { Opt.Text(it.p) }, ans)
+            else -> Step.Choice(Prompt.BigChar(x.p), PINYIN_PIC, group.map { Opt.Pic(it.img, it.w) }, ans)
+        }
+    }
+
+    private fun spellChoice(h: Hanzi, pool: List<Hanzi>, n: Int, type: Int, r: Random): Step.Choice {
+        return if (type % 2 == 0) {
+            // 看图选拼音：一个干扰项是同一个音节换声调
+            val wrong = LinkedHashSet<String>()
+            otherTone(h.py, r)?.let { wrong += it }
+            pool.map { it.py }.filter { it != h.py }.shuffled(r).forEach { if (wrong.size < n - 1) wrong += it }
+            val group = (wrong.toList().take(n - 1) + h.py).shuffled(r)
+            Step.Choice(Prompt.Picture(h.img, h.w), spellAsk(h), group.map { Opt.Text(it) }, group.indexOf(h.py))
+        } else {
+            val others = pool.filter { it.c != h.c && it.py != h.py }.distinctBy { it.c }.shuffled(r).take(n - 1)
+            val group = (others + h).shuffled(r)
+            Step.Choice(Prompt.BigChar(h.py), SPELL_READ, group.map { Opt.Char(it.c) }, group.indexOf(h))
+        }
+    }
+
+    // ---------------------------------------------------------------- 古诗
+
+    const val POEMS = "poems"
+    const val NEXT_LINE = "下一句是什么？"
+    const val PIC_TITLE = "这幅图说的是哪首诗？"
+    const val LISTEN_PIC = "听一听，这句诗说的是哪幅图？"
+    fun whoWrote(p: Poem) = "《${p.title}》是谁写的？"
+
+    /** 两首诗一课 */
+    fun poems(all: List<Poem>): Course {
+        val authors = all.map { it.author }.distinct()
+        val units = all.chunked(2).mapIndexed { i, two ->
+            val pool = all.take((i + 1) * 2)
+            LessonUnit(two.joinToString("、") { it.title }, two.joinToString("  ") { "${it.dynasty} · ${it.author}" }, two[0].img,
+                two.map { Step.Poem(it) }, 10) { r, k -> poemChoice(two[k % two.size], pool, authors, k / two.size + k, r) }
+        }
+        val phrases = LinkedHashSet<String>()
+        phrases += NEXT_LINE; phrases += PIC_TITLE; phrases += LISTEN_PIC
+        for (p in all) {
+            phrases += p.intro; phrases += p.lines; phrases += p.title; phrases += whoWrote(p)
+        }
+        phrases += authors
+        return Course(POEMS, "古诗启蒙", "读古诗、接下句、看图猜诗", COLORS[5], unitLessons(POEMS, units), phrases,
+            all.map { it.img }.toSet() + "review_chest")
+    }
+
+    private fun poemChoice(p: Poem, pool: List<Poem>, authors: List<String>, type: Int, r: Random): Step.Choice {
+        val n = minOf(4, pool.size)
+        return when (type % 4) {
+            // 接下句（出得最多）：干扰项尽量字数一样
+            0, 2 -> {
+                val i = r.nextInt(p.lines.size - 1)
+                val answer = p.lines[i + 1]
+                val lines = pool.flatMap { it.lines }.distinct().filter { it != answer && it != p.lines[i] }.shuffled(r)
+                    .sortedByDescending { it.length == answer.length }.take(3)
+                val group = (lines + answer).shuffled(r)
+                Step.Choice(Prompt.BigChar(p.lines[i]), p.lines[i], group.map { Opt.Text(it) }, group.indexOf(answer),
+                    readOnFocus = true, extra = NEXT_LINE)
+            }
+            1 -> if (r.nextBoolean()) {
+                val group = (pool.filter { it != p }.shuffled(r).take(n - 1) + p).shuffled(r)
+                Step.Choice(Prompt.Picture(p.img, p.title), PIC_TITLE, group.map { Opt.Text(it.title) }, group.indexOf(p), readOnFocus = true)
+            } else {
+                val group = (pool.filter { it != p }.shuffled(r).take(n - 1) + p).shuffled(r)
+                Step.Choice(Prompt.Listen, LISTEN_PIC, group.map { Opt.Pic(it.img, it.title) }, group.indexOf(p), extra = p.lines.random(r))
+            }
+            else -> {
+                val group = (authors.filter { it != p.author }.shuffled(r).take(3) + p.author).shuffled(r)
+                Step.Choice(Prompt.Picture(p.img, p.title), whoWrote(p), group.map { Opt.Text(it) }, group.indexOf(p.author), readOnFocus = true)
+            }
+        }
     }
 }

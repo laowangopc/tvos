@@ -1,0 +1,406 @@
+{
+ "id": "poems",
+ "name": "古诗启蒙",
+ "poems": [
+  {
+   "id": "yong_e",
+   "title": "咏鹅",
+   "dynasty": "唐",
+   "author": "骆宾王",
+   "lines": [
+    "鹅鹅鹅",
+    "曲项向天歌",
+    "白毛浮绿水",
+    "红掌拨清波"
+   ],
+   "py": [
+    "é é é",
+    "qū xiàng xiàng tiān gē",
+    "bái máo fú lǜ shuǐ",
+    "hóng zhǎng bō qīng bō"
+   ],
+   "img": "poem_yong_e",
+   "scene": "A white goose singing with its neck curved up to the sky, floating on a green pond, red feet paddling in clear ripples"
+  },
+  {
+   "id": "jing_ye_si",
+   "title": "静夜思",
+   "dynasty": "唐",
+   "author": "李白",
+   "lines": [
+    "床前明月光",
+    "疑是地上霜",
+    "举头望明月",
+    "低头思故乡"
+   ],
+   "py": [
+    "chuáng qián míng yuè guāng",
+    "yí shì dì shàng shuāng",
+    "jǔ tóu wàng míng yuè",
+    "dī tóu sī gù xiāng"
+   ],
+   "img": "poem_jing_ye_si",
+   "scene": "A quiet ancient Chinese room at night, bright moonlight shining through the window onto the floor like frost, a scholar in a robe looking up at the full moon"
+  },
+  {
+   "id": "chun_xiao",
+   "title": "春晓",
+   "dynasty": "唐",
+   "author": "孟浩然",
+   "lines": [
+    "春眠不觉晓",
+    "处处闻啼鸟",
+    "夜来风雨声",
+    "花落知多少"
+   ],
+   "py": [
+    "chūn mián bù jué xiǎo",
+    "chù chù wén tí niǎo",
+    "yè lái fēng yǔ shēng",
+    "huā luò zhī duō shǎo"
+   ],
+   "img": "poem_chun_xiao",
+   "scene": "A spring morning outside an ancient Chinese cottage, birds singing in blossoming trees, fallen pink petals on the wet ground after night rain"
+  },
+  {
+   "id": "deng_guan_que_lou",
+   "title": "登鹳雀楼",
+   "dynasty": "唐",
+   "author": "王之涣",
+   "lines": [
+    "白日依山尽",
+    "黄河入海流",
+    "欲穷千里目",
+    "更上一层楼"
+   ],
+   "py": [
+    "bái rì yī shān jìn",
+    "huáng hé rù hǎi liú",
+    "yù qióng qiān lǐ mù",
+    "gèng shàng yī céng lóu"
+   ],
+   "img": "poem_deng_guan_que_lou",
+   "scene": "A tall ancient Chinese tower on a hill, the sun setting behind mountains, the Yellow River flowing far away toward the sea"
+  },
+  {
+   "id": "min_nong",
+   "title": "悯农",
+   "dynasty": "唐",
+   "author": "李绅",
+   "lines": [
+    "锄禾日当午",
+    "汗滴禾下土",
+    "谁知盘中餐",
+    "粒粒皆辛苦"
+   ],
+   "py": [
+    "chú hé rì dāng wǔ",
+    "hàn dī hé xià tǔ",
+    "shuí zhī pán zhōng cān",
+    "lì lì jiē xīn kǔ"
+   ],
+   "img": "poem_min_nong",
+   "scene": "A farmer in a straw hat hoeing rice seedlings under the hot noon sun, sweat dropping onto the soil, a bowl of rice in the corner"
+  },
+  {
+   "id": "hua",
+   "title": "画",
+   "dynasty": "唐",
+   "author": "王维",
+   "lines": [
+    "远看山有色",
+    "近听水无声",
+    "春去花还在",
+    "人来鸟不惊"
+   ],
+   "py": [
+    "yuǎn kàn shān yǒu sè",
+    "jìn tīng shuǐ wú shēng",
+    "chūn qù huā hái zài",
+    "rén lái niǎo bù jīng"
+   ],
+   "img": "poem_hua",
+   "scene": "A traditional Chinese landscape painting hanging on a wall coming alive: colorful mountains, a silent waterfall, flowers and a calm bird on a branch"
+  },
+  {
+   "id": "chi_shang",
+   "title": "池上",
+   "dynasty": "唐",
+   "author": "白居易",
+   "lines": [
+    "小娃撑小艇",
+    "偷采白莲回",
+    "不解藏踪迹",
+    "浮萍一道开"
+   ],
+   "py": [
+    "xiǎo wá chēng xiǎo tǐng",
+    "tōu cǎi bái lián huí",
+    "bù jiě cáng zōng jì",
+    "fú píng yī dào kāi"
+   ],
+   "img": "poem_chi_shang",
+   "scene": "A small child rowing a tiny boat on a pond holding white lotus flowers, leaving a clear path through green duckweed behind the boat"
+  },
+  {
+   "id": "xiao_chi",
+   "title": "小池",
+   "dynasty": "宋",
+   "author": "杨万里",
+   "lines": [
+    "泉眼无声惜细流",
+    "树阴照水爱晴柔",
+    "小荷才露尖尖角",
+    "早有蜻蜓立上头"
+   ],
+   "py": [
+    "quán yǎn wú shēng xī xì liú",
+    "shù yīn zhào shuǐ ài qíng róu",
+    "xiǎo hé cái lù jiān jiān jiǎo",
+    "zǎo yǒu qīng tíng lì shàng tóu"
+   ],
+   "img": "poem_xiao_chi",
+   "scene": "A small quiet pond with a trickling spring, tree shade on the water, a pointed young lotus bud with a dragonfly standing on its tip"
+  },
+  {
+   "id": "suo_jian",
+   "title": "所见",
+   "dynasty": "清",
+   "author": "袁枚",
+   "lines": [
+    "牧童骑黄牛",
+    "歌声振林樾",
+    "意欲捕鸣蝉",
+    "忽然闭口立"
+   ],
+   "py": [
+    "mù tóng qí huáng niú",
+    "gē shēng zhèn lín yuè",
+    "yì yù bǔ míng chán",
+    "hū rán bì kǒu lì"
+   ],
+   "img": "poem_suo_jian",
+   "scene": "A little cowherd boy riding a yellow ox through a shady forest, suddenly stopping quietly to catch a cicada singing on a tree"
+  },
+  {
+   "id": "cun_ju",
+   "title": "村居",
+   "dynasty": "清",
+   "author": "高鼎",
+   "lines": [
+    "草长莺飞二月天",
+    "拂堤杨柳醉春烟",
+    "儿童散学归来早",
+    "忙趁东风放纸鸢"
+   ],
+   "py": [
+    "cǎo zhǎng yīng fēi èr yuè tiān",
+    "fú dī yáng liǔ zuì chūn yān",
+    "ér tóng sàn xué guī lái zǎo",
+    "máng chèn dōng fēng fàng zhǐ yuān"
+   ],
+   "img": "poem_cun_ju",
+   "scene": "Early spring countryside, willow branches brushing a river bank, orioles flying, children back from school happily flying paper kites in the east wind"
+  },
+  {
+   "id": "jue_ju",
+   "title": "绝句",
+   "dynasty": "唐",
+   "author": "杜甫",
+   "lines": [
+    "两个黄鹂鸣翠柳",
+    "一行白鹭上青天",
+    "窗含西岭千秋雪",
+    "门泊东吴万里船"
+   ],
+   "py": [
+    "liǎng gè huáng lí míng cuì liǔ",
+    "yī háng bái lù shàng qīng tiān",
+    "chuāng hán xī lǐng qiān qiū xuě",
+    "mén bó dōng wú wàn lǐ chuán"
+   ],
+   "img": "poem_jue_ju",
+   "scene": "Two yellow orioles singing in green willow, a line of white egrets flying into the blue sky, snowy western mountains seen through a window, a boat moored by the door"
+  },
+  {
+   "id": "wang_lu_shan",
+   "title": "望庐山瀑布",
+   "dynasty": "唐",
+   "author": "李白",
+   "lines": [
+    "日照香炉生紫烟",
+    "遥看瀑布挂前川",
+    "飞流直下三千尺",
+    "疑是银河落九天"
+   ],
+   "py": [
+    "rì zhào xiāng lú shēng zǐ yān",
+    "yáo kàn pù bù guà qián chuān",
+    "fēi liú zhí xià sān qiān chǐ",
+    "yí shì yín hé luò jiǔ tiān"
+   ],
+   "img": "poem_wang_lu_shan",
+   "scene": "A huge waterfall pouring straight down a tall mountain like the Milky Way, purple mist around the peak in sunlight"
+  },
+  {
+   "id": "zeng_wang_lun",
+   "title": "赠汪伦",
+   "dynasty": "唐",
+   "author": "李白",
+   "lines": [
+    "李白乘舟将欲行",
+    "忽闻岸上踏歌声",
+    "桃花潭水深千尺",
+    "不及汪伦送我情"
+   ],
+   "py": [
+    "lǐ bái chéng zhōu jiāng yù xíng",
+    "hū wén àn shàng tà gē shēng",
+    "táo huā tán shuǐ shēn qiān chǐ",
+    "bù jí wāng lún sòng wǒ qíng"
+   ],
+   "img": "poem_zeng_wang_lun",
+   "scene": "A poet in a small boat about to leave, a friend on the shore singing and stamping to say goodbye, peach blossoms by a deep green pool"
+  },
+  {
+   "id": "yong_liu",
+   "title": "咏柳",
+   "dynasty": "唐",
+   "author": "贺知章",
+   "lines": [
+    "碧玉妆成一树高",
+    "万条垂下绿丝绦",
+    "不知细叶谁裁出",
+    "二月春风似剪刀"
+   ],
+   "py": [
+    "bì yù zhuāng chéng yī shù gāo",
+    "wàn tiáo chuí xià lǜ sī tāo",
+    "bù zhī xì yè shuí cái chū",
+    "èr yuè chūn fēng sì jiǎn dāo"
+   ],
+   "img": "poem_yong_liu",
+   "scene": "A tall willow tree in early spring with thousands of long green hanging branches, the spring breeze shaped like a little pair of scissors trimming tiny leaves"
+  },
+  {
+   "id": "cao",
+   "title": "草",
+   "dynasty": "唐",
+   "author": "白居易",
+   "lines": [
+    "离离原上草",
+    "一岁一枯荣",
+    "野火烧不尽",
+    "春风吹又生"
+   ],
+   "py": [
+    "lí lí yuán shàng cǎo",
+    "yī suì yī kū róng",
+    "yě huǒ shāo bù jìn",
+    "chūn fēng chuī yòu shēng"
+   ],
+   "img": "poem_cao",
+   "scene": "A wide grassland: one side dry golden grass, the other side fresh green grass sprouting again in the spring wind"
+  },
+  {
+   "id": "feng",
+   "title": "风",
+   "dynasty": "唐",
+   "author": "李峤",
+   "lines": [
+    "解落三秋叶",
+    "能开二月花",
+    "过江千尺浪",
+    "入竹万竿斜"
+   ],
+   "py": [
+    "jiě luò sān qiū yè",
+    "néng kāi èr yuè huā",
+    "guò jiāng qiān chǐ làng",
+    "rù zhú wàn gān xié"
+   ],
+   "img": "poem_feng",
+   "scene": "The wind shown everywhere: autumn leaves falling, spring flowers opening, big waves on a river, a bamboo forest bending"
+  },
+  {
+   "id": "mei_hua",
+   "title": "梅花",
+   "dynasty": "宋",
+   "author": "王安石",
+   "lines": [
+    "墙角数枝梅",
+    "凌寒独自开",
+    "遥知不是雪",
+    "为有暗香来"
+   ],
+   "py": [
+    "qiáng jiǎo shù zhī méi",
+    "líng hán dú zì kāi",
+    "yáo zhī bù shì xuě",
+    "wèi yǒu àn xiāng lái"
+   ],
+   "img": "poem_mei_hua",
+   "scene": "A few branches of white plum blossoms blooming alone in the corner of an old wall in cold snowy winter"
+  },
+  {
+   "id": "jiang_xue",
+   "title": "江雪",
+   "dynasty": "唐",
+   "author": "柳宗元",
+   "lines": [
+    "千山鸟飞绝",
+    "万径人踪灭",
+    "孤舟蓑笠翁",
+    "独钓寒江雪"
+   ],
+   "py": [
+    "qiān shān niǎo fēi jué",
+    "wàn jìng rén zōng miè",
+    "gū zhōu suō lì wēng",
+    "dú diào hán jiāng xuě"
+   ],
+   "img": "poem_jiang_xue",
+   "scene": "Snow-covered mountains with no birds or people, an old fisherman in a straw raincoat and hat fishing alone in a small boat on a cold snowy river"
+  },
+  {
+   "id": "gu_lang_yue",
+   "title": "古朗月行",
+   "dynasty": "唐",
+   "author": "李白",
+   "lines": [
+    "小时不识月",
+    "呼作白玉盘",
+    "又疑瑶台镜",
+    "飞在青云端"
+   ],
+   "py": [
+    "xiǎo shí bù shí yuè",
+    "hū zuò bái yù pán",
+    "yòu yí yáo tái jìng",
+    "fēi zài qīng yún duān"
+   ],
+   "img": "poem_gu_lang_yue",
+   "scene": "A small child pointing at a big round full moon that looks like a white jade plate and a shining mirror flying above blue clouds"
+  },
+  {
+   "id": "xun_yin_zhe",
+   "title": "寻隐者不遇",
+   "dynasty": "唐",
+   "author": "贾岛",
+   "lines": [
+    "松下问童子",
+    "言师采药去",
+    "只在此山中",
+    "云深不知处"
+   ],
+   "py": [
+    "sōng xià wèn tóng zǐ",
+    "yán shī cǎi yào qù",
+    "zhǐ zài cǐ shān zhōng",
+    "yún shēn bù zhī chù"
+   ],
+   "img": "poem_xun_yin_zhe",
+   "scene": "A visitor asking a young boy under a pine tree, the boy pointing to misty mountains deep in clouds where his teacher gathers herbs"
+  }
+ ]
+}

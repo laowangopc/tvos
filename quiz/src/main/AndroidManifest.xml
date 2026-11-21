@@ -49,6 +49,15 @@
             android:permission="com.jianzhuomian.permission.FAMILY"
             android:taskAffinity="com.jianzhuomian.quiz.lock" />
 
+        <!-- 动一动：和答题一样用独立任务栈，做完回到孩子原来在看的应用 -->
+        <activity
+            android:name=".MoveActivity"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|uiMode"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:taskAffinity="com.jianzhuomian.quiz.lock" />
+
         <activity
             android:name=".SettingsActivity"
             android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|uiMode"

@@ -13,7 +13,9 @@ class CourseTest {
     private val hanzi = Courses.parseHanzi(File("src/main/assets/course/hanzi1.json").readText())
     private val content = Content(
         generateSequence(1) { it + 1 }.map { File("src/main/assets/course/hanzi$it.json") }.takeWhile { it.exists() }.map { Courses.parseHanzi(it.readText()) }.toList(),
-        Courses.WORD_FILES.map { Courses.parseWords(File("src/main/assets/course/$it.json").readText()) })
+        Courses.WORD_FILES.map { Courses.parseWords(File("src/main/assets/course/$it.json").readText()) },
+        Courses.parsePinyin(File("src/main/assets/course/pinyin.json").readText()),
+        Courses.parsePoems(File("src/main/assets/course/poems.json").readText()))
     private val courses = Courses.all(content)
 
     @Test fun thirtyCharsSixLessons() {
@@ -82,7 +84,7 @@ class CourseTest {
     }
 
     @Test fun allCoursesPresent() {
-        assertEquals(listOf("hanzi", "hanzi2", "hanzi3", "hanzi4", "math") + Courses.WORD_FILES, courses.map { it.id })
+        assertEquals(listOf("hanzi", "hanzi2", "hanzi3", "hanzi4", "pinyin", "math", "poems") + Courses.WORD_FILES, courses.map { it.id })
         // 每级识字是 5 的倍数（每课 5 个字），字不重复，各级之间也不重复
         for (c in content.hanzi) { assertEquals(0, c.size % 5); assertEquals(c.size, c.map { it.c }.toSet().size) }
         val all = content.hanzi.flatten().map { it.c }
@@ -148,5 +150,67 @@ class CourseTest {
     @Test fun reviewStarsAreStricter() {
         assertEquals(3, Progress.starsFor(1)); assertEquals(2, Progress.starsFor(1, review = true))
         assertEquals(3, Progress.starsFor(0, review = true))
+    }
+
+    // ---------------------------------------------------------------- 拼音、古诗
+
+    @Test fun pinyinLessons() {
+        val c = courses.first { it.id == Courses.PINYIN }
+        // 13 课声母韵母 + 4 课拼一拼，每 3 课一个闯关复习
+        assertEquals(17, c.lessons.count { !it.review })
+        assertEquals(5, c.lessons.count { it.review })
+        val items = content.pinyin.flatMap { it.items }
+        assertEquals("拼音不能重复", items.size, items.map { it.p }.toSet().size)
+        // 全部声母、单韵母、复韵母、鼻韵母都在
+        for (p in "b p m f d t n l g k h j q x zh ch sh r z c s y w a o e i u ü ai ei ui ao ou iu ie üe er an en in un ün ang eng ing ong".split(" "))
+            assertTrue(p, p in items.map { it.p })
+        for (seed in 0 until 50) for (l in c.lessons) for (s in l.build(Random(seed)).filterIsInstance<Step.Choice>()) {
+            // 选项里不能有两个读法一样的（只听声音分不出来）
+            val texts = s.options.filterIsInstance<Opt.Text>().map { it.t }
+            assertEquals("${l.id} $texts", texts.size, texts.toSet().size)
+            if (s.prompt == Prompt.Listen) {
+                val reads = texts.map { t -> items.firstOrNull { it.p == t }?.r ?: t }
+                assertEquals("${l.id} $texts", reads.size, reads.toSet().size)
+            }
+        }
+    }
+
+    @Test fun syllableSplitAndTones() {
+        assertEquals("sh + ān", Courses.splitSyllable("shān"))
+        assertEquals("y + uè", Courses.splitSyllable("yuè"))
+        assertEquals("ér", Courses.splitSyllable("ér"))
+        repeat(20) {
+            val t = Courses.otherTone("shān", Random(it))!!
+            assertTrue(t, t != "shān" && t.startsWith("sh") && t.endsWith("n") && t.length == 4)
+        }
+    }
+
+    @Test fun poemsAreComplete() {
+        val poems = content.poems
+        assertEquals(20, poems.size)
+        assertEquals(poems.size, poems.map { it.title }.toSet().size)
+        for (p in poems) {
+            assertEquals(p.title, 4, p.lines.size)
+            // 每个字上面都有拼音
+            p.lines.zip(p.py).forEach { (l, py) -> assertEquals("${p.title} $l", l.length, py.split(" ").size) }
+            assertTrue(p.lines.none { it.contains('，') || it.contains('。') })
+        }
+        val c = courses.first { it.id == Courses.POEMS }
+        assertEquals(10, c.lessons.count { !it.review })
+    }
+
+    @Test fun poemNextLineAnswersAreRight() {
+        val c = courses.first { it.id == Courses.POEMS }
+        val next = content.poems.flatMap { p -> p.lines.zipWithNext() }.groupBy({ it.first }, { it.second })
+        var checked = 0
+        for (seed in 0 until 30) for (l in c.lessons) for (s in l.build(Random(seed)).filterIsInstance<Step.Choice>()) {
+            if (s.extra != Courses.NEXT_LINE) continue
+            val line = (s.prompt as Prompt.BigChar).c
+            val answer = (s.options[s.answer] as Opt.Text).t
+            assertTrue("$line → $answer", answer in next[line].orEmpty())
+            assertEquals(4, s.options.map { (it as Opt.Text).t }.toSet().size)
+            checked++
+        }
+        assertTrue(checked > 100)
     }
 }
