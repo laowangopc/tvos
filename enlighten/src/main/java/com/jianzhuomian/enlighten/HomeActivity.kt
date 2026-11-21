@@ -1,115 +1,131 @@
 package com.jianzhuomian.enlighten
 
 import android.content.Intent
-import android.graphics.Typeface
 import android.os.Bundle
-import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
+import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.TextView
 import com.jianzhuomian.core.*
 
-/** 首页：每门课一行，一行里是一课一张卡片 */
+/**
+ * 首页：乐园大地图。三张地图拼成一长条，21 门课是路上的一个个地点，
+ * 遥控器左右键沿着小路走，按确定进入这门课的闯关路线。
+ */
 class HomeActivity : TvActivity() {
+    companion object {
+        /** 地图拼图：每张 1536x1024，按屏幕高度铺开 */
+        val PANELS = listOf("map_1", "map_2", "map_3")
+        /** 每张地图上放几个地点 */
+        const val PER_PANEL = 7
+        private val XS = floatArrayOf(0.10f, 0.23f, 0.36f, 0.49f, 0.62f, 0.75f, 0.88f)
+        private val YS = floatArrayOf(0.60f, 0.34f, 0.64f, 0.36f, 0.62f, 0.34f, 0.60f)
+        private const val STOP_DP = 104
+    }
+
     private val learning = Learning()
     private lateinit var sub: TextView
-    private lateinit var list: LinearLayout
-    private var lastFocus: String? = null
+    private lateinit var map: FrameLayout
+    private lateinit var scroll: HorizontalScrollView
+    private val panels = ArrayList<ImageView>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val root = FrameLayout(this).apply { setBackgroundColor(K.BG) }
-        val scroll = ScrollView(this).apply { isFillViewport = true; isVerticalScrollBarEnabled = false }
-        val col = LinearLayout(this).apply {
+        scroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; isFillViewport = true; clipChildren = false }
+        map = FrameLayout(this).apply { clipChildren = false }
+        scroll.addView(map, FrameLayout.LayoutParams(WRAP, MATCH))
+        root.addView(scroll, FrameLayout.LayoutParams(MATCH, MATCH))
+        // 左上角：名字和提示
+        val head = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(72), dp(44), dp(72), dp(44))
+            background = round(0xE6FFF6E8.toInt(), 22)
+            setPadding(dp(24), dp(12), dp(24), dp(12))
         }
-        col.addView(text("启蒙乐园", 44f, K.INK, bold = true))
-        sub = text("今天想学什么？", 22f, K.SUB).apply { setPadding(0, dp(6), 0, dp(18)) }
-        col.addView(sub)
-        list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        col.addView(list)
-        scroll.addView(col)
-        root.addView(scroll)
+        head.addView(text("启蒙乐园", 34f, K.INK, bold = true))
+        sub = text("今天想去哪里学？", 18f, K.SUB)
+        head.addView(sub)
+        root.addView(head, FrameLayout.LayoutParams(WRAP, WRAP).apply { leftMargin = dp(40); topMargin = dp(28) })
         setContentView(root)
+        loadPanels()
     }
 
     override fun onResume() {
         super.onResume()
         learning.start()
         render()
-        // 现在是不是该答题的时候：是的话提示学一课就能看电视
         Learning.io.execute {
             val locked = Peers.quizStatus()?.locked == true
-            runOnUiThread {
-                if (!isFinishing) sub.text = if (locked) "学完一课，就可以继续看电视啦" else "今天想学什么？"
-            }
+            runOnUiThread { if (!isFinishing) sub.text = if (locked) "学完一课，就可以继续看电视啦" else "今天想去哪里学？" }
         }
     }
 
-    override fun onPause() {
-        super.onPause()
-        learning.stop()
-        lastFocus = currentFocus?.tag as? String
+    override fun onPause() { super.onPause(); learning.stop() }
+
+    private val h get() = resources.displayMetrics.heightPixels
+    private val panelW get() = (h * 1.5f).toInt()
+
+    /** 地图图片在后台解码，好了再换上（没有图片时是柔和的渐变底色） */
+    private fun loadPanels() {
+        for ((i, name) in PANELS.withIndex()) {
+            Learning.io.execute {
+                val bmp = MapKit.loadWide(this, name, panelW)
+                runOnUiThread { if (!isFinishing && bmp != null) panels.getOrNull(i)?.setImageBitmap(bmp) }
+            }
+        }
     }
 
     private fun render() {
-        list.removeAllViews()
-        val pro = Pro.on(this)
-        var first: View? = null
-        for (course in Learning.courses(this)) {
-            list.addView(LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(0, dp(18), 0, dp(10))
-                addView(View(context).apply { background = round(course.color, 8) }, lp(dp(16), dp(16)).apply { rightMargin = dp(12) })
-                addView(text(course.name, 28f, K.INK, bold = true))
-                addView(text("  " + course.desc, 18f, K.SUB))
-            })
-            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(dp(8), dp(12), dp(8), dp(16)) }
-            course.lessons.forEachIndexed { i, l ->
-                val locked = !pro && i >= Courses.FREE_LESSONS
-                val card = lessonCard(course, i, l, locked)
-                if (first == null) first = card
-                row.addView(card, lp(dp(230), dp(190)).apply { rightMargin = dp(24) })
+        val courses = Learning.courses(this)
+        val focusedTag = currentFocus?.tag as? String ?: getSharedPreferences("map", MODE_PRIVATE).getString("last_course", null)
+        map.removeAllViews()
+        val n = maxOf(1, (courses.size + PER_PANEL - 1) / PER_PANEL)
+        val bgRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val oldBitmaps = panels.map { it.drawable }
+        panels.clear()
+        for (i in 0 until n) {
+            val iv = ImageView(this).apply {
+                scaleType = ImageView.ScaleType.CENTER_CROP
+                background = MapKit.placeholderBg(Courses.COLORS[i % Courses.COLORS.size])
+                oldBitmaps.getOrNull(i)?.let { setImageDrawable(it) }
             }
-            list.addView(HorizontalScrollView(this).apply {
-                isHorizontalScrollBarEnabled = false; clipToPadding = false; clipChildren = false
-                addView(row)
-            })
+            panels += iv
+            bgRow.addView(iv, lp(panelW, h))
         }
-        val want = lastFocus?.let { list.findViewWithTag<View>(it) } ?: first
-        want?.requestFocus()
-    }
+        map.addView(bgRow, FrameLayout.LayoutParams(panelW * n, h))
 
-    private fun lessonCard(course: Course, i: Int, l: Lesson, locked: Boolean): View {
-        val stars = Progress.stars(this, l.id)
-        val card = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            isFocusable = true
-            tag = l.id
-            background = kidCard()
-            setPadding(dp(14), dp(14), dp(14), dp(14))
-            scaleOnFocus(1.08f)
+        val stopPx = dp(STOP_DP)
+        val points = courses.indices.map { i ->
+            val p = i / PER_PANEL; val j = i % PER_PANEL
+            (p + XS[j]) * panelW to YS[j] * h
         }
-        card.addView(text(l.title, 18f, if (locked) K.LOCK else course.color, bold = true))
-        card.addView(text(l.sub, if (l.sub.length <= 10) 28f else 18f, if (locked) K.LOCK else K.INK, bold = true).apply {
-            gravity = Gravity.CENTER; setPadding(0, dp(8), 0, dp(8)); typeface = Typeface.DEFAULT_BOLD
-            maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END
-        })
-        card.addView(text(if (locked) Pro.BADGE else "★".repeat(stars) + "☆".repeat(3 - stars), 22f, if (locked) K.LOCK else K.STAR))
-        card.setOnClickListener {
-            if (locked) {
-                Pro.ask(this, "完整课程", "每门课的第 1 课免费。开通后可以学全部 ${Learning.courses(this).sumOf { it.lessons.size }} 课：识字、数学启蒙、英语启蒙、认识世界，以后上新的课也都能学。")
-            } else {
-                startActivity(Intent(this, LessonActivity::class.java)
-                    .putExtra(LessonActivity.EXTRA_COURSE, course.id).putExtra(LessonActivity.EXTRA_LESSON, i))
+        map.addView(TrailView(this).apply { this.points = points }, FrameLayout.LayoutParams(panelW * n, h))
+
+        val stops = courses.mapIndexed { i, c ->
+            val earned = c.lessons.sumOf { Progress.stars(this, it.id) }
+            val done = c.lessons.count { Progress.stars(this, it.id) > 0 }
+            MapKit.stop(this, "icon_${c.id}", c.name.take(2), c.name, "★ $done / ${c.lessons.size} 关", c.color, STOP_DP, false).apply {
+                id = View.generateViewId()
+                tag = c.id
+                contentDescription = "${c.name}，已得 $earned 颗星"
+                setOnClickListener {
+                    getSharedPreferences("map", MODE_PRIVATE).edit().putString("last_course", c.id).apply()
+                    startActivity(Intent(this@HomeActivity, CourseMapActivity::class.java).putExtra(CourseMapActivity.EXTRA_COURSE, c.id))
+                }
             }
         }
-        return card
+        stops.forEachIndexed { i, v ->
+            val (x, y) = points[i]
+            map.addView(v, FrameLayout.LayoutParams(dp(200), WRAP).apply {
+                leftMargin = (x - dp(100)).toInt(); topMargin = (y - stopPx / 2f).toInt()
+            })
+            // 遥控器：左右键沿小路走；上下键不乱跳
+            v.nextFocusRightId = stops.getOrNull(i + 1)?.id ?: v.id
+            v.nextFocusLeftId = stops.getOrNull(i - 1)?.id ?: v.id
+            v.nextFocusUpId = v.id; v.nextFocusDownId = v.id
+        }
+        (stops.firstOrNull { it.tag == focusedTag } ?: stops.firstOrNull())?.requestFocus()
     }
 }

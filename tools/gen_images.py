@@ -36,8 +36,14 @@ STYLE = ("Children's picture-book illustration for a preschool learning app on T
          "plain warm cream background (#FFF6E8), no text, no letters, no numbers, no watermark.")
 
 
-def generate(prompt: str) -> bytes:
-    body = json.dumps({"model": MODEL, "prompt": prompt, "size": "1024x1024", "quality": "medium", "n": 1}).encode()
+# 地图、背景等横向场景：画满整个画面，不要单个物体居中
+SCENE_STYLE = ("Children's picture-book illustration for a preschool learning app on TV, wide landscape scene. "
+               "Flat vector style with soft rounded shapes, gentle outlines, warm cheerful pastel colors, "
+               "fills the whole frame edge to edge, calm and uncluttered, no text, no letters, no numbers, no signs with writing, no watermark.")
+
+
+def generate(prompt: str, size: str = "1024x1024") -> bytes:
+    body = json.dumps({"model": MODEL, "prompt": prompt, "size": size, "quality": "medium", "n": 1}).encode()
     req = urllib.request.Request("https://api.openai.com/v1/images/generations", data=body, headers={
         "Content-Type": "application/json", "Authorization": "Bearer " + os.environ.get("OPENAI_API_KEY", "proxy-injected")})
     with urllib.request.urlopen(req, timeout=240) as r:
@@ -45,9 +51,11 @@ def generate(prompt: str) -> bytes:
     return base64.b64decode(d["data"][0]["b64_json"])
 
 
-def shrink(png: bytes) -> bytes:
+def shrink(png: bytes, wide: bool = False) -> bytes:
     from PIL import Image
-    im = Image.open(io.BytesIO(png)).convert("RGB").resize((SIZE, SIZE), Image.LANCZOS)
+    im = Image.open(io.BytesIO(png)).convert("RGB")
+    # 场景图保留 1536x1024 原尺寸（电视全屏背景）；物体图缩到 512
+    im = im if wide else im.resize((SIZE, SIZE), Image.LANCZOS)
     out = io.BytesIO()
     im.save(out, "WEBP", quality=86, method=6)  # WebP：比 PNG 小近 10 倍，安卓 5 起都支持
     return out.getvalue()
@@ -61,11 +69,14 @@ def make(item: dict) -> str:
     dest = LIBRARY / f"{item['name']}.webp"
     for _ in range(3):
         try:
-            dest.write_bytes(shrink(generate(f"{item['subject']}. {STYLE}")))
+            wide = item.get("style") == "scene"
+            prompt = f"{item['subject']}. {SCENE_STYLE if wide else STYLE}"
+            dest.write_bytes(shrink(generate(prompt, "1536x1024" if wide else "1024x1024"), wide))
             return f"✓ {item['name']}（{item['zh']}）"
         except urllib.error.HTTPError as e:
             msg = e.read().decode(errors="replace")[:300]
-            if e.code < 500 and e.code != 429:
+            # 余额不足也是 429：不是「太忙」，重试没用，直接告诉家长去充值
+            if (e.code < 500 and e.code != 429) or "insufficient_quota" in msg or "credit" in msg:
                 raise Fatal(f"✗ {item['name']}：{e.code} {msg}")
             time.sleep(20)
         except (OSError, TimeoutError):

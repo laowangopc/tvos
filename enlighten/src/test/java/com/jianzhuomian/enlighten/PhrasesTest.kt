@@ -30,9 +30,15 @@ class PhrasesTest {
         File("build/phrases.txt").writeText(Phrases.all(courses).joinToString("\n") { Voice.file(it) + "\t" + it } + "\n")
         // 每门课要用的文件（插图 + 录音），给 tools/build_content.py 决定哪些打包、哪些放到服务器上下载
         val packs = org.json.JSONObject()
-        packs.put("common", org.json.JSONArray(Phrases.common().map { Voice.file(it) }))
+        // 地图（乐园大地图、各门课的图标、复习宝箱）打包在应用里；各门课的闯关背景跟着课程下载。
+        // 还没生成出来的图先不列（界面上用渐变底色代替）
+        fun art(name: String) = File("../art/library/$name.webp").exists()
+        val mapArt = (HomeActivity.PANELS + courses.map { "icon_${it.id}" } + "review_chest").filter(::art)
+        packs.put("common", org.json.JSONArray(Phrases.common().map { Voice.file(it) } + mapArt.map { "img/$it.webp" }))
         val cs = org.json.JSONObject()
-        for (c in courses) cs.put(c.id, org.json.JSONArray(c.images.sorted().map { "img/$it.webp" } + c.phrases.map { Voice.file(it) }.distinct()))
+        for (c in courses) cs.put(c.id, org.json.JSONArray(
+            (c.images - "review_chest").filter(::art).sorted().map { "img/$it.webp" } +
+                listOf("bg_${c.id}").filter(::art).map { "img/$it.webp" } + c.phrases.map { Voice.file(it) }.distinct()))
         packs.put("courses", cs)
         File("build/packs.json").writeText(packs.toString(1))
     }

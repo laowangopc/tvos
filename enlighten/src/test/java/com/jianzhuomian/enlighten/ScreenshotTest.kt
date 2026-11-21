@@ -124,4 +124,23 @@ class ScreenshotTest {
         a.jumpTo(999)
         snap(a, "12-finished")
     }
+
+    @Test fun newMath() {
+        val all = Learning.courses(RuntimeEnvironment.getApplication()).first { it.id == Courses.MATH }.lessons
+        for ((n, name) in listOf(9 to "minus", 10 to "pattern", 11 to "clock", 7 to "count20")) {
+            snap(lesson(Courses.MATH, all.indexOfFirst { it.id == "math-$n" }), "13-$name")
+        }
+    }
+
+    @Test fun worldMap() {
+        Pro.override = false
+        snap(Robolectric.buildActivity(HomeActivity::class.java).setup().get(), "14-world-map")
+    }
+
+    @Test fun courseMap() {
+        Pro.override = true
+        val a = Robolectric.buildActivity(CourseMapActivity::class.java,
+            Intent(RuntimeEnvironment.getApplication(), CourseMapActivity::class.java).putExtra(CourseMapActivity.EXTRA_COURSE, "hanzi")).setup().get()
+        snap(a, "15-course-map")
+    }
 }

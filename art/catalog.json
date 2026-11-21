@@ -4891,5 +4891,443 @@
    "自然"
   ],
   "subject": "snowy mountain peaks under a blue sky"
+ },
+ {
+  "name": "map_1",
+  "zh": "乐园地图·一",
+  "en": "map part 1",
+  "tags": [
+   "地图"
+  ],
+  "style": "scene",
+  "subject": "a bird's-eye view cartoon map of a magical learning land for small children: rolling green hills, a winding river with little bridges, a few tiny cottages and trees, lots of open grassy space, gentle morning light. The far left and far right edges softly fade into plain warm cream color (#FFF6E8) so several pictures can sit side by side."
+ },
+ {
+  "name": "map_2",
+  "zh": "乐园地图·二",
+  "en": "map part 2",
+  "tags": [
+   "地图"
+  ],
+  "style": "scene",
+  "subject": "a bird's-eye view cartoon map continuing the same learning land: a sunny seaside with a sandy beach, a small harbor, palm trees and a forest edge, lots of open grassy space. The far left and far right edges softly fade into plain warm cream color (#FFF6E8) so several pictures can sit side by side."
+ },
+ {
+  "name": "map_3",
+  "zh": "乐园地图·三",
+  "en": "map part 3",
+  "tags": [
+   "地图"
+  ],
+  "style": "scene",
+  "subject": "a bird's-eye view cartoon map continuing the same learning land: a cheerful little town square with flower gardens, red lanterns strung between trees, a pond, lots of open grassy space. The far left and far right edges softly fade into plain warm cream color (#FFF6E8) so several pictures can sit side by side."
+ },
+ {
+  "name": "icon_hanzi",
+  "zh": "识字·一级（地图图标）",
+  "en": "hanzi icon",
+  "tags": [
+   "地图"
+  ],
+  "subject": "a cute little schoolhouse with a giant open picture book in front, like a little landmark on a children's map"
+ },
+ {
+  "name": "bg_hanzi",
+  "zh": "识字·一级（闯关背景）",
+  "en": "hanzi background",
+  "tags": [
+   "地图"
+  ],
+  "style": "scene",
+  "subject": "a peaceful Chinese countryside: green hills, a stream, willow trees and a small schoolhouse in the distance, with a wide open grassy area across the middle of the picture"
+ },
+ {
+  "name": "icon_hanzi2",
+  "zh": "识字·二级（地图图标）",
+  "en": "hanzi2 icon",
+  "tags": [
+   "地图"
+  ],
+  "subject": "a small bamboo pavilion with rolled scrolls and a writing brush, like a little landmark on a children's map"
+ },
+ {
+  "name": "bg_hanzi2",
+  "zh": "识字·二级（闯关背景）",
+  "en": "hanzi2 background",
+  "tags": [
+   "地图"
+  ],
+  "style": "scene",
+  "subject": "a bamboo grove and a pond with lotus leaves under a soft blue sky, with a wide open grassy area across the middle of the picture"
+ },
+ {
+  "name": "icon_hanzi3",
+  "zh": "识字·三级（地图图标）",
+  "en": "hanzi3 icon",
+  "tags": [
+   "地图"
+  ],
+  "subject": "a cozy study cottage with a desk, lamp and stack of books in the window, like a little landmark on a children's map"
+ },
+ {
+  "name": "bg_hanzi3",
+  "zh": "识字·三级（闯关背景）",
+  "en": "hanzi3 background",
+  "tags": [
+   "地图"
+  ],
+  "style": "scene",
+  "subject": "a quiet garden with a stone path, flowers and a small wooden cottage, with a wide open grassy area across the middle of the picture"
+ },
+ {
+  "name": "icon_hanzi4",
+  "zh": "识字·四级（地图图标）",
+  "en": "hanzi4 icon",
+  "tags": [
+   "地图"
+  ],
+  "subject": "a playground with children running and jumping, like a little landmark on a children's map"
+ },
+ {
+  "name": "bg_hanzi4",
+  "zh": "识字·四级（闯关背景）",
+  "en": "hanzi4 background",
+  "tags": [
+   "地图"
+  ],
+  "style": "scene",
+  "subject": "a wide sunny park with trees, a running track and kites in the sky, with a wide open grassy area across the middle of the picture"
+ },
+ {
+  "name": "icon_math",
+  "zh": "数学启蒙（地图图标）",
+  "en": "math icon",
+  "tags": [
+   "地图"
+  ],
+  "subject": "a tower of colorful toy blocks with dots and shapes on them, no numbers, like a little landmark on a children's map"
+ },
+ {
+  "name": "bg_math",
+  "zh": "数学启蒙（闯关背景）",
+  "en": "math background",
+  "tags": [
+   "地图"
+  ],
+  "style": "scene",
+  "subject": "a playful land of giant colorful geometric shapes: circles, triangles and squares as hills and trees, with a wide open grassy area across the middle of the picture"
+ },
+ {
+  "name": "icon_english",
+  "zh": "英语启蒙（地图图标）",
+  "en": "english icon",
+  "tags": [
+   "地图"
+  ],
+  "subject": "a cute cottage with a red mailbox and a hot air balloon above it, like a little landmark on a children's map"
+ },
+ {
+  "name": "bg_english",
+  "zh": "英语启蒙（闯关背景）",
+  "en": "english background",
+  "tags": [
+   "地图"
+  ],
+  "style": "scene",
+  "subject": "a sunny countryside with a red double-decker bus on a road, a windmill and rolling hills, with a wide open grassy area across the middle of the picture"
+ },
+ {
+  "name": "icon_world",
+  "zh": "认识世界（地图图标）",
+  "en": "world icon",
+  "tags": [
+   "地图"
+  ],
+  "subject": "a big friendly globe on a grassy hill with a little flag, like a little landmark on a children's map"
+ },
+ {
+  "name": "bg_world",
+  "zh": "认识世界（闯关背景）",
+  "en": "world background",
+  "tags": [
+   "地图"
+  ],
+  "style": "scene",
+  "subject": "a wide landscape showing mountains, a river, a city, a farm and the sea all together, with a wide open grassy area across the middle of the picture"
+ },
+ {
+  "name": "icon_animals",
+  "zh": "动物王国（地图图标）",
+  "en": "animals icon",
+  "tags": [
+   "地图"
+  ],
+  "subject": "a zoo gate with a giraffe and an elephant peeking over, like a little landmark on a children's map"
+ },
+ {
+  "name": "bg_animals",
+  "zh": "动物王国（闯关背景）",
+  "en": "animals background",
+  "tags": [
+   "地图"
+  ],
+  "style": "scene",
+  "subject": "a savanna and forest with distant animals: giraffes, zebras, elephants, birds, with a wide open grassy area across the middle of the picture"
+ },
+ {
+  "name": "icon_places",
+  "zh": "去哪里（地图图标）",
+  "en": "places icon",
+  "tags": [
+   "地图"
+  ],
+  "subject": "a little train station with a small train, like a little landmark on a children's map"
+ },
+ {
+  "name": "bg_places",
+  "zh": "去哪里（闯关背景）",
+  "en": "places background",
+  "tags": [
+   "地图"
+  ],
+  "style": "scene",
+  "subject": "a small town with roads, a train track, a bus, a lighthouse by the sea and a hot air balloon, with a wide open grassy area across the middle of the picture"
+ },
+ {
+  "name": "icon_people",
+  "zh": "身边的人（地图图标）",
+  "en": "people icon",
+  "tags": [
+   "地图"
+  ],
+  "subject": "a friendly house with a family waving from the door, like a little landmark on a children's map"
+ },
+ {
+  "name": "bg_people",
+  "zh": "身边的人（闯关背景）",
+  "en": "people background",
+  "tags": [
+   "地图"
+  ],
+  "style": "scene",
+  "subject": "a neighborhood street with a school, a hospital, a bakery and people walking, with a wide open grassy area across the middle of the picture"
+ },
+ {
+  "name": "icon_things",
+  "zh": "身边的东西（地图图标）",
+  "en": "things icon",
+  "tags": [
+   "地图"
+  ],
+  "subject": "a cozy house cut in half showing rooms with furniture, like a little landmark on a children's map"
+ },
+ {
+  "name": "bg_things",
+  "zh": "身边的东西（闯关背景）",
+  "en": "things background",
+  "tags": [
+   "地图"
+  ],
+  "style": "scene",
+  "subject": "a warm cozy living room and kitchen interior with soft light, with a wide open grassy area across the middle of the picture"
+ },
+ {
+  "name": "icon_food",
+  "zh": "好吃的（地图图标）",
+  "en": "food icon",
+  "tags": [
+   "地图"
+  ],
+  "subject": "a colorful market stall with fruits and vegetables, like a little landmark on a children's map"
+ },
+ {
+  "name": "bg_food",
+  "zh": "好吃的（闯关背景）",
+  "en": "food background",
+  "tags": [
+   "地图"
+  ],
+  "style": "scene",
+  "subject": "a farmers market with fruit stalls, vegetable baskets and a bakery, with a wide open grassy area across the middle of the picture"
+ },
+ {
+  "name": "icon_play",
+  "zh": "运动和玩具（地图图标）",
+  "en": "play icon",
+  "tags": [
+   "地图"
+  ],
+  "subject": "a toy box overflowing with balls, blocks and a teddy bear, like a little landmark on a children's map"
+ },
+ {
+  "name": "bg_play",
+  "zh": "运动和玩具（闯关背景）",
+  "en": "play background",
+  "tags": [
+   "地图"
+  ],
+  "style": "scene",
+  "subject": "a big playground and sports field with slides, swings and a football goal, with a wide open grassy area across the middle of the picture"
+ },
+ {
+  "name": "icon_habits",
+  "zh": "好习惯（地图图标）",
+  "en": "habits icon",
+  "tags": [
+   "地图"
+  ],
+  "subject": "a little house with a toothbrush, soap and a towel by the door, like a little landmark on a children's map"
+ },
+ {
+  "name": "bg_habits",
+  "zh": "好习惯（闯关背景）",
+  "en": "habits background",
+  "tags": [
+   "地图"
+  ],
+  "style": "scene",
+  "subject": "a tidy sunny bedroom and bathroom with neatly arranged toys, with a wide open grassy area across the middle of the picture"
+ },
+ {
+  "name": "icon_safety",
+  "zh": "安全小课堂（地图图标）",
+  "en": "safety icon",
+  "tags": [
+   "地图"
+  ],
+  "subject": "a traffic light with a zebra crossing, like a little landmark on a children's map"
+ },
+ {
+  "name": "bg_safety",
+  "zh": "安全小课堂（闯关背景）",
+  "en": "safety background",
+  "tags": [
+   "地图"
+  ],
+  "style": "scene",
+  "subject": "a safe street with a zebra crossing, traffic lights, a school bus and a crossing guard, with a wide open grassy area across the middle of the picture"
+ },
+ {
+  "name": "icon_emotions",
+  "zh": "认识情绪（地图图标）",
+  "en": "emotions icon",
+  "tags": [
+   "地图"
+  ],
+  "subject": "a smiling rainbow cloud with little hearts, like a little landmark on a children's map"
+ },
+ {
+  "name": "bg_emotions",
+  "zh": "认识情绪（闯关背景）",
+  "en": "emotions background",
+  "tags": [
+   "地图"
+  ],
+  "style": "scene",
+  "subject": "a soft dreamy sky with rainbows, clouds and floating balloons, with a wide open grassy area across the middle of the picture"
+ },
+ {
+  "name": "icon_colors",
+  "zh": "认颜色（地图图标）",
+  "en": "colors icon",
+  "tags": [
+   "地图"
+  ],
+  "subject": "a painter's palette with colorful paint dabs and brushes, like a little landmark on a children's map"
+ },
+ {
+  "name": "bg_colors",
+  "zh": "认颜色（闯关背景）",
+  "en": "colors background",
+  "tags": [
+   "地图"
+  ],
+  "style": "scene",
+  "subject": "a rainbow-colored flower garden with a colorful rainbow arch, with a wide open grassy area across the middle of the picture"
+ },
+ {
+  "name": "icon_senses",
+  "zh": "方位和感官（地图图标）",
+  "en": "senses icon",
+  "tags": [
+   "地图"
+  ],
+  "subject": "a magnifying glass over a flower and a little bell, like a little landmark on a children's map"
+ },
+ {
+  "name": "bg_senses",
+  "zh": "方位和感官（闯关背景）",
+  "en": "senses background",
+  "tags": [
+   "地图"
+  ],
+  "style": "scene",
+  "subject": "a garden full of flowers, a pond and a wind chime tree, with a wide open grassy area across the middle of the picture"
+ },
+ {
+  "name": "icon_opposites",
+  "zh": "反义词（地图图标）",
+  "en": "opposites icon",
+  "tags": [
+   "地图"
+  ],
+  "subject": "a seesaw with a big elephant on one side and a tiny mouse on the other, like a little landmark on a children's map"
+ },
+ {
+  "name": "bg_opposites",
+  "zh": "反义词（闯关背景）",
+  "en": "opposites background",
+  "tags": [
+   "地图"
+  ],
+  "style": "scene",
+  "subject": "a hilly landscape with a tall tree next to a short bush and a big rock next to a pebble, with a wide open grassy area across the middle of the picture"
+ },
+ {
+  "name": "icon_festivals",
+  "zh": "中国节日（地图图标）",
+  "en": "festivals icon",
+  "tags": [
+   "地图"
+  ],
+  "subject": "a red lantern gate with firecrackers, like a little landmark on a children's map"
+ },
+ {
+  "name": "bg_festivals",
+  "zh": "中国节日（闯关背景）",
+  "en": "festivals background",
+  "tags": [
+   "地图"
+  ],
+  "style": "scene",
+  "subject": "a festive Chinese street at night with red lanterns, a dragon boat on the river and a full moon, with a wide open grassy area across the middle of the picture"
+ },
+ {
+  "name": "icon_culture",
+  "zh": "传统文化（地图图标）",
+  "en": "culture icon",
+  "tags": [
+   "地图"
+  ],
+  "subject": "a little pagoda with a dragon kite flying above, like a little landmark on a children's map"
+ },
+ {
+  "name": "bg_culture",
+  "zh": "传统文化（闯关背景）",
+  "en": "culture background",
+  "tags": [
+   "地图"
+  ],
+  "style": "scene",
+  "subject": "a traditional Chinese landscape with mountains, a pagoda, a stone bridge and plum blossoms, with a wide open grassy area across the middle of the picture"
+ },
+ {
+  "name": "review_chest",
+  "zh": "复习宝箱",
+  "en": "review chest",
+  "tags": [
+   "地图"
+  ],
+  "subject": "an open treasure chest overflowing with shiny gold stars"
  }
 ]
