@@ -75,7 +75,18 @@ jobs:
       - name: Publish to server
         run: |
           # 题库和适配档案也一起发一次，保证和这个版本一致
-          bash tools/publish_server.sh apk questions profiles enlighten
+          PARTS="apk questions profiles"
+          # 启蒙乐园课程内容约 50MB，传到服务器很慢：服务器上的版本和这次一样就不重传
+          SERVER_URL="$(grep '^remoteServer=' gradle.properties | cut -d= -f2- | tr -d ' ')"
+          REMOTE_VER="$(curl -fsS --retry 2 "$SERVER_URL/dist/enlighten/index.json" | python3 -c 'import json,sys;print(json.load(sys.stdin).get("version",""))' 2>/dev/null || true)"
+          LOCAL_VER="$(python3 -c 'import json;print(json.load(open("dist/enlighten/index.json"))["version"])')"
+          if [ "$REMOTE_VER" = "$LOCAL_VER" ]; then
+            echo "启蒙乐园课程内容没有变化（版本 $LOCAL_VER），这次不重传"
+          else
+            echo "启蒙乐园课程内容有更新：$REMOTE_VER → $LOCAL_VER"
+            PARTS="$PARTS enlighten"
+          fi
+          bash tools/publish_server.sh $PARTS
           rm -f ~/.ssh/deploy_key
 
       - uses: actions/upload-artifact@v4
