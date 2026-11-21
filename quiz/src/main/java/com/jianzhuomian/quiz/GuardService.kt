@@ -88,7 +88,9 @@ class GuardService : Service() {
         val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
         if (!pm.isInteractive) return
         RemoteSync.maybeSync(this) // 手机远程管理：屏幕亮着时才同步，关机后家长手机上显示"电视已关闭"
-        if (!Prefs.shouldLock()) return
+        val t = SystemClock.elapsedRealtime()
+        Move.seen(t)
+        if (!Prefs.shouldLock()) { maybeMove(t); return }
         if (QuizActivity.visible || SettingsActivity.visible || Prefs.learning()) return
         val now = SystemClock.elapsedRealtime()
         if (now - lastLaunch < RELAUNCH_GAP_MS) return
@@ -100,6 +102,19 @@ class GuardService : Service() {
             )
         } catch (e: Exception) {
             Log.w(TAG, "弹出答题失败（可能缺少悬浮窗权限）", e)
+        }
+    }
+
+    /** 连续看电视够久了：弹出「动一动」（答题优先，正在上课、家长模式时不弹） */
+    private fun maybeMove(now: Long) {
+        if (!Move.due(now, Prefs.moveEvery) || com.jianzhuomian.core.Family.isParentMode()) return
+        if (MoveActivity.visible || QuizActivity.visible || SettingsActivity.visible || Prefs.learning()) return
+        if (now - lastLaunch < RELAUNCH_GAP_MS) return
+        lastLaunch = now
+        try {
+            startActivity(Intent(this, MoveActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        } catch (e: Exception) {
+            Log.w(TAG, "弹出动一动失败（可能缺少悬浮窗权限）", e)
         }
     }
 

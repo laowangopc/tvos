@@ -35,7 +35,9 @@ class Learning {
             val hanzi = generateSequence(1) { it + 1 }.map { "hanzi$it.json" }.takeWhile { it in files }
                 .map { Courses.parseHanzi(read(ctx, it)) }.toList()
             val words = Courses.WORD_FILES.map { "$it.json" }.filter { it in files }.map { Courses.parseWords(read(ctx, it)) }
-            return Content(hanzi, words)
+            val pinyin = if ("pinyin.json" in files) Courses.parsePinyin(read(ctx, "pinyin.json")) else emptyList()
+            val poems = if ("poems.json" in files) Courses.parsePoems(read(ctx, "poems.json")) else emptyList()
+            return Content(hanzi, words, pinyin, poems)
         }
 
         fun courses(ctx: Context): List<Course> = cached ?: Courses.all(content(ctx)).also { cached = it }

@@ -5329,5 +5329,263 @@
    "地图"
   ],
   "subject": "an open treasure chest overflowing with shiny gold stars"
+ },
+ {
+  "name": "poem_yong_e",
+  "zh": "古诗《咏鹅》",
+  "en": "poem yong_e",
+  "tags": [
+   "古诗"
+  ],
+  "style": "square_scene",
+  "subject": "A white goose singing with its neck curved up to the sky, floating on a green pond, red feet paddling in clear ripples, in the style of a gentle children's book illustration of ancient China"
+ },
+ {
+  "name": "poem_jing_ye_si",
+  "zh": "古诗《静夜思》",
+  "en": "poem jing_ye_si",
+  "tags": [
+   "古诗"
+  ],
+  "style": "square_scene",
+  "subject": "A quiet ancient Chinese room at night, bright moonlight shining through the window onto the floor like frost, a scholar in a robe looking up at the full moon, in the style of a gentle children's book illustration of ancient China"
+ },
+ {
+  "name": "poem_chun_xiao",
+  "zh": "古诗《春晓》",
+  "en": "poem chun_xiao",
+  "tags": [
+   "古诗"
+  ],
+  "style": "square_scene",
+  "subject": "A spring morning outside an ancient Chinese cottage, birds singing in blossoming trees, fallen pink petals on the wet ground after night rain, in the style of a gentle children's book illustration of ancient China"
+ },
+ {
+  "name": "poem_deng_guan_que_lou",
+  "zh": "古诗《登鹳雀楼》",
+  "en": "poem deng_guan_que_lou",
+  "tags": [
+   "古诗"
+  ],
+  "style": "square_scene",
+  "subject": "A tall ancient Chinese tower on a hill, the sun setting behind mountains, the Yellow River flowing far away toward the sea, in the style of a gentle children's book illustration of ancient China"
+ },
+ {
+  "name": "poem_min_nong",
+  "zh": "古诗《悯农》",
+  "en": "poem min_nong",
+  "tags": [
+   "古诗"
+  ],
+  "style": "square_scene",
+  "subject": "A farmer in a straw hat hoeing rice seedlings under the hot noon sun, sweat dropping onto the soil, a bowl of rice in the corner, in the style of a gentle children's book illustration of ancient China"
+ },
+ {
+  "name": "poem_hua",
+  "zh": "古诗《画》",
+  "en": "poem hua",
+  "tags": [
+   "古诗"
+  ],
+  "style": "square_scene",
+  "subject": "A traditional Chinese landscape painting hanging on a wall coming alive: colorful mountains, a silent waterfall, flowers and a calm bird on a branch, in the style of a gentle children's book illustration of ancient China"
+ },
+ {
+  "name": "poem_chi_shang",
+  "zh": "古诗《池上》",
+  "en": "poem chi_shang",
+  "tags": [
+   "古诗"
+  ],
+  "style": "square_scene",
+  "subject": "A small child rowing a tiny boat on a pond holding white lotus flowers, leaving a clear path through green duckweed behind the boat, in the style of a gentle children's book illustration of ancient China"
+ },
+ {
+  "name": "poem_xiao_chi",
+  "zh": "古诗《小池》",
+  "en": "poem xiao_chi",
+  "tags": [
+   "古诗"
+  ],
+  "style": "square_scene",
+  "subject": "A small quiet pond with a trickling spring, tree shade on the water, a pointed young lotus bud with a dragonfly standing on its tip, in the style of a gentle children's book illustration of ancient China"
+ },
+ {
+  "name": "poem_suo_jian",
+  "zh": "古诗《所见》",
+  "en": "poem suo_jian",
+  "tags": [
+   "古诗"
+  ],
+  "style": "square_scene",
+  "subject": "A little cowherd boy riding a yellow ox through a shady forest, suddenly stopping quietly to catch a cicada singing on a tree, in the style of a gentle children's book illustration of ancient China"
+ },
+ {
+  "name": "poem_cun_ju",
+  "zh": "古诗《村居》",
+  "en": "poem cun_ju",
+  "tags": [
+   "古诗"
+  ],
+  "style": "square_scene",
+  "subject": "Early spring countryside, willow branches brushing a river bank, orioles flying, children back from school happily flying paper kites in the east wind, in the style of a gentle children's book illustration of ancient China"
+ },
+ {
+  "name": "poem_jue_ju",
+  "zh": "古诗《绝句》",
+  "en": "poem jue_ju",
+  "tags": [
+   "古诗"
+  ],
+  "style": "square_scene",
+  "subject": "Two yellow orioles singing in green willow, a line of white egrets flying into the blue sky, snowy western mountains seen through a window, a boat moored by the door, in the style of a gentle children's book illustration of ancient China"
+ },
+ {
+  "name": "poem_wang_lu_shan",
+  "zh": "古诗《望庐山瀑布》",
+  "en": "poem wang_lu_shan",
+  "tags": [
+   "古诗"
+  ],
+  "style": "square_scene",
+  "subject": "A huge waterfall pouring straight down a tall mountain like the Milky Way, purple mist around the peak in sunlight, in the style of a gentle children's book illustration of ancient China"
+ },
+ {
+  "name": "poem_zeng_wang_lun",
+  "zh": "古诗《赠汪伦》",
+  "en": "poem zeng_wang_lun",
+  "tags": [
+   "古诗"
+  ],
+  "style": "square_scene",
+  "subject": "A poet in a small boat about to leave, a friend on the shore singing and stamping to say goodbye, peach blossoms by a deep green pool, in the style of a gentle children's book illustration of ancient China"
+ },
+ {
+  "name": "poem_yong_liu",
+  "zh": "古诗《咏柳》",
+  "en": "poem yong_liu",
+  "tags": [
+   "古诗"
+  ],
+  "style": "square_scene",
+  "subject": "A tall willow tree in early spring with thousands of long green hanging branches, the spring breeze shaped like a little pair of scissors trimming tiny leaves, in the style of a gentle children's book illustration of ancient China"
+ },
+ {
+  "name": "poem_cao",
+  "zh": "古诗《草》",
+  "en": "poem cao",
+  "tags": [
+   "古诗"
+  ],
+  "style": "square_scene",
+  "subject": "A wide grassland: one side dry golden grass, the other side fresh green grass sprouting again in the spring wind, in the style of a gentle children's book illustration of ancient China"
+ },
+ {
+  "name": "poem_feng",
+  "zh": "古诗《风》",
+  "en": "poem feng",
+  "tags": [
+   "古诗"
+  ],
+  "style": "square_scene",
+  "subject": "The wind shown everywhere: autumn leaves falling, spring flowers opening, big waves on a river, a bamboo forest bending, in the style of a gentle children's book illustration of ancient China"
+ },
+ {
+  "name": "poem_mei_hua",
+  "zh": "古诗《梅花》",
+  "en": "poem mei_hua",
+  "tags": [
+   "古诗"
+  ],
+  "style": "square_scene",
+  "subject": "A few branches of white plum blossoms blooming alone in the corner of an old wall in cold snowy winter, in the style of a gentle children's book illustration of ancient China"
+ },
+ {
+  "name": "poem_jiang_xue",
+  "zh": "古诗《江雪》",
+  "en": "poem jiang_xue",
+  "tags": [
+   "古诗"
+  ],
+  "style": "square_scene",
+  "subject": "Snow-covered mountains with no birds or people, an old fisherman in a straw raincoat and hat fishing alone in a small boat on a cold snowy river, in the style of a gentle children's book illustration of ancient China"
+ },
+ {
+  "name": "poem_gu_lang_yue",
+  "zh": "古诗《古朗月行》",
+  "en": "poem gu_lang_yue",
+  "tags": [
+   "古诗"
+  ],
+  "style": "square_scene",
+  "subject": "A small child pointing at a big round full moon that looks like a white jade plate and a shining mirror flying above blue clouds, in the style of a gentle children's book illustration of ancient China"
+ },
+ {
+  "name": "poem_xun_yin_zhe",
+  "zh": "古诗《寻隐者不遇》",
+  "en": "poem xun_yin_zhe",
+  "tags": [
+   "古诗"
+  ],
+  "style": "square_scene",
+  "subject": "A visitor asking a young boy under a pine tree, the boy pointing to misty mountains deep in clouds where his teacher gathers herbs, in the style of a gentle children's book illustration of ancient China"
+ },
+ {
+  "name": "rooster",
+  "zh": "公鸡",
+  "en": "rooster",
+  "tags": [
+   "动物",
+   "拼音"
+  ],
+  "subject": "a proud rooster crowing with its beak open"
+ },
+ {
+  "name": "map_4",
+  "zh": "乐园地图·四",
+  "en": "map part 4",
+  "tags": [
+   "地图"
+  ],
+  "style": "scene",
+  "subject": "a bird's-eye view cartoon map of a magical learning land for small children: a gentle bamboo grove, a small ancient Chinese pavilion by a lotus pond, rolling hills with a winding path, lots of open grassy space, soft afternoon light. The far left and far right edges softly fade into plain warm cream color (#FFF6E8) so several pictures can sit side by side."
+ },
+ {
+  "name": "icon_pinyin",
+  "zh": "拼音乐园（地图图标）",
+  "en": "pinyin icon",
+  "tags": [
+   "地图"
+  ],
+  "subject": "a cute little house built from colorful alphabet-style toy blocks with blank faces, a small flag on top, no letters, like a little landmark on a children's map"
+ },
+ {
+  "name": "icon_poems",
+  "zh": "古诗启蒙（地图图标）",
+  "en": "poems icon",
+  "tags": [
+   "地图"
+  ],
+  "subject": "a small ancient Chinese pavilion with a red roof beside a pond with lotus flowers and a crescent moon above, like a little landmark on a children's map"
+ },
+ {
+  "name": "bg_pinyin",
+  "zh": "拼音乐园（闯关背景）",
+  "en": "pinyin background",
+  "tags": [
+   "地图"
+  ],
+  "style": "scene",
+  "subject": "a cheerful playground land made of giant soft toy blocks and rainbow paths, a few balloons in the sky, with a wide open grassy area across the middle of the picture"
+ },
+ {
+  "name": "bg_poems",
+  "zh": "古诗启蒙（闯关背景）",
+  "en": "poems background",
+  "tags": [
+   "地图"
+  ],
+  "style": "scene",
+  "subject": "a peaceful ancient Chinese garden landscape with misty mountains far away, willow trees, a curved stone bridge over a lotus pond, with a wide open grassy area across the middle of the picture"
  }
 ]

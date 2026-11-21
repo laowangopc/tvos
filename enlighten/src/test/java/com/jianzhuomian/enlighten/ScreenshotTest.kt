@@ -132,9 +132,43 @@ class ScreenshotTest {
         }
     }
 
+    /** 拼音、古诗：每种画面各截一张 */
+    @Test fun pinyinAndPoems() {
+        Pro.override = true
+        val courses = Learning.courses(RuntimeEnvironment.getApplication())
+        fun idx(course: String, id: String) = courses.first { it.id == course }.lessons.indexOfFirst { it.id == id }
+        val py = lesson(Courses.PINYIN, idx(Courses.PINYIN, "pinyin-3")) as LessonActivity
+        snap(py, "16-pinyin-learn")
+        fun shoot(a: LessonActivity, name: String, pick: (Step) -> Boolean) {
+            val i = (0 until 40).firstOrNull { a.stepAt(it)?.let(pick) == true } ?: return
+            a.jumpTo(i); snap(a, name)
+        }
+        shoot(py, "16-pinyin-listen") { it is Step.Choice && it.prompt == Prompt.Listen }
+        shoot(py, "16-pinyin-picture") { it is Step.Choice && it.prompt is Prompt.Picture }
+        shoot(py, "16-pinyin-to-picture") { it is Step.Choice && it.prompt is Prompt.BigChar }
+        val spell = lesson(Courses.PINYIN, idx(Courses.PINYIN, "pinyin-14")) as LessonActivity
+        snap(spell, "17-spell-learn")
+        shoot(spell, "17-spell-tone") { it is Step.Choice && it.prompt is Prompt.Picture }
+        shoot(spell, "17-spell-read") { it is Step.Choice && it.prompt is Prompt.BigChar }
+        val poem = lesson(Courses.POEMS, idx(Courses.POEMS, "poems-1")) as LessonActivity
+        snap(poem, "18-poem")
+        shoot(poem, "18-poem-next") { it is Step.Choice && it.extra == Courses.NEXT_LINE }
+        shoot(poem, "18-poem-author") { it is Step.Choice && it.speech.endsWith("是谁写的？") }
+        shoot(poem, "18-poem-listen") { it is Step.Choice && it.speech == Courses.LISTEN_PIC }
+        val long = lesson(Courses.POEMS, idx(Courses.POEMS, "poems-5")) as LessonActivity
+        snap(long, "18-poem-long")
+        shoot(long, "18-poem-next-long") { it is Step.Choice && it.extra == Courses.NEXT_LINE && (it.prompt as Prompt.BigChar).c.length == 7 }
+    }
+
     @Test fun worldMap() {
         Pro.override = false
         snap(Robolectric.buildActivity(HomeActivity::class.java).setup().get(), "14-world-map")
+        // 地图最后一段（第四张图）：上次停在古诗、停在最后一门课
+        for ((course, name) in listOf("poems" to "14-world-map-poems", "culture" to "14-world-map-end")) {
+            RuntimeEnvironment.getApplication().getSharedPreferences("map", android.content.Context.MODE_PRIVATE).edit()
+                .putString("last_course", course).commit()
+            snap(Robolectric.buildActivity(HomeActivity::class.java).setup().get(), name)
+        }
     }
 
     @Test fun courseMap() {

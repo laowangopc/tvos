@@ -12,7 +12,9 @@ import kotlin.random.Random
 class PhrasesTest {
     private val content = Content(
         generateSequence(1) { it + 1 }.map { File("src/main/assets/course/hanzi$it.json") }.takeWhile { it.exists() }.map { Courses.parseHanzi(it.readText()) }.toList(),
-        Courses.WORD_FILES.map { Courses.parseWords(File("src/main/assets/course/$it.json").readText()) })
+        Courses.WORD_FILES.map { Courses.parseWords(File("src/main/assets/course/$it.json").readText()) },
+        Courses.parsePinyin(File("src/main/assets/course/pinyin.json").readText()),
+        Courses.parsePoems(File("src/main/assets/course/poems.json").readText()))
     private val courses = Courses.all(content)
 
     @Test fun everySpokenLineIsListed() {
@@ -20,6 +22,7 @@ class PhrasesTest {
         for (seed in 0 until 100) for (c in courses) for (l in c.lessons) for (s in l.build(Random(seed))) {
             when (s) {
                 is Step.Learn -> s.card.speak.forEach { assertTrue(it, it in all) }
+                is Step.Poem -> s.speak.forEach { assertTrue(it, it in all) }
                 is Step.Choice -> {
                     s.speak.forEach { assertTrue(it, it in all) }
                     if (s.readOnFocus) s.options.forEach { assertTrue(it.spoken, it.spoken in all) }

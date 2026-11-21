@@ -54,6 +54,15 @@ ART = {
     "quiz_think": "A cute round owl wearing a small graduation cap, thinking with one wing on its chin, a small light bulb above",
     "hero_quiz_settings": "A clipboard with checklist and three colorful slider knobs, with a yellow pencil",
     "hero_mistakes": "An open notebook with a red pen and a few colorful sticky bookmark tabs",
+    # 动一动（每日一练）：猫头鹰带着做伸展
+    "move_reach": "The cute round brown owl mascot with big eyes and a small graduation cap stretching both wings high up toward a few little stars above, standing on tiptoe",
+    "move_neck": "The cute round brown owl mascot with big eyes and a small graduation cap slowly tilting its head to one side with eyes closed and a calm smile, small curved motion arrows around the head",
+    "move_twist": "The cute round brown owl mascot with big eyes and a small graduation cap twisting its body to the side with wings on its hips, small curved motion arrows around the waist",
+    "move_march": "The cute round brown owl mascot with big eyes and a small graduation cap marching in place happily, lifting one foot high, swinging its wings",
+    "move_far": "The cute round brown owl mascot with big eyes and a small graduation cap standing by an open window looking far away at green trees and hills, one wing shading its eyes",
+    "move_blink": "The cute round brown owl mascot with big eyes and a small graduation cap blinking its big eyes gently, a few small sparkles around the eyes",
+    "move_clap": "The cute round brown owl mascot with big eyes and a small graduation cap clapping its wings above its head happily, small sparkle marks around the wings",
+    "move_squat": "The cute round brown owl mascot with big eyes and a small graduation cap doing a little squat with wings stretched forward for balance",
     # 桌面
     "hero_launcher_settings": "A paint palette with colorful paint blobs, a brush and a small round clock",
     "hero_setup": "A small rocket taking off next to a checklist clipboard with green check marks",

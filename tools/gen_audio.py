@@ -44,10 +44,24 @@ def cn_number(n: int) -> str:
     return CN[tens] + "十" + (CN[ones] if ones else "")
 
 
+# 多音字：只改送去合成的文字（换成同音字），屏幕上显示的还是原文
+POLYPHONES = {
+    "一行白鹭": "一航白鹭",      # háng
+    "草长莺飞": "草涨莺飞",      # zhǎng
+    "数枝梅": "树枝梅",          # shù
+    "为有暗香来": "未有暗香来",  # wèi
+    "曲项向天歌": "区项向天歌",  # qū
+    "春去花还在": "春去花孩在",  # hái
+    "歌声振林樾": "歌声振林越",  # 樾 yuè（生僻字）
+}
+
+
 def spoken(text: str) -> str:
-    """送去合成的文字：阿拉伯数字改成汉字，避免被读成英文；「2 点」读「两点」"""
+    """送去合成的文字：阿拉伯数字改成汉字，避免被读成英文；「2 点」读「两点」；多音字换成同音字"""
     if english(text):
         return text
+    for k, v in POLYPHONES.items():
+        text = text.replace(k, v)
     text = re.sub(r"(?<!\d)2 点", "两点", text)
     return re.sub(r"\d+", lambda m: cn_number(int(m.group())) if int(m.group()) < 100 else m.group(), text).replace(" ", "")
 
@@ -65,10 +79,18 @@ def tts(text: str) -> bytes:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--only", default="", help="只生成这一句（原文）")
+    ap.add_argument("--list", default=str(LIST), help="句子清单（默认启蒙乐园的；动一动用 quiz/build/move_phrases.txt）")
+    ap.add_argument("--copy-to", default="", help="生成后把清单里的录音复制到这个目录（比如 quiz/src/main/assets）")
+    ap.add_argument("--dry-run", action="store_true", help="只统计还缺多少句、多少字")
     a = ap.parse_args()
-    if not LIST.exists():
-        sys.exit("没有 enlighten/build/phrases.txt：先运行 ./gradlew :enlighten:testDebugUnitTest")
-    rows = [l.split("\t", 1) for l in LIST.read_text(encoding="utf-8").splitlines() if "\t" in l]
+    lst = Path(a.list)
+    if not lst.exists():
+        sys.exit(f"没有 {lst}：先运行对应模块的测试（./gradlew :enlighten:testDebugUnitTest 或 :quiz:testDebugUnitTest）")
+    rows = [l.split("\t", 1) for l in lst.read_text(encoding="utf-8").splitlines() if "\t" in l]
+    if a.dry_run:
+        missing = [t for n, t in rows if not (OUT / n).exists()]
+        print(f"缺 {len(missing)} 句，约 {sum(len(spoken(t)) for t in missing)} 字")
+        return
     done = 0
     for name, text in rows:
         assert name == "audio/" + hashlib.sha1(text.encode()).hexdigest()[:16] + ".mp3", (name, text)
@@ -97,6 +119,13 @@ def main():
         else:
             sys.exit(f"✗ {text}：重试 3 次都失败")
     print(f"新生成 {done} 句，共 {len(rows)} 句")
+    if a.copy_to:
+        import shutil
+        for name, _ in rows:
+            dest = Path(a.copy_to) / name
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(OUT / name, dest)
+        print(f"已复制 {len(rows)} 个录音到 {a.copy_to}")
 
 
 if __name__ == "__main__":

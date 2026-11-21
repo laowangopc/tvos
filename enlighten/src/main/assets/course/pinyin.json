@@ -1,0 +1,460 @@
+{
+ "id": "pinyin",
+ "name": "拼音乐园",
+ "lessons": [
+  {
+   "title": "单韵母 1",
+   "kind": "韵母",
+   "items": [
+    {
+     "p": "a",
+     "r": "啊",
+     "w": "张大嘴",
+     "ch": "啊",
+     "py": "ā",
+     "img": "dentist"
+    },
+    {
+     "p": "o",
+     "r": "喔",
+     "w": "公鸡喔喔叫",
+     "ch": "喔",
+     "py": "wō",
+     "img": "rooster"
+    },
+    {
+     "p": "e",
+     "r": "鹅",
+     "w": "大鹅",
+     "ch": "鹅",
+     "py": "é",
+     "img": "goose"
+    }
+   ]
+  },
+  {
+   "title": "单韵母 2",
+   "kind": "韵母",
+   "items": [
+    {
+     "p": "i",
+     "r": "衣",
+     "w": "衣服",
+     "ch": "衣",
+     "py": "yī fu",
+     "img": "clothes"
+    },
+    {
+     "p": "u",
+     "r": "乌",
+     "w": "乌龟",
+     "ch": "乌",
+     "py": "wū guī",
+     "img": "turtle"
+    },
+    {
+     "p": "ü",
+     "r": "迂",
+     "w": "小鱼",
+     "ch": "鱼",
+     "py": "xiǎo yú",
+     "img": "yu_fish"
+    }
+   ]
+  },
+  {
+   "title": "声母 b p m f",
+   "kind": "声母",
+   "items": [
+    {
+     "p": "b",
+     "r": "玻",
+     "w": "菠萝",
+     "ch": "菠",
+     "py": "bō luó",
+     "img": "pineapple"
+    },
+    {
+     "p": "p",
+     "r": "坡",
+     "w": "苹果",
+     "ch": "苹",
+     "py": "píng guǒ",
+     "img": "apple"
+    },
+    {
+     "p": "m",
+     "r": "摸",
+     "w": "小猫",
+     "ch": "猫",
+     "py": "xiǎo māo",
+     "img": "cat"
+    },
+    {
+     "p": "f",
+     "r": "佛",
+     "w": "飞机",
+     "ch": "飞",
+     "py": "fēi jī",
+     "img": "plane"
+    }
+   ]
+  },
+  {
+   "title": "声母 d t n l",
+   "kind": "声母",
+   "items": [
+    {
+     "p": "d",
+     "r": "得",
+     "w": "大象",
+     "ch": "大",
+     "py": "dà xiàng",
+     "img": "elephant"
+    },
+    {
+     "p": "t",
+     "r": "特",
+     "w": "兔子",
+     "ch": "兔",
+     "py": "tù zi",
+     "img": "rabbit"
+    },
+    {
+     "p": "n",
+     "r": "呢",
+     "w": "牛",
+     "ch": "牛",
+     "py": "niú",
+     "img": "niu"
+    },
+    {
+     "p": "l",
+     "r": "勒",
+     "w": "老虎",
+     "ch": "老",
+     "py": "lǎo hǔ",
+     "img": "tiger"
+    }
+   ]
+  },
+  {
+   "title": "声母 g k h",
+   "kind": "声母",
+   "items": [
+    {
+     "p": "g",
+     "r": "哥",
+     "w": "鸽子",
+     "ch": "鸽",
+     "py": "gē zi",
+     "img": "pigeon"
+    },
+    {
+     "p": "k",
+     "r": "科",
+     "w": "筷子",
+     "ch": "筷",
+     "py": "kuài zi",
+     "img": "chopsticks"
+    },
+    {
+     "p": "h",
+     "r": "喝",
+     "w": "蝴蝶",
+     "ch": "蝴",
+     "py": "hú dié",
+     "img": "butterfly"
+    }
+   ]
+  },
+  {
+   "title": "声母 j q x",
+   "kind": "声母",
+   "items": [
+    {
+     "p": "j",
+     "r": "基",
+     "w": "小鸡",
+     "ch": "鸡",
+     "py": "xiǎo jī",
+     "img": "chicken"
+    },
+    {
+     "p": "q",
+     "r": "欺",
+     "w": "气球",
+     "ch": "气",
+     "py": "qì qiú",
+     "img": "balloon"
+    },
+    {
+     "p": "x",
+     "r": "希",
+     "w": "西瓜",
+     "ch": "西",
+     "py": "xī guā",
+     "img": "melon"
+    }
+   ]
+  },
+  {
+   "title": "声母 zh ch sh r",
+   "kind": "声母",
+   "items": [
+    {
+     "p": "zh",
+     "r": "知",
+     "w": "小猪",
+     "ch": "猪",
+     "py": "xiǎo zhū",
+     "img": "pig"
+    },
+    {
+     "p": "ch",
+     "r": "吃",
+     "w": "长颈鹿",
+     "ch": "长",
+     "py": "cháng jǐng lù",
+     "img": "giraffe"
+    },
+    {
+     "p": "sh",
+     "r": "诗",
+     "w": "狮子",
+     "ch": "狮",
+     "py": "shī zi",
+     "img": "lion"
+    },
+    {
+     "p": "r",
+     "r": "日",
+     "w": "太阳",
+     "ch": "日",
+     "py": "rì",
+     "img": "ri"
+    }
+   ]
+  },
+  {
+   "title": "声母 z c s y w",
+   "kind": "声母",
+   "items": [
+    {
+     "p": "z",
+     "r": "资",
+     "w": "自行车",
+     "ch": "自",
+     "py": "zì xíng chē",
+     "img": "bicycle"
+    },
+    {
+     "p": "c",
+     "r": "雌",
+     "w": "草莓",
+     "ch": "草",
+     "py": "cǎo méi",
+     "img": "strawberry"
+    },
+    {
+     "p": "s",
+     "r": "思",
+     "w": "松鼠",
+     "ch": "松",
+     "py": "sōng shǔ",
+     "img": "squirrel"
+    },
+    {
+     "p": "y",
+     "r": "呀",
+     "w": "鸭子",
+     "ch": "鸭",
+     "py": "yā zi",
+     "img": "duck"
+    },
+    {
+     "p": "w",
+     "r": "喔",
+     "w": "蜗牛",
+     "ch": "蜗",
+     "py": "wō niú",
+     "img": "snail"
+    }
+   ]
+  },
+  {
+   "title": "复韵母 ai ei ui",
+   "kind": "韵母",
+   "items": [
+    {
+     "p": "ai",
+     "r": "哀",
+     "w": "白菜",
+     "ch": "白",
+     "py": "bái cài",
+     "img": "cabbage"
+    },
+    {
+     "p": "ei",
+     "r": "诶",
+     "w": "杯子",
+     "ch": "杯",
+     "py": "bēi zi",
+     "img": "cup"
+    },
+    {
+     "p": "ui",
+     "r": "威",
+     "w": "喝水",
+     "ch": "水",
+     "py": "hē shuǐ",
+     "img": "shui"
+    }
+   ]
+  },
+  {
+   "title": "复韵母 ao ou iu",
+   "kind": "韵母",
+   "items": [
+    {
+     "p": "ao",
+     "r": "熬",
+     "w": "桃子",
+     "ch": "桃",
+     "py": "táo zi",
+     "img": "peach"
+    },
+    {
+     "p": "ou",
+     "r": "欧",
+     "w": "猴子",
+     "ch": "猴",
+     "py": "hóu zi",
+     "img": "monkey"
+    },
+    {
+     "p": "iu",
+     "r": "优",
+     "w": "皮球",
+     "ch": "球",
+     "py": "pí qiú",
+     "img": "ball"
+    }
+   ]
+  },
+  {
+   "title": "复韵母 ie üe er",
+   "kind": "韵母",
+   "items": [
+    {
+     "p": "ie",
+     "r": "耶",
+     "w": "叶子",
+     "ch": "叶",
+     "py": "yè zi",
+     "img": "leaf"
+    },
+    {
+     "p": "üe",
+     "r": "约",
+     "w": "月亮",
+     "ch": "月",
+     "py": "yuè liang",
+     "img": "yue"
+    },
+    {
+     "p": "er",
+     "r": "儿",
+     "w": "耳朵",
+     "ch": "耳",
+     "py": "ěr duo",
+     "img": "er"
+    }
+   ]
+  },
+  {
+   "title": "前鼻韵母 an en in un ün",
+   "kind": "韵母",
+   "items": [
+    {
+     "p": "an",
+     "r": "安",
+     "w": "大山",
+     "ch": "山",
+     "py": "dà shān",
+     "img": "shan"
+    },
+    {
+     "p": "en",
+     "r": "恩",
+     "w": "大门",
+     "ch": "门",
+     "py": "dà mén",
+     "img": "men"
+    },
+    {
+     "p": "in",
+     "r": "因",
+     "w": "爱心",
+     "ch": "心",
+     "py": "ài xīn",
+     "img": "heart"
+    },
+    {
+     "p": "un",
+     "r": "温",
+     "w": "春天",
+     "ch": "春",
+     "py": "chūn tiān",
+     "img": "spring"
+    },
+    {
+     "p": "ün",
+     "r": "晕",
+     "w": "白云",
+     "ch": "云",
+     "py": "bái yún",
+     "img": "yun"
+    }
+   ]
+  },
+  {
+   "title": "后鼻韵母 ang eng ing ong",
+   "kind": "韵母",
+   "items": [
+    {
+     "p": "ang",
+     "r": "昂",
+     "w": "小羊",
+     "ch": "羊",
+     "py": "xiǎo yáng",
+     "img": "yang"
+    },
+    {
+     "p": "eng",
+     "r": "亨",
+     "w": "台灯",
+     "ch": "灯",
+     "py": "tái dēng",
+     "img": "lamp"
+    },
+    {
+     "p": "ing",
+     "r": "英",
+     "w": "星星",
+     "ch": "星",
+     "py": "xīng xing",
+     "img": "xing"
+    },
+    {
+     "p": "ong",
+     "r": "轰",
+     "w": "龙",
+     "ch": "龙",
+     "py": "lóng",
+     "img": "dragon"
+    }
+   ]
+  }
+ ]
+}
