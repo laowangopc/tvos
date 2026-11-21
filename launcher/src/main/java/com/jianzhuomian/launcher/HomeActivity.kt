@@ -526,13 +526,14 @@ class HomeActivity : TvActivity() {
             val w = Weather.cached()
             topBar.addView(pill(weatherIcon(w?.code), if (w == null) Layout.city else "${w.temp}°  ${w.text}"), gap())
         }
+        if (parent) topBar.addView(pill(com.jianzhuomian.core.R.drawable.tv_ic_gear, "设置", "chip:settings") { openSettings() }, gap())
+        // 时钟放在最右边，不夹在几个标签中间
         if (Layout.clockStyle != "none") {
             timePill = text("", 22f).apply { typeface = Typeface.create("sans-serif-light", Typeface.NORMAL); tabularDigits() }
             // 大号时钟：平时显示在上半屏，浏览态（大时钟淡出）时才在顶栏出现
             if (Layout.clockStyle == "big") timePill!!.visibility = if (browsing) View.VISIBLE else View.GONE
-            topBar.addView(timePill, gap().apply { leftMargin = dp(18) })
+            topBar.addView(timePill, gap().apply { leftMargin = dp(28) })
         }
-        if (parent) topBar.addView(pill(com.jianzhuomian.core.R.drawable.tv_ic_gear, "设置", "chip:settings") { openSettings() }, gap())
     }
 
     private fun weatherIcon(code: Int?) = when (code) {
