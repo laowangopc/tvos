@@ -47,6 +47,8 @@ class HomeActivity : TvActivity() {
     companion object {
         /** 这次开机以来是否已经自动弹过设置向导 */
         private var setupShown = false
+        /** 这次开机以来简桌面第一次显示出来的时间（开机守护用：显示过就不再抢） */
+        @Volatile var shownAt = 0L
     }
 
 
@@ -147,6 +149,7 @@ class HomeActivity : TvActivity() {
     override fun onResume() {
         super.onResume()
         resumed = true
+        if (shownAt == 0L) shownAt = android.os.SystemClock.elapsedRealtime()
         applyWallpaper()
         render() // 外框、时钟、顶栏马上显示；应用行等后台读好再补上
         if (appsDirty) reloadApps() else showFirst()
