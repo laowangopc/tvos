@@ -140,7 +140,7 @@ class ScreenshotTest {
     @Test fun courseMap() {
         Pro.override = true
         val a = Robolectric.buildActivity(CourseMapActivity::class.java,
-            Intent(RuntimeEnvironment.getApplication(), CourseMapActivity::class.java).putExtra(CourseMapActivity.EXTRA_COURSE, "animals")).setup().get()
+            Intent(RuntimeEnvironment.getApplication(), CourseMapActivity::class.java).putExtra(CourseMapActivity.EXTRA_COURSE, "hanzi")).setup().get()
         snap(a, "15-course-map")
     }
 }

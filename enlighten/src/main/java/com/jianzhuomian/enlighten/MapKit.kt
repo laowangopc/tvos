@@ -98,9 +98,12 @@ object MapKit {
             background = ctx.round(0xEEFFFFFF.toInt(), 14); setPadding(ctx.dp(12), ctx.dp(3), ctx.dp(12), ctx.dp(3))
         }
         col.addView(label, lp(WRAP, WRAP).apply { topMargin = ctx.dp(6) })
-        if (note.isNotEmpty()) col.addView(ctx.text(note, 15f, if (locked) K.LOCK else K.STAR, bold = true).apply {
-            gravity = Gravity.CENTER; setShadowLayer(ctx.dpf(2f), 0f, 0f, 0xAAFFFFFF.toInt())
-        })
+        // 星星、进度放在白色小标签上：地图背景花花绿绿，直接写字看不清
+        if (note.isNotEmpty()) col.addView(ctx.text(note, 15f, if (locked) K.SUB else 0xFFE08A00.toInt(), bold = true).apply {
+            gravity = Gravity.CENTER
+            background = ctx.round(0xE6FFFFFF.toInt(), 12)
+            setPadding(ctx.dp(10), ctx.dp(1), ctx.dp(10), ctx.dp(2))
+        }, lp(WRAP, WRAP).apply { topMargin = ctx.dp(4) })
         // 选中时放大，并给圆圈加一圈橙色
         col.setOnFocusChangeListener { v, has ->
             v.animate().scaleX(if (has) 1.15f else 1f).scaleY(if (has) 1.15f else 1f).setDuration(160).start()
