@@ -14,7 +14,8 @@ import android.os.Looper
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         Layout.init(ctx)
-        if (!Layout.guardHome) return
+        BootLog.add(ctx, "收到开机广播（${intent.action?.substringAfterLast('.')}）")
+        if (!Layout.guardHome) { BootLog.add(ctx, "「被顶替时自动切回」已关闭，不切"); return }
         val app = ctx.applicationContext
         val pending = goAsync()
         val h = Handler(Looper.getMainLooper())
@@ -23,7 +24,9 @@ class BootReceiver : BroadcastReceiver() {
             try {
                 app.startActivity(Intent(app, HomeActivity::class.java)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
-            } catch (_: Exception) {
+                BootLog.add(app, "开机广播：打开简桌面")
+            } catch (e: Exception) {
+                BootLog.add(app, "开机广播：打开简桌面失败 ${e.javaClass.simpleName}")
             }
         }
         open()

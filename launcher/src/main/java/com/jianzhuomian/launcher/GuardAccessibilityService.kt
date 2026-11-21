@@ -35,11 +35,18 @@ class GuardAccessibilityService : AccessibilityService() {
         /** 开机后这么久以内算「刚开机」 */
         const val BOOT_WINDOW_MS = 5 * 60_000L
         /** 服务连上后隔这些时间再补叫几次（原厂桌面可能比我们晚起来） */
-        private val BOOT_RETRY_MS = longArrayOf(2_000, 5_000, 10_000, 20_000, 40_000)
+        private val BOOT_RETRY_MS = longArrayOf(2_000, 5_000, 10_000, 20_000, 40_000, 60_000, 90_000, 120_000, 180_000)
 
-        /** 开机守护该不该把简桌面叫出来：刚开机、简桌面还没显示过、前台不是自己人 */
-        fun bootShouldPull(uptime: Long, homeShownAt: Long, guardOn: Boolean, foregroundPkg: String?, allow: Set<String>): Boolean =
-            guardOn && uptime < BOOT_WINDOW_MS && homeShownAt == 0L && (foregroundPkg == null || foregroundPkg !in allow)
+        /**
+         * 开机守护该不该把简桌面叫出来（只在刚开机的几分钟里）：
+         * - 原厂桌面跑到前面：每次都切回来，家长模式也切（家长模式开机后还在，原厂桌面常常晚几秒又盖上来）
+         * - 简桌面还没显示过：前台不管是谁（直播、开机广告、还不知道）都切，自己人除外
+         */
+        fun bootShouldPull(uptime: Long, homeShownAt: Long, guardOn: Boolean, foregroundPkg: String?, otherHome: Boolean, allow: Set<String>): Boolean {
+            if (!guardOn || uptime >= BOOT_WINDOW_MS) return false
+            if (otherHome) return true
+            return homeShownAt == 0L && (foregroundPkg == null || foregroundPkg !in allow)
+        }
     }
 
     private var homePkgs: Set<String> = emptySet()
@@ -68,8 +75,12 @@ class GuardAccessibilityService : AccessibilityService() {
         ioHandler = Handler(t.looper).also { it.postDelayed(quizTick, QUIZ_CHECK_MS) }
         // 刚开机：原厂桌面多半已经在前面了，但不会再有窗口切换事件，主动叫一次并补几次
         if (SystemClock.elapsedRealtime() < BOOT_WINDOW_MS) {
+            Layout.init(this)
+            BootLog.add(this, "无障碍守护已启动（切回简桌面：${if (Layout.guardHome) "开" else "关"}，${if (Family.isParentMode()) "家长模式" else "孩子模式"}）")
             bootPull()
             for (d in BOOT_RETRY_MS) main.postDelayed({ bootPull() }, d)
+        } else {
+            BootLog.add(this, "无障碍守护已启动（开机 ${SystemClock.elapsedRealtime() / 1000} 秒后才启动，太晚了）")
         }
     }
 
@@ -85,7 +96,8 @@ class GuardAccessibilityService : AccessibilityService() {
 
     private fun bootPull(pkg: String? = foreground) {
         Layout.init(this)
-        if (!bootShouldPull(SystemClock.elapsedRealtime(), HomeActivity.shownAt, Layout.guardHome, pkg, bootAllow)) return
+        val other = pkg != null && isOtherHome(pkg)
+        if (!bootShouldPull(SystemClock.elapsedRealtime(), HomeActivity.shownAt, Layout.guardHome, pkg, other, bootAllow)) return
         val now = SystemClock.elapsedRealtime()
         if (now - lastPull < 1500) return
         lastPull = now
@@ -93,7 +105,9 @@ class GuardAccessibilityService : AccessibilityService() {
         try {
             startActivity(Intent(this, HomeActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
-        } catch (_: Exception) {
+            BootLog.add(this, "前台是 ${pkg ?: "（未知）"}${if (other) "（原厂桌面）" else ""}，切到简桌面")
+        } catch (e: Exception) {
+            BootLog.add(this, "切到简桌面失败：${e.javaClass.simpleName} ${e.message.orEmpty().take(60)}")
         }
     }
 
@@ -108,8 +122,12 @@ class GuardAccessibilityService : AccessibilityService() {
         val pkg = event.packageName?.toString() ?: return
         foreground = pkg
         if (pkg == packageName) return
-        // 刚开机、简桌面还没出来过：不管前台是谁（原厂桌面、直播、开机广告），先把简桌面叫出来
-        if (SystemClock.elapsedRealtime() < BOOT_WINDOW_MS && HomeActivity.shownAt == 0L) { bootPull(pkg); return }
+        // 刚开机：原厂桌面每次出来都切回；简桌面还没出来过时，前台不管是谁（直播、开机广告）都切
+        if (SystemClock.elapsedRealtime() < BOOT_WINDOW_MS) {
+            BootLog.addEarly(this, "前台：$pkg")
+            bootPull(pkg)
+            return
+        }
 
         Layout.init(this)
         if (!Layout.guardHome) return
