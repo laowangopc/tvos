@@ -66,9 +66,15 @@ object LocalAdb {
             val (c3, o3) = adb.sh("cmd package set-home-activity ${Peers.LAUNCHER}/.HomeActivity")
             out += Step("设为默认桌面", c3 == 0 && !o3.contains("Error", true), if (c3 == 0) "" else "这台电视不支持，按主页键时手动选「简桌面」")
 
+            // 系统通用的后台限制：省电白名单、允许后台运行、待机分组设为常用（只装了的应用）
             var wl = true
-            for (p in Peers.ALL) if (adb.sh("dumpsys deviceidle whitelist +$p").first != 0) wl = false
-            out += Step("后台白名单（系统省电）", wl, "品牌自带的「自启动管理」仍需在电视设置里手动确认")
+            for (p in Peers.ALL.filter { Peers.installed(ctx, it) }) {
+                if (adb.sh("dumpsys deviceidle whitelist +$p").first != 0) wl = false
+                adb.sh("cmd appops set $p RUN_IN_BACKGROUND allow")
+                adb.sh("cmd appops set $p RUN_ANY_IN_BACKGROUND allow")
+                adb.sh("am set-standby-bucket $p active")
+            }
+            out += Step("后台运行和省电白名单", wl, "品牌自带的「自启动管理」没有公开的设置方法，需要的话在电视设置里手动确认（开着无障碍守护时一般不需要）")
             out
         }
     } catch (e: Throwable) {
