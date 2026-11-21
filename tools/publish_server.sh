@@ -6,6 +6,7 @@
 #   bash tools/publish_server.sh apk                    # 升级包（先运行 tools/make_update.py）
 #
 # 每一部分整体替换：先放到同一块盘上的临时目录，再一次改名换上去，电视不会下载到一半新一半旧的内容。
+# 上传用 rsync 增量（只传有变化的部分），服务器上没有 rsync 时整包上传。
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ROOT="$(pwd)"
@@ -42,6 +43,58 @@ for part in "$@"; do
   esac
 done
 
+# ---------------------------------------------------------------- 上传
+# 服务器上传很慢（约 20KB/s），所以用 rsync 增量上传：
+#   服务器上留一份「上次发布的内容」（发布用户的 ~/.jzm-stage），rsync 只传有变化的部分：
+#   启蒙乐园的文件名就是内容的指纹，已经有的直接跳过；APK 只传和上次不一样的块（插图、录音大多没变）。
+#   传完再在服务器上复制一份、一次改名换上去，电视不会下载到一半新一半旧的内容。
+# 服务器上没有 rsync 时退回原来的整包上传。
+PARTS=$(ls -A "$STAGE" | tr '\n' ' ')
+DIRS=$(for n in $PARTS; do [ -d "$STAGE/$n" ] && printf '%s ' "$n"; done; true)
+if command -v rsync >/dev/null && ssh target 'command -v rsync >/dev/null'; then
+  RSTAGE="$(ssh target 'echo $HOME')/.jzm-stage"
+  # 第一次用增量上传：拿服务器上现有的内容当底子，不用从零传
+  ssh target "[ -d '$RSTAGE' ] || { mkdir -p '$RSTAGE' && cp -a /opt/jianzhuomian/dist/. '$RSTAGE/' 2>/dev/null; rm -rf '$RSTAGE'/.old-* '$RSTAGE'/.dist-new*; true; }"
+  # rsync 不会自己建多层目录：先建好
+  ssh target "cd '$RSTAGE' && mkdir -p $DIRS enlighten/f"
+  for name in $PARTS; do
+    if [ "$name" = enlighten ]; then
+      # 课程文件按内容指纹命名：服务器上有的就不再传，没用了的删掉
+      rsync -rtz --ignore-existing --delete "$STAGE/enlighten/f/" "target:$RSTAGE/enlighten/f/"
+      rsync -rtz --delete --exclude f/ "$STAGE/enlighten/" "target:$RSTAGE/enlighten/"
+    elif [ -d "$STAGE/$name" ]; then
+      rsync -rtz --delete "$STAGE/$name/" "target:$RSTAGE/$name/"
+    else
+      rsync -tz "$STAGE/$name" "target:$RSTAGE/$name"
+    fi
+    echo "  已上传 $name"
+  done
+  ssh target "${SUDO:-} bash -s -- '$RSTAGE' $PARTS" <<'REMOTE'
+set -euo pipefail
+RSTAGE="$1"; shift
+B=/opt/jianzhuomian/dist
+mkdir -p "$B"
+NEW="$(mktemp -d /opt/jianzhuomian/.dist-new.XXXXXX)"
+for name in "$@"; do cp -a "$RSTAGE/$name" "$NEW/$name"; done
+for p in "$NEW"/*; do
+  name="$(basename "$p")"
+  if [ -d "$p" ]; then
+    [ -e "$B/$name" ] && mv "$B/$name" "$B/.old-$name"
+    mv "$p" "$B/$name"
+    rm -rf "$B/.old-$name"
+  else
+    mv -f "$p" "$B/$name"
+  fi
+  echo "  已更新 $name"
+done
+rmdir "$NEW"
+chmod -R a+rX "$B"
+REMOTE
+  echo "✓ 已发布到服务器（增量上传）"
+  exit 0
+fi
+
+echo "服务器上没有 rsync，整包上传"
 tar czf "$STAGE.tgz" -C "$STAGE" .
 trap 'rm -rf "$STAGE" "$STAGE.tgz"' EXIT
 scp -q "$STAGE.tgz" target:/tmp/jzm-dist.tgz
