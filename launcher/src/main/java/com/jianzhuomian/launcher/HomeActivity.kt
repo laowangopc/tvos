@@ -47,8 +47,11 @@ class HomeActivity : TvActivity() {
     companion object {
         /** 这次开机以来是否已经自动弹过设置向导 */
         private var setupShown = false
-        /** 这次开机以来简桌面第一次显示出来的时间（开机守护用：显示过就不再抢） */
+        /** 这次开机以来简桌面第一次显示出来的时间（开机广播用：显示过就不再叫） */
         @Volatile var shownAt = 0L
+        /** 简桌面最近一次显示出来的时间、现在是不是在前面（待机唤醒守护用） */
+        @Volatile var lastShownAt = 0L
+        @Volatile var resumedNow = false
     }
 
 
@@ -149,10 +152,11 @@ class HomeActivity : TvActivity() {
     override fun onResume() {
         super.onResume()
         resumed = true
-        if (shownAt == 0L) {
-            shownAt = android.os.SystemClock.elapsedRealtime()
-            BootLog.addEarly(this, "简桌面显示出来了")
-        }
+        val nowMs = android.os.SystemClock.elapsedRealtime()
+        if (shownAt == 0L) shownAt = nowMs
+        lastShownAt = nowMs
+        resumedNow = true
+        BootLog.addEarly(this, "简桌面显示出来了")
         applyWallpaper()
         render() // 外框、时钟、顶栏马上显示；应用行等后台读好再补上
         if (appsDirty) reloadApps() else showFirst()
@@ -193,6 +197,7 @@ class HomeActivity : TvActivity() {
 
     override fun onPause() {
         resumed = false
+        resumedNow = false
         handler.removeCallbacks(tick)
         super.onPause()
     }
@@ -525,11 +530,12 @@ class HomeActivity : TvActivity() {
             p.addView(studyText)
             topBar.addView(p, gap())
         }
+        if (parent) topBar.addView(pill(com.jianzhuomian.core.R.drawable.tv_ic_gear, "设置", "chip:settings") { openSettings() }, gap())
+        // 天气挨着时钟放在右边
         if (Layout.weatherShown) {
             val w = Weather.cached()
             topBar.addView(pill(weatherIcon(w?.code), if (w == null) Layout.city else "${w.temp}°  ${w.text}"), gap())
         }
-        if (parent) topBar.addView(pill(com.jianzhuomian.core.R.drawable.tv_ic_gear, "设置", "chip:settings") { openSettings() }, gap())
         // 时钟放在最右边，不夹在几个标签中间
         if (Layout.clockStyle != "none") {
             timePill = text("", 22f).apply { typeface = Typeface.create("sans-serif-light", Typeface.NORMAL); tabularDigits() }
