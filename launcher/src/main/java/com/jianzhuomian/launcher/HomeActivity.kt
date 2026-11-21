@@ -334,9 +334,10 @@ class HomeActivity : TvActivity() {
         root.addView(topBar, FrameLayout.LayoutParams(MATCH, WRAP).apply {
             leftMargin = dp(56); rightMargin = dp(56); topMargin = dp(26)
         })
-        caption = text("", 11f, P.dim).apply { alpha = 0.7f }
-        root.addView(caption, FrameLayout.LayoutParams(WRAP, WRAP, Gravity.BOTTOM or Gravity.END).apply {
-            rightMargin = dp(24); bottomMargin = dp(12)
+        // 壁纸的出处（必应每日一图）：放在右上角状态栏下面，不压在应用图标中间
+        caption = text("", 12f, P.dim).apply { alpha = 0.75f; maxLines = 1; maxWidth = dp(560); ellipsize = android.text.TextUtils.TruncateAt.END }
+        root.addView(caption, FrameLayout.LayoutParams(WRAP, WRAP, Gravity.TOP or Gravity.END).apply {
+            rightMargin = dp(60); topMargin = dp(84)
         })
         return root
     }
@@ -487,8 +488,8 @@ class HomeActivity : TvActivity() {
         topBar.removeAllViews()
         timePill = null; studyRing = null; studyText = null
         val modeLabel = if (parent) {
-            // 显示的是家长模式自动结束的时间（不是现在几点），写清楚免得和右上角时钟混淆
-            if (Family.isParentForever()) "家长模式" else "家长模式 · ${hm(Family.parentUntil())} 自动结束"
+            // 显示的是家长模式到几点自动结束（不是现在几点），写「到」免得和右上角时钟混淆
+            if (Family.isParentForever()) "家长模式" else "家长模式 · 到 ${hm(Family.parentUntil())}"
         } else "孩子模式"
         topBar.addView(pill(if (parent) com.jianzhuomian.core.R.drawable.tv_ic_person else com.jianzhuomian.core.R.drawable.tv_ic_lock, modeLabel, "chip:mode") {
             if (Family.isParentMode()) {
