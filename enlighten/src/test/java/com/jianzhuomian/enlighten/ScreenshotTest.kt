@@ -118,4 +118,10 @@ class ScreenshotTest {
         snap(a, "11-preparing")
         ContentStore.baseOverride = null
     }
+
+    @Test fun finished() {
+        val a = lesson(Courses.HANZI, 0) as LessonActivity
+        a.jumpTo(999)
+        snap(a, "12-finished")
+    }
 }

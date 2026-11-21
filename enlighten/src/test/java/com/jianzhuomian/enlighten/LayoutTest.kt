@@ -44,4 +44,25 @@ class LayoutTest {
             assertTrue("$course：「${big.text}」放不下", big.layout.getEllipsisCount(0) == 0 && big.paint.measureText(big.text.toString()) <= big.width + 1)
         }
     }
+
+    /** 学完一课：默认选中「下一课」；一门课的最后一课，接着下一门课 */
+    @Test fun finishOffersNextLesson() {
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
+        ContentStore.readyOverride = true
+        fun finished(course: String, lesson: Int): android.widget.TextView {
+            val a = Robolectric.buildActivity(LessonActivity::class.java,
+                Intent(RuntimeEnvironment.getApplication(), LessonActivity::class.java)
+                    .putExtra(LessonActivity.EXTRA_COURSE, course).putExtra(LessonActivity.EXTRA_LESSON, lesson)).setup().get() as LessonActivity
+            a.jumpTo(999)
+            shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(1))
+            fun all(v: android.view.View): List<android.view.View> =
+                listOf(v) + ((v as? android.view.ViewGroup)?.let { g -> (0 until g.childCount).flatMap { all(g.getChildAt(it)) } } ?: emptyList())
+            val btn = all(a.window.decorView).filterIsInstance<android.widget.TextView>().first { it.text.startsWith("下一") }
+            assertTrue("下一课按钮应该默认选中", btn.isFocused)
+            return btn
+        }
+        assertTrue(finished("hanzi", 0).text.toString().startsWith("下一课"))
+        val last = Learning.courses(RuntimeEnvironment.getApplication()).first { it.id == "hanzi" }.lessons.size - 1
+        assertTrue(finished("hanzi", last).text.toString().startsWith("下一门课：识字 · 第 2 级"))
+    }
 }
