@@ -11,7 +11,7 @@ class AboutActivity : TvActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        ui = SettingsList(this, "关于与帮助", "简桌面 ${BuildConfig.VERSION_NAME}\n\n返回键退出") { build() }
+        ui = SettingsList(this, "关于与帮助", "简桌面 ${BuildConfig.VERSION_NAME}\n\n返回键退出", R.drawable.hero_about) { build() }
         setContentView(ui.view)
         ui.render()
     }

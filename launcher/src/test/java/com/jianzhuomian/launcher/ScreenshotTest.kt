@@ -192,6 +192,26 @@ class ScreenshotTest {
         Layout.clockStyle = "big"
     }
 
+    /** 插画壁纸：图片在后台线程解码，等一下再截图 */
+    @Test
+    fun artWallpapers() {
+        Family.enterKidMode()
+        Family.put(Family.THEME, "midnight")
+        com.jianzhuomian.core.Pro.override = true
+        try {
+            for (w in listOf("art_night", "art_aurora")) {
+                Layout.wallpaper = w
+                Layout.dim = 25
+                val a = home()
+                Thread.sleep(800)
+                shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(1))
+                snap(a, "launcher-wall-$w")
+            }
+        } finally {
+            com.jianzhuomian.core.Pro.override = null
+        }
+    }
+
     @Test
     fun graphite() {
         Family.enterKidMode()

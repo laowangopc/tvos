@@ -56,7 +56,7 @@ class RemoteActivity : TvActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        ui = SettingsList(this, "手机远程管理", "用微信扫码绑定\n不在家也能管电视\n\n返回键退出") { build() }
+        ui = SettingsList(this, "手机远程管理", "用微信扫码绑定\n不在家也能管电视\n\n返回键退出", R.drawable.hero_remote) { build() }
         setContentView(ui.view)
         ui.render()
     }

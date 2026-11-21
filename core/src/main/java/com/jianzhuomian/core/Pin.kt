@@ -22,7 +22,7 @@ class PinDialog(
     init {
         val c = act
         card.gravity = Gravity.CENTER_HORIZONTAL
-        card.addView(c.icon(R.drawable.tv_ic_lock, 26, android.content.res.ColorStateList.valueOf(P.accent)), lp(c.dp(26), c.dp(26)))
+        card.addView(android.widget.ImageView(c).apply { setImageResource(R.drawable.hero_lock) }, lp(c.dp(72), c.dp(72)))
         card.addView(c.text(title, 22f, bold = true), lp(WRAP, WRAP).apply { topMargin = c.dp(8) })
         msg = c.text("可以直接按遥控器上的数字键", 15f, P.dim).apply { setPadding(0, c.dp(6), 0, 0) }
         card.addView(msg, lp(WRAP, WRAP))

@@ -72,7 +72,7 @@ class MemberActivity : TvActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        ui = SettingsList(this, "家长会员", "手机扫码开通\n付款后电视自动生效\n\n返回键退出") { build() }
+        ui = SettingsList(this, "家长会员", "手机扫码开通\n付款后电视自动生效\n\n返回键退出", R.drawable.hero_member) { build() }
         setContentView(ui.view)
         ui.render()
     }

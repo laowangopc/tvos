@@ -50,7 +50,7 @@ class ManagerActivity : TvActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        ui = SettingsList(this, "电视管家", "管理电视上的所有应用\nOK 打开操作菜单") { build() }
+        ui = SettingsList(this, "电视管家", "管理电视上的所有应用\nOK 打开操作菜单", R.drawable.hero_manager) { build() }
         setContentView(ui.view)
         Pin.verify(this, onCancel = { finish() }) {
             Family.enterParentMode() // 家长在操作电视，期间不出题

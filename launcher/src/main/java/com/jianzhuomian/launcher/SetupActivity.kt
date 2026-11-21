@@ -38,7 +38,7 @@ class SetupActivity : TvActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Layout.init(this)
-        ui = SettingsList(this, "开始使用", "从上到下做完\n就可以交给孩子了\n\n返回键：以后再设置") { build() }
+        ui = SettingsList(this, "开始使用", "从上到下做完\n就可以交给孩子了\n\n返回键：以后再设置", R.drawable.hero_setup) { build() }
         setContentView(ui.view)
         ui.render()
     }
