@@ -44,6 +44,11 @@ class DeviceActivity : TvActivity() {
     }
 
 
+    companion object {
+        /** 从设置向导跳过来：打开后直接开始「一键开启」 */
+        const val EXTRA_AUTO_ONECLICK = "auto_oneclick"
+    }
+
     private lateinit var ui: SettingsList
     private lateinit var info: Device.Info
     private var caps: Device.Capabilities? = null
@@ -55,7 +60,14 @@ class DeviceActivity : TvActivity() {
         ui = SettingsList(this, "设备检测", "这台电视的适配情况 · OK 查看指引") { build() }
         setContentView(ui.view)
         refresh()
+        if (intent.getBooleanExtra(EXTRA_AUTO_ONECLICK, false)) {
+            intent.removeExtra(EXTRA_AUTO_ONECLICK)
+            oneClick()
+        }
     }
+
+    private fun oneClick() = OneClick.run(this, "一键开启", "会自动打开：在其他应用上层显示、无障碍守护、设为默认桌面、后台白名单。",
+        { LocalAdb.setupBasics(it) }) { refresh() }
 
     override fun onResume() {
         super.onResume()
@@ -143,8 +155,7 @@ class DeviceActivity : TvActivity() {
         }
         if (!c.hasOverlay || !c.accessibilityOn || !c.isDefaultHome) action("oneclick", "一键开启（不需要电脑）", "▶",
             sub = "自动打开悬浮窗、无障碍守护、默认桌面、后台白名单") {
-            OneClick.run(this@DeviceActivity, "一键开启", "会自动打开：在其他应用上层显示、无障碍守护、设为默认桌面、后台白名单。",
-                { LocalAdb.setupBasics(it) }) { refresh() }
+            oneClick()
         }
         // 白名单没有统一的系统接口，查不到是否已加入：直接给本机型的操作步骤，让家长自己确认
         action("cap_whitelist", "加入后台 / 自启动白名单", "请手动确认 ▶",

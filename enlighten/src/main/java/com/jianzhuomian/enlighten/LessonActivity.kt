@@ -1,5 +1,6 @@
 package com.jianzhuomian.enlighten
 
+import android.content.Intent
 import android.graphics.Typeface
 import android.os.Bundle
 import android.os.Handler
@@ -26,6 +27,8 @@ class LessonActivity : TvActivity() {
     private val handler = Handler(Looper.getMainLooper())
     private val learning = Learning()
     private lateinit var lesson: Lesson
+    private lateinit var courseId: String
+    private var lessonIndex = 0
     private lateinit var steps: List<Step>
     private var index = 0
     private var mistakes = 0
@@ -43,6 +46,8 @@ class LessonActivity : TvActivity() {
         val l = course?.lessons?.getOrNull(intent.getIntExtra(EXTRA_LESSON, 0))
         if (course == null || l == null) { finish(); return }
         lesson = l
+        courseId = course.id
+        lessonIndex = intent.getIntExtra(EXTRA_LESSON, 0)
         steps = l.build(Random(System.nanoTime()))
 
         val root = LinearLayout(this).apply {
@@ -293,6 +298,25 @@ class LessonActivity : TvActivity() {
 
     // ---------------------------------------------------------------- 学完了
 
+    /** 接下来该学哪一课：同一门课的下一课，没有了就是下一门课的第 1 课；全部学完返回 null */
+    private fun nextLesson(): Pair<Course, Int>? {
+        val all = Learning.courses(this)
+        val ci = all.indexOfFirst { it.id == courseId }
+        if (ci < 0) return null
+        if (lessonIndex + 1 < all[ci].lessons.size) return all[ci] to lessonIndex + 1
+        return all.getOrNull(ci + 1)?.let { it to 0 }
+    }
+
+    private fun goTo(c: Course, i: Int) {
+        // 会员课程：和首页一样，先说明再去开通
+        if (i >= Courses.FREE_LESSONS && !Pro.on(this)) {
+            Pro.ask(this, "完整课程", "每门课的第 1 课免费。开通后可以学全部 ${Learning.courses(this).sumOf { it.lessons.size }} 课，以后上新的课也都能学。")
+            return
+        }
+        startActivity(Intent(this, LessonActivity::class.java).putExtra(EXTRA_COURSE, c.id).putExtra(EXTRA_LESSON, i))
+        finish()
+    }
+
     private fun finishLesson() {
         renderDots()
         val stars = Progress.starsFor(mistakes)
@@ -307,10 +331,16 @@ class LessonActivity : TvActivity() {
         btns.addView(pill("再学一遍") { index = 0; mistakes = 0; steps = lesson.build(Random(System.nanoTime())); listenBtn.visibility = View.VISIBLE; show() })
         val back = pill("回到乐园") { finish() }
         btns.addView(back, lp(WRAP, WRAP).apply { leftMargin = dp(24) })
+        // 下一课：这门课的下一课；这门课学完了就接着下一门课的第 1 课
+        val next = nextLesson()
+        val nextBtn = next?.let { (c, i) ->
+            val label = if (c.id == courseId) "下一课 ▶" else "下一门课：${c.name} ▶"
+            pill(label) { goTo(c, i) }.also { btns.addView(it, lp(WRAP, WRAP).apply { leftMargin = dp(24) }) }
+        }
         col.addView(btns)
         stage.addView(col, FrameLayout.LayoutParams(MATCH, MATCH))
         Motion.enter(col, 0, 30f)
-        back.requestFocus()
+        (nextBtn ?: back).requestFocus()
         Voice.say(Phrases.done(stars))
         // 学完一课算答完一轮题
         Learning.io.execute {

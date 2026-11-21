@@ -187,6 +187,13 @@ class SetupActivity : TvActivity() {
         }
 
         header("第 3 步 · 让守护生效")
+        // 很多电视（比如创维酷开）找不到这些设置入口：用电视管家的「一键开启」自动打开，不需要电脑
+        if (Peers.installed(act, Peers.MANAGER) && (c?.isDefaultHome != true || c.accessibilityOn != true)) {
+            action("oneclick", "一键开启（推荐）", "▶",
+                sub = "自动设为默认桌面、开启无障碍守护和悬浮窗。需要先在开发者选项里打开「网络调试」") {
+                if (!Peers.openOneClick(act)) toast("请先装上电视管家")
+            }
+        }
         action("home", "把简桌面设为默认桌面", if (c?.isDefaultHome == true) done else "去设置 ▶",
             sub = "按遥控器主页键时回到简桌面，而不是电视原来的桌面") {
             guideThenOpen("设为默认桌面", "home",
@@ -199,10 +206,16 @@ class SetupActivity : TvActivity() {
                 "在接下来的页面里找到「简桌面」，把开关打开，并在确认框里选「确定」。",
                 Settings.ACTION_ACCESSIBILITY_SETTINGS)
         }
-        action("whitelist", "加入自启动 / 后台白名单", "查看方法 ▶", sub = "防止电视清理后台时把答题守护关掉。各品牌位置不同") {
-            Ui.info(act, "加入自启动 / 后台白名单", steps("whitelist").ifBlank {
-                "在电视的「设置 → 应用」或「电视管家/安全中心」里，找到自启动管理和后台清理白名单，把简桌面、每日一练、电视管家都加进去。"
-            })
+        action("whitelist", "加入自启动 / 后台白名单（可选）", "查看方法 ▶",
+            sub = if (c?.accessibilityOn == true) "无障碍守护开着时一般不需要：答题守护被清理后会自动叫醒"
+            else "防止电视清理后台时把答题守护关掉。各品牌位置不同") {
+            Ui.info(act, "加入自启动 / 后台白名单",
+                "「一键开启」已经设好了系统通用的后台运行权限和省电白名单。\n\n" +
+                    "电视厂商自带的「自启动管理」「内存清理白名单」没有公开的设置方法，只能手动设置。开着无障碍守护时一般不需要：" +
+                    "无障碍守护每 5 秒检查一次答题，答题守护被清理后会马上被叫醒。\n\n如果发现到点不弹题，再按下面的方法加入：\n" +
+                    steps("whitelist").ifBlank {
+                        "在电视的「设置 → 应用」或「电视管家/安全中心」里，找到自启动管理和后台清理白名单，把简桌面、每日一练、电视管家都加进去。"
+                    })
         }
 
         header("完成")
