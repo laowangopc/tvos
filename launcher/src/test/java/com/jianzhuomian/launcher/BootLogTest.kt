@@ -11,11 +11,13 @@ import org.robolectric.RuntimeEnvironment
 class BootLogTest {
     @Test fun recordsStepsOfThisBoot() {
         val ctx = RuntimeEnvironment.getApplication()
-        BootLog.add(ctx, "收到开机广播")
-        BootLog.add(ctx, "无障碍守护已启动")
+        BootLog.start(ctx, "待机唤醒")
+        BootLog.add(ctx, "屏幕点亮")
+        BootLog.add(ctx, "前台：com.coocaa.homepage")
         val l = BootLog.lines(ctx)
-        assertEquals(2, l.size)
-        assertTrue(l[0], l[0].endsWith("收到开机广播"))
+        assertEquals(3, l.size)
+        assertTrue(l[0], l[0].startsWith("待机唤醒"))
+        assertTrue(l[1], l[1].endsWith("屏幕点亮"))
         repeat(100) { BootLog.add(ctx, "前台：x") }
         assertEquals("最多记 40 行", 40, BootLog.lines(ctx).size)
     }

@@ -17,9 +17,10 @@ import com.jianzhuomian.core.Peers
 /**
  * 守护服务（无障碍）。只依赖官方接口，不读取任何界面内容：
  *   1) 原厂桌面被顶到前台时，把简桌面切回来（解决"锁定默认桌面"的机型）。
- *      开机时更进一步：开机后几分钟内、简桌面还没显示过，前台不管是原厂桌面、直播信源还是开机广告，
- *      都把简桌面叫出来。很多电视开机先进原厂桌面，那时无障碍服务还没启动、收不到窗口切换，
- *      所以服务一连上就主动叫一次，再隔几秒补几次。
+ *      开机、待机唤醒时更进一步：遥控器「关机」多数电视其实是待机，再开机是唤醒（不会有开机广播），
+ *      酷开等电视唤醒后会自己打开原厂主页，而且这个主页不登记成「桌面」，平时的规则认不出来。
+ *      所以开机或屏幕点亮后的几分钟里：头 20 秒前台出现谁都切回简桌面，之后被切走过的应用再出来也切回；
+ *      服务刚连上、屏幕刚点亮时主动叫一次，再隔几秒补几次。
  *   2) 定时答题的兜底：每 5 秒问一次答题应用"该不该答题"，该答题就把答题界面叫出来。
  *      Android 10 起，普通应用在后台弹界面需要"悬浮窗"权限，而不少电视根本不给开这个权限；
  *      无障碍服务由系统绑定，不受这个限制，所以孩子在视频 App 里也能准时弹题。
@@ -32,21 +33,55 @@ class GuardAccessibilityService : AccessibilityService() {
     companion object {
         private const val QUIZ_CHECK_MS = 5_000L
         private const val QUIZ_GAP_MS = 6_000L
-        /** 开机后这么久以内算「刚开机」 */
+        /** 开机 / 屏幕点亮后这么久以内算「刚开机」 */
         const val BOOT_WINDOW_MS = 5 * 60_000L
-        /** 服务连上后隔这些时间再补叫几次（原厂桌面可能比我们晚起来） */
-        private val BOOT_RETRY_MS = longArrayOf(2_000, 5_000, 10_000, 20_000, 40_000, 60_000, 90_000, 120_000, 180_000)
+        /** 刚开机的头这么久：前台出现谁都切回（孩子来不及自己打开别的应用） */
+        const val STRICT_MS = 20_000L
+        /** 隔这些时间再补叫几次（原厂主页可能比我们晚起来） */
+        private val BOOT_RETRY_MS = longArrayOf(1_000, 3_000, 6_000, 10_000, 15_000, 20_000, 40_000, 60_000, 120_000)
+
+        /** 这一轮「刚开机」从什么时候算（elapsedRealtime；0 表示从开机算起，屏幕点亮时更新） */
+        @Volatile var windowStart = 0L
 
         /**
-         * 开机守护该不该把简桌面叫出来（只在刚开机的几分钟里）：
-         * - 原厂桌面跑到前面：每次都切回来，家长模式也切（家长模式开机后还在，原厂桌面常常晚几秒又盖上来）
-         * - 简桌面还没显示过：前台不管是谁（直播、开机广告、还不知道）都切，自己人除外
+         * 刚开机或待机唤醒后，该不该把简桌面叫出来：
+         * - 自己人（简桌面、几个兄弟应用、系统界面、输入法）：不切
+         * - 原厂桌面、这一轮被切走过又回来的应用：切（家长模式也切）
+         * - 头 20 秒：前台是谁都切；之后只在简桌面还没显示过时切
          */
-        fun bootShouldPull(uptime: Long, homeShownAt: Long, guardOn: Boolean, foregroundPkg: String?, otherHome: Boolean, allow: Set<String>): Boolean {
-            if (!guardOn || uptime >= BOOT_WINDOW_MS) return false
-            if (otherHome) return true
-            return homeShownAt == 0L && (foregroundPkg == null || foregroundPkg !in allow)
+        fun bootShouldPull(sinceStart: Long, homeShown: Boolean, guardOn: Boolean, foregroundPkg: String?,
+                           otherHome: Boolean, pulledBefore: Boolean, allow: Set<String>): Boolean {
+            if (!guardOn || sinceStart >= BOOT_WINDOW_MS) return false
+            if (foregroundPkg != null && foregroundPkg in allow) return false
+            if (otherHome || pulledBefore) return true
+            if (sinceStart < STRICT_MS) return true
+            return !homeShown
         }
+
+        fun sinceStart(now: Long = SystemClock.elapsedRealtime()) = now - windowStart
+        fun inWindow(now: Long = SystemClock.elapsedRealtime()) = sinceStart(now) < BOOT_WINDOW_MS
+    }
+
+    /** 这一轮被切走过的应用（原厂主页认不出是桌面，靠它：被切走后又跑出来就再切） */
+    private val pulledFrom = HashSet<String>()
+    private val retryToken = Any()
+
+    /** 屏幕点亮（待机唤醒）：重新开始一轮「刚开机」 */
+    private val screenOn = object : android.content.BroadcastReceiver() {
+        override fun onReceive(c: Context, i: Intent) {
+            windowStart = SystemClock.elapsedRealtime()
+            pulledFrom.clear()
+            BootLog.start(this@GuardAccessibilityService, "待机唤醒")
+            Layout.init(this@GuardAccessibilityService)
+            BootLog.add(this@GuardAccessibilityService, "屏幕点亮（切回简桌面：${if (Layout.guardHome) "开" else "关"}，前台：${foreground ?: "未知"}）")
+            startRetries()
+        }
+    }
+
+    private fun startRetries() {
+        main.removeCallbacksAndMessages(retryToken)
+        bootPull()
+        for (d in BOOT_RETRY_MS) main.postAtTime({ bootPull() }, retryToken, SystemClock.uptimeMillis() + d)
     }
 
     private var homePkgs: Set<String> = emptySet()
@@ -73,14 +108,12 @@ class GuardAccessibilityService : AccessibilityService() {
         val t = HandlerThread("guard-quiz").also { it.start() }
         io = t
         ioHandler = Handler(t.looper).also { it.postDelayed(quizTick, QUIZ_CHECK_MS) }
-        // 刚开机：原厂桌面多半已经在前面了，但不会再有窗口切换事件，主动叫一次并补几次
+        registerReceiver(screenOn, android.content.IntentFilter(Intent.ACTION_SCREEN_ON))
+        // 刚开机：原厂主页多半已经在前面了，但不会再有窗口切换事件，主动叫一次并补几次
         if (SystemClock.elapsedRealtime() < BOOT_WINDOW_MS) {
-            Layout.init(this)
+            windowStart = 0L
             BootLog.add(this, "无障碍守护已启动（切回简桌面：${if (Layout.guardHome) "开" else "关"}，${if (Family.isParentMode()) "家长模式" else "孩子模式"}）")
-            bootPull()
-            for (d in BOOT_RETRY_MS) main.postDelayed({ bootPull() }, d)
-        } else {
-            BootLog.add(this, "无障碍守护已启动（开机 ${SystemClock.elapsedRealtime() / 1000} 秒后才启动，太晚了）")
+            startRetries()
         }
     }
 
@@ -97,10 +130,13 @@ class GuardAccessibilityService : AccessibilityService() {
     private fun bootPull(pkg: String? = foreground) {
         Layout.init(this)
         val other = pkg != null && isOtherHome(pkg)
-        if (!bootShouldPull(SystemClock.elapsedRealtime(), HomeActivity.shownAt, Layout.guardHome, pkg, other, bootAllow)) return
         val now = SystemClock.elapsedRealtime()
+        val shown = HomeActivity.lastShownAt > windowStart && HomeActivity.lastShownAt != 0L
+        if (!bootShouldPull(sinceStart(now), shown, Layout.guardHome, pkg, other, pkg != null && pkg in pulledFrom, bootAllow)) return
+        if (pkg == null && HomeActivity.resumedNow) return // 简桌面已经在前面
         if (now - lastPull < 1500) return
         lastPull = now
+        pkg?.let { pulledFrom += it }
         Log.i("Guard", "开机守护：前台是 $pkg，切到简桌面")
         try {
             startActivity(Intent(this, HomeActivity::class.java)
@@ -112,6 +148,8 @@ class GuardAccessibilityService : AccessibilityService() {
     }
 
     override fun onDestroy() {
+        try { unregisterReceiver(screenOn) } catch (_: Exception) {}
+        main.removeCallbacksAndMessages(retryToken)
         ioHandler?.removeCallbacksAndMessages(null)
         io?.quitSafely()
         super.onDestroy()
@@ -122,8 +160,8 @@ class GuardAccessibilityService : AccessibilityService() {
         val pkg = event.packageName?.toString() ?: return
         foreground = pkg
         if (pkg == packageName) return
-        // 刚开机：原厂桌面每次出来都切回；简桌面还没出来过时，前台不管是谁（直播、开机广告）都切
-        if (SystemClock.elapsedRealtime() < BOOT_WINDOW_MS) {
+        // 刚开机 / 待机唤醒：按开机的规则切回
+        if (inWindow()) {
             BootLog.addEarly(this, "前台：$pkg")
             bootPull(pkg)
             return
