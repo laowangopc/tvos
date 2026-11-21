@@ -84,11 +84,30 @@ object LocalAdb {
                 o.contains("accounts", true) -> Step("高级管理模式", false,
                     "电视上还登录着账号。请先在电视「设置 → 账号」里退出所有账号，再试一次")
                 o.contains("already", true) -> Step("高级管理模式", false, "这台电视已经有别的设备管理应用，不能再开启")
+                // 系统只回了一句「不能设置」，没说原因：多数是电视厂商把这个功能锁掉了（比如创维酷开系统）
+                o.contains("Can't set package", true) || o.contains("Cannot set", true) -> Step("高级管理模式", false,
+                    "这台电视的系统不允许开启（厂商限制）。如果电视登录了厂商账号，可以退出账号再试一次；还是不行就不用管它——" +
+                        "默认桌面、无障碍守护、定时答题都不受影响，应用升级会改用调试服务安装")
                 else -> Step("高级管理模式", false, o.take(200))
             }
         }
     } catch (e: Throwable) {
         Step("连接电视的调试服务", false, friendly(e))
+    }
+
+    /**
+     * 通过调试服务安装应用（升级用）。有的电视（比如创维酷开）不让应用自己装应用，
+     * 但网络调试打开时，可以像电脑上的 adb install 一样装，不弹系统的安装确认。
+     * 电视管家自己要放在最后（装它的时候它会被重启）。
+     */
+    fun install(ctx: Context, apks: List<File>): Step = try {
+        withAdb(ctx) { adb ->
+            // 安装失败时 dadb 会抛出异常（带上系统给的原因）
+            for (f in apks) adb.install(f, "-r")
+            Step("安装更新", true)
+        }
+    } catch (e: Throwable) {
+        Step("安装更新", false, friendly(e))
     }
 
     private fun friendly(e: Throwable): String {

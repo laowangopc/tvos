@@ -3,6 +3,7 @@ package com.jianzhuomian.manager
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.util.Log
 import android.os.Handler
 import android.os.Looper
 import android.widget.Toast
@@ -93,12 +94,20 @@ class UpdateActivity : TvActivity() {
                 if (!Apk.sameSigner(this, f, a.pkg)) { f.delete(); failed = "安装包校验没通过，已取消更新"; break }
                 files += a to f
             }
-            if (failed == null) for ((a, f) in files) {
+            // 没有高级管理模式、但网络调试开着（比如创维酷开电视不让应用装应用）：用调试服务安装，不弹系统确认
+            var viaAdb = false
+            if (failed == null && !Owner.isOwner(this) && LocalAdb.reachable()) {
+                handler.post { state = "正在安装…（电视可能会问「是否允许调试」，请选允许）"; if (!isFinishing) ui.render("install") }
+                val r = LocalAdb.install(applicationContext, files.map { it.second })
+                // 失败了就退回系统安装（会弹确认框）
+                if (r.ok) viaAdb = true else Log.w("Update", "调试服务安装失败：${r.detail}")
+            }
+            if (failed == null && !viaAdb) for ((a, f) in files) {
                 if (!Apk.install(this, f, a.pkg)) { failed = "无法开始安装"; break }
             }
             handler.post {
                 busy = false
-                state = failed ?: "已开始安装"
+                state = failed ?: if (viaAdb) "已安装完成" else "已开始安装"
                 if (failed != null) Toast.makeText(this, failed, Toast.LENGTH_LONG).show()
                 if (!isFinishing) ui.render("install")
             }
