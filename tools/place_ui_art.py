@@ -28,6 +28,8 @@ HEROES = {
              "move_reach", "move_neck", "move_twist", "move_march", "move_far", "move_blink", "move_clap", "move_squat"],
     "launcher": ["hero_launcher_settings", "hero_setup"],
     "core": ["hero_lock"],
+    "enlighten": [f"badge_{b}" for b in ("star10", "star30", "star60", "star100", "star200", "lesson1", "lesson10", "lesson30",
+                                         "lesson60", "course1", "course5", "streak3", "streak7", "streak14", "quiz50", "quiz200")],
 }
 WALLS = ["wall_night", "wall_ocean", "wall_aurora", "wall_forest"]
 HERO_PX = 384  # 页面上最大显示约 200dp，xhdpi 下 384 像素够用

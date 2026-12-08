@@ -160,6 +160,33 @@ class ScreenshotTest {
         shoot(long, "18-poem-next-long") { it is Step.Choice && it.extra == Courses.NEXT_LINE && (it.prompt as Prompt.BigChar).c.length == 7 }
     }
 
+    /** 英语进阶：字母卡、句子跟读卡、句子题；奖章墙、拿到新奖章 */
+    @Test fun englishPlusAndBadges() {
+        Pro.override = true
+        val app = RuntimeEnvironment.getApplication()
+        val courses = Learning.courses(app)
+        fun idx(id: String) = courses.first { it.id == Courses.ENGLISH_PLUS }.lessons.indexOfFirst { it.id == id }
+        fun shoot(a: LessonActivity, name: String, pick: (Step) -> Boolean) {
+            val i = (0 until 40).firstOrNull { a.stepAt(it)?.let(pick) == true } ?: return
+            a.jumpTo(i); snap(a, name)
+        }
+        val letters = lesson(Courses.ENGLISH_PLUS, idx("english2-1")) as LessonActivity
+        snap(letters, "19-letter-learn")
+        shoot(letters, "19-letter-listen") { it is Step.Choice && it.speech == Courses.WHICH_LETTER }
+        shoot(letters, "19-letter-first") { it is Step.Choice && it.speech == Courses.FIRST_LETTER }
+        val sent = lesson(Courses.ENGLISH_PLUS, idx("english2-6")) as LessonActivity
+        snap(sent, "19-sentence-learn")
+        shoot(sent, "19-sentence-pick") { it is Step.Choice && it.speech == Courses.WHICH_SENTENCE }
+
+        app.getSharedPreferences("progress", android.content.Context.MODE_PRIVATE).edit()
+            .putInt("hanzi-1", 3).putInt("hanzi-2", 3).putInt("hanzi-3", 2).putInt("math-1", 3).putInt("english-1", 3).commit()
+        Rewards.setWish(app, "去公园玩一次", 20, 0)
+        snap(Robolectric.buildActivity(BadgeActivity::class.java).setup().get(), "20-badges")
+        val home = Robolectric.buildActivity(HomeActivity::class.java).setup().resume().get()
+        Celebrate.show(home, listOf(Rewards.BADGES[1]), null)
+        snap(home, "20-new-badge")
+    }
+
     @Test fun worldMap() {
         Pro.override = false
         snap(Robolectric.buildActivity(HomeActivity::class.java).setup().get(), "14-world-map")
