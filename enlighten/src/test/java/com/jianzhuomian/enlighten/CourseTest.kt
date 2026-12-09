@@ -15,7 +15,8 @@ class CourseTest {
         generateSequence(1) { it + 1 }.map { File("src/main/assets/course/hanzi$it.json") }.takeWhile { it.exists() }.map { Courses.parseHanzi(it.readText()) }.toList(),
         Courses.WORD_FILES.map { Courses.parseWords(File("src/main/assets/course/$it.json").readText()) },
         Courses.parsePinyin(File("src/main/assets/course/pinyin.json").readText()),
-        Courses.parsePoems(File("src/main/assets/course/poems.json").readText()))
+        Courses.parsePoems(File("src/main/assets/course/poems.json").readText()),
+        Courses.parseEnglishPlus(File("src/main/assets/course/english2.json").readText()))
     private val courses = Courses.all(content)
 
     @Test fun thirtyCharsSixLessons() {
@@ -84,7 +85,7 @@ class CourseTest {
     }
 
     @Test fun allCoursesPresent() {
-        assertEquals(listOf("hanzi", "hanzi2", "hanzi3", "hanzi4", "pinyin", "math", "poems") + Courses.WORD_FILES, courses.map { it.id })
+        assertEquals(listOf("hanzi", "hanzi2", "hanzi3", "hanzi4", "pinyin", "math", "poems", "english", "english2") + Courses.WORD_FILES.drop(1), courses.map { it.id })
         // 每级识字是 5 的倍数（每课 5 个字），字不重复，各级之间也不重复
         for (c in content.hanzi) { assertEquals(0, c.size % 5); assertEquals(c.size, c.map { it.c }.toSet().size) }
         val all = content.hanzi.flatten().map { it.c }
@@ -212,5 +213,34 @@ class CourseTest {
             checked++
         }
         assertTrue(checked > 100)
+    }
+
+    // ---------------------------------------------------------------- 英语进阶
+
+    @Test fun englishPlusLettersAndSentences() {
+        val c = courses.first { it.id == Courses.ENGLISH_PLUS }
+        val letters = content.englishPlus.flatMap { it.letters }
+        assertEquals("26 个字母都有", ('A'..'Z').map { it.toString() }, letters.map { it.letter })
+        for (seed in 0 until 40) for (l in c.lessons) for (s in l.build(Random(seed))) {
+            when (s) {
+                is Step.Learn -> if (s.card.big.contains(' ')) assertEquals("跟读：读两遍，中间说跟我读", Courses.FOLLOW_ME, s.card.speak[1])
+                is Step.Choice -> {
+                    val opts = s.options.map { it.spoken }
+                    assertEquals("${l.id} $opts", opts.size, opts.toSet().size)
+                    if (s.speech == Courses.FIRST_LETTER) {
+                        val word = (s.prompt as Prompt.Picture).word
+                        val letter = (s.options[s.answer] as Opt.Text).t.take(1)
+                        assertTrue("$word 以 $letter 开头", word.startsWith(letter, ignoreCase = true))
+                    }
+                    if (s.speech == Courses.STARTS_WITH) {
+                        val letter = (s.prompt as Prompt.BigChar).c.take(1)
+                        s.options.forEachIndexed { i, o ->
+                            assertEquals("${(o as Opt.Pic).word} / $letter", i == s.answer, o.word.startsWith(letter, ignoreCase = true))
+                        }
+                    }
+                }
+                else -> {}
+            }
+        }
     }
 }

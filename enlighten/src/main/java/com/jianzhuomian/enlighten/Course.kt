@@ -103,7 +103,7 @@ object Phrases {
     }
 
     /** 每门课都会说的话：打包在应用里 */
-    fun common(): List<String> = PRAISE + AGAIN + (1..3).map { done(it) }
+    fun common(): List<String> = PRAISE + AGAIN + (1..3).map { done(it) } + Rewards.phrases()
 }
 
 /**
@@ -144,7 +144,13 @@ class Poem(val id: String, val title: String, val dynasty: String, val author: S
 class Content(
     val hanzi: List<List<Hanzi>>, val words: List<WordCourse>,
     val pinyin: List<PinyinLesson> = emptyList(), val poems: List<Poem> = emptyList(),
+    val englishPlus: List<EnLesson> = emptyList(),
 )
+
+/** 英语进阶：字母课（字母、单词、中文、图）和句子课（英文句子、中文、图） */
+class EnLetter(val letter: String, val word: String, val zh: String, val img: String)
+class EnSentence(val en: String, val zh: String, val img: String)
+class EnLesson(val title: String, val letters: List<EnLetter>, val sentences: List<EnSentence>)
 
 object Courses {
     const val HANZI = "hanzi"
@@ -217,7 +223,24 @@ object Courses {
             listOfNotNull(if (c.pinyin.isEmpty()) null else pinyin(c.pinyin, c.hanzi.firstOrNull().orEmpty())) +
             math() +
             listOfNotNull(if (c.poems.isEmpty()) null else poems(c.poems)) +
-            c.words.mapIndexed { i, w -> words(w, COLORS[(i + 2) % COLORS.size]) }
+            c.words.flatMapIndexed { i, w ->
+                // 英语进阶排在英语启蒙后面
+                listOf(words(w, COLORS[(i + 2) % COLORS.size])) +
+                    if (w.id == "english" && c.englishPlus.isNotEmpty()) listOf(englishPlus(c.englishPlus)) else emptyList()
+            }
+
+    fun parseEnglishPlus(json: String): List<EnLesson> {
+        val ls = org.json.JSONObject(json).getJSONArray("lessons")
+        return (0 until ls.length()).map { i ->
+            val l = ls.getJSONObject(i)
+            val its = l.getJSONArray("items")
+            val objs = (0 until its.length()).map { its.getJSONObject(it) }
+            if (l.getString("kind") == "letters")
+                EnLesson(l.getString("title"), objs.map { EnLetter(it.getString("letter"), it.getString("word"), it.getString("zh"), it.getString("img")) }, emptyList())
+            else
+                EnLesson(l.getString("title"), emptyList(), objs.map { EnSentence(it.getString("en"), it.getString("zh"), it.getString("img")) })
+        }
+    }
 
     /** 每学完几课插一个闯关复习 */
     const val REVIEW_EVERY = 3
@@ -679,6 +702,78 @@ object Courses {
                 val group = (authors.filter { it != p.author }.shuffled(r).take(3) + p.author).shuffled(r)
                 Step.Choice(Prompt.Picture(p.img, p.title), whoWrote(p), group.map { Opt.Text(it) }, group.indexOf(p.author), readOnFocus = true)
             }
+        }
+    }
+
+    // ---------------------------------------------------------------- 英语进阶：字母、句子、跟读
+
+    const val ENGLISH_PLUS = "english2"
+    const val FOLLOW_ME = "跟我读"
+    const val WHICH_LETTER = "听一听，是哪个字母？"
+    const val FIRST_LETTER = "这个单词是哪个字母开头的？"
+    const val STARTS_WITH = "哪个是这个字母开头的？"
+    const val WHICH_SENTENCE = "哪句话说的是这张图？"
+
+    /** 字母卡读什么：「A, A is for apple.」；X 在单词里面：「X, X is in fox.」 */
+    fun letterSay(x: EnLetter) = if (x.word.startsWith(x.letter, ignoreCase = true)) "${x.letter}, ${x.letter} is for ${x.word}." else "${x.letter}, ${x.letter} is in ${x.word}."
+    fun letterName(x: EnLetter) = "The letter ${x.letter}."
+
+    /** 长得像的字母放在一起做干扰项 */
+    private val LETTER_NEAR = listOf("BDPQR", "MNW", "EF", "IJL", "OQCG", "UV", "XYZ", "HK", "ST")
+
+    fun englishPlus(lessons: List<EnLesson>): Course {
+        val units = ArrayList<LessonUnit>()
+        lessons.forEachIndexed { i, l ->
+            val n = optionCount(i)
+            if (l.letters.isNotEmpty()) {
+                val pool = lessons.take(i + 1).flatMap { it.letters }
+                units += LessonUnit(l.title, l.letters.joinToString(" ") { it.letter }, l.letters[0].img,
+                    l.letters.map { Step.Learn(Card(it.img, "${it.letter}${it.letter.lowercase()}", "", "${it.word}  ${it.zh}", listOf(letterSay(it)))) },
+                    l.letters.size * 2) { r, k -> letterChoice(l.letters[k % l.letters.size], pool, n, k / l.letters.size + k, r) }
+            } else {
+                val pool = lessons.take(i + 1).flatMap { it.sentences }
+                units += LessonUnit(l.title, l.sentences.first().en.substringBeforeLast(' ') + " …", l.sentences[0].img,
+                    // 跟读：先读一遍，说「跟我读」，再读一遍，孩子跟着说
+                    l.sentences.map { Step.Learn(Card(it.img, it.en, "", it.zh, listOf(it.en, FOLLOW_ME, it.en))) },
+                    l.sentences.size * 2) { r, k -> sentenceChoice(l.sentences[k % l.sentences.size], pool, n, k / l.sentences.size + k, r) }
+            }
+        }
+        val phrases = LinkedHashSet<String>()
+        phrases += listOf(FOLLOW_ME, WHICH_LETTER, FIRST_LETTER, STARTS_WITH, WHICH_SENTENCE, LISTEN_EN)
+        for (l in lessons) {
+            for (x in l.letters) { phrases += letterSay(x); phrases += letterName(x); phrases += x.word }
+            for (x in l.sentences) phrases += x.en
+        }
+        val images = lessons.flatMap { l -> l.letters.map { it.img } + l.sentences.map { it.img } }.toSet() + "review_chest"
+        return Course(ENGLISH_PLUS, "英语进阶", "字母、小句子、跟我读", COLORS[3], unitLessons(ENGLISH_PLUS, units), phrases, images)
+    }
+
+    private fun letterChoice(x: EnLetter, pool: List<EnLetter>, n: Int, type: Int, r: Random): Step.Choice {
+        val near = LETTER_NEAR.filter { x.letter in it }.flatMap { g -> g.map { it.toString() } }.toSet()
+        // 字母选项：长得像的优先，可以是还没学到的字母
+        val letters = (('A'..'Z').map { it.toString() } - x.letter).shuffled(r).sortedByDescending { it in near }.take(n - 1)
+        val textOpts = (letters + x.letter).shuffled(r)
+        val opts = textOpts.map { Opt.Text("$it${it.lowercase()}") }
+        val ans = textOpts.indexOf(x.letter)
+        val starts = x.word.startsWith(x.letter, ignoreCase = true)
+        return when (if (starts) type % 3 else 0) {
+            0 -> Step.Choice(Prompt.Listen, WHICH_LETTER, opts, ans, extra = letterName(x))
+            1 -> Step.Choice(Prompt.Picture(x.img, x.word), FIRST_LETTER, opts, ans, extra = x.word)
+            else -> {
+                val others = pool.filter { it.img != x.img && !it.word.startsWith(x.letter, ignoreCase = true) }.shuffled(r).take(n - 1)
+                val group = (others + x).shuffled(r)
+                Step.Choice(Prompt.BigChar("${x.letter}${x.letter.lowercase()}"), STARTS_WITH, group.map { Opt.Pic(it.img, it.word) }, group.indexOf(x), readOnFocus = true)
+            }
+        }
+    }
+
+    private fun sentenceChoice(x: EnSentence, pool: List<EnSentence>, n: Int, type: Int, r: Random): Step.Choice {
+        val others = pool.filter { it.img != x.img && it.en != x.en }.distinctBy { it.img }.shuffled(r).take(n - 1)
+        val group = (others + x).shuffled(r)
+        return if (type % 2 == 0) {
+            Step.Choice(Prompt.Listen, LISTEN_EN, group.map { Opt.Pic(it.img, it.zh) }, group.indexOf(x), extra = x.en)
+        } else {
+            Step.Choice(Prompt.Picture(x.img, x.zh), WHICH_SENTENCE, group.map { Opt.Text(it.en) }, group.indexOf(x), readOnFocus = true)
         }
     }
 }

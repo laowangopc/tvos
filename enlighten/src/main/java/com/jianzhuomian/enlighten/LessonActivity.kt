@@ -450,6 +450,8 @@ class LessonActivity : TvActivity() {
         Motion.enter(col, 0, 30f)
         (nextBtn ?: back).requestFocus()
         Voice.say(Phrases.done(stars))
+        // 新奖章、心愿达成：等「学完啦」说完再庆祝
+        stage.postDelayed({ if (!isFinishing) Celebrate.afterLesson(this) { (nextBtn ?: back).requestFocus() } }, 1800)
         // 学完一课算答完一轮题
         Learning.io.execute {
             val m = Peers.lessonDone()

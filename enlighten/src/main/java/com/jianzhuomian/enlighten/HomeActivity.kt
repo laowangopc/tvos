@@ -30,6 +30,9 @@ class HomeActivity : TvActivity() {
     private lateinit var map: FrameLayout
     private lateinit var scroll: HorizontalScrollView
     private val panels = ArrayList<ImageView>()
+    private lateinit var badgeBtn: LinearLayout
+    private lateinit var badgeTitle: TextView
+    private lateinit var badgeNote: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -48,6 +51,18 @@ class HomeActivity : TvActivity() {
         sub = text("今天想去哪里学？", 18f, K.SUB)
         head.addView(sub)
         root.addView(head, FrameLayout.LayoutParams(WRAP, WRAP).apply { leftMargin = dp(40); topMargin = dp(28) })
+        // 右上角：我的奖章（心愿进度也写在这里）
+        badgeBtn = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; gravity = android.view.Gravity.CENTER_HORIZONTAL
+            id = View.generateViewId(); isFocusable = true
+            background = kidCard(22, 0xE6FFFFFF.toInt()); setPadding(dp(22), dp(8), dp(22), dp(8))
+            setOnClickListener { startActivity(Intent(this@HomeActivity, BadgeActivity::class.java)) }
+            setOnFocusChangeListener { v, has -> v.animate().scaleX(if (has) 1.06f else 1f).scaleY(if (has) 1.06f else 1f).setDuration(150).start() }
+        }
+        badgeTitle = text("🏅 我的奖章", 22f, K.INK, bold = true)
+        badgeNote = text("", 15f, K.SUB)
+        badgeBtn.addView(badgeTitle); badgeBtn.addView(badgeNote)
+        root.addView(badgeBtn, FrameLayout.LayoutParams(WRAP, WRAP, android.view.Gravity.END).apply { rightMargin = dp(40); topMargin = dp(28) })
         setContentView(root)
         loadPanels()
     }
@@ -57,7 +72,17 @@ class HomeActivity : TvActivity() {
         learning.start()
         render()
         Learning.io.execute {
-            val locked = Peers.quizStatus()?.locked == true
+            val q = Peers.quizStatus()
+            val locked = q?.locked == true
+            val s = Rewards.stats(this, q?.totalCorrect ?: 0)
+            Rewards.check(this, s)
+            val got = Rewards.earned(this).size
+            val w = Rewards.wish(this)
+            runOnUiThread {
+                if (isFinishing) return@runOnUiThread
+                badgeTitle.text = "🏅 我的奖章 $got / ${Rewards.BADGES.size}"
+                badgeNote.text = if (w == null) "一共 ${s.stars} 颗星" else if (w.done(s.stars)) "心愿达成啦！" else "心愿：${w.text} ★${w.got(s.stars)}/${w.goal}"
+            }
             runOnUiThread { if (!isFinishing) sub.text = if (locked) "学完一课，就可以继续看电视啦" else "今天想去哪里学？" }
         }
     }
@@ -124,8 +149,11 @@ class HomeActivity : TvActivity() {
             // 遥控器：左右键沿小路走；上下键不乱跳
             v.nextFocusRightId = stops.getOrNull(i + 1)?.id ?: v.id
             v.nextFocusLeftId = stops.getOrNull(i - 1)?.id ?: v.id
-            v.nextFocusUpId = v.id; v.nextFocusDownId = v.id
+            v.nextFocusUpId = badgeBtn.id; v.nextFocusDownId = v.id
         }
-        (stops.firstOrNull { it.tag == focusedTag } ?: stops.firstOrNull())?.requestFocus()
+        val focusStop = stops.firstOrNull { it.tag == focusedTag } ?: stops.firstOrNull()
+        // 从奖章按钮按下键回到地图
+        focusStop?.let { badgeBtn.nextFocusDownId = it.id; badgeBtn.nextFocusLeftId = it.id }
+        focusStop?.requestFocus()
     }
 }

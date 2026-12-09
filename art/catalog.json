@@ -5587,5 +5587,34 @@
   ],
   "style": "scene",
   "subject": "a peaceful ancient Chinese garden landscape with misty mountains far away, willow trees, a curved stone bridge over a lotus pond, with a wide open grassy area across the middle of the picture"
+ },
+ {
+  "name": "queen",
+  "zh": "女王",
+  "en": "queen",
+  "tags": [
+   "人物",
+   "英语"
+  ],
+  "subject": "a friendly cartoon queen with a small golden crown and a red cape, smiling"
+ },
+ {
+  "name": "icon_english2",
+  "zh": "英语进阶（地图图标）",
+  "en": "english plus icon",
+  "tags": [
+   "地图"
+  ],
+  "subject": "a cheerful little red double-decker bus with a speech bubble and colorful toy alphabet blocks without letters, like a little landmark on a children's map"
+ },
+ {
+  "name": "bg_english2",
+  "zh": "英语进阶（闯关背景）",
+  "en": "english plus background",
+  "tags": [
+   "地图"
+  ],
+  "style": "scene",
+  "subject": "a cheerful storybook town with a small clock tower, a red bus, a park with trees and a wide open grassy area across the middle of the picture"
  }
 ]

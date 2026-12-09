@@ -1,0 +1,434 @@
+{
+ "id": "english2",
+ "name": "英语进阶",
+ "lessons": [
+  {
+   "title": "字母 A–F",
+   "kind": "letters",
+   "items": [
+    {
+     "letter": "A",
+     "word": "apple",
+     "zh": "苹果",
+     "img": "apple"
+    },
+    {
+     "letter": "B",
+     "word": "ball",
+     "zh": "球",
+     "img": "ball"
+    },
+    {
+     "letter": "C",
+     "word": "cat",
+     "zh": "猫",
+     "img": "cat"
+    },
+    {
+     "letter": "D",
+     "word": "dog",
+     "zh": "狗",
+     "img": "dog"
+    },
+    {
+     "letter": "E",
+     "word": "egg",
+     "zh": "鸡蛋",
+     "img": "egg"
+    },
+    {
+     "letter": "F",
+     "word": "fish",
+     "zh": "鱼",
+     "img": "yu_fish"
+    }
+   ]
+  },
+  {
+   "title": "字母 G–L",
+   "kind": "letters",
+   "items": [
+    {
+     "letter": "G",
+     "word": "grapes",
+     "zh": "葡萄",
+     "img": "grape"
+    },
+    {
+     "letter": "H",
+     "word": "hat",
+     "zh": "帽子",
+     "img": "hat"
+    },
+    {
+     "letter": "I",
+     "word": "ice cream",
+     "zh": "冰淇淋",
+     "img": "ice_cream"
+    },
+    {
+     "letter": "J",
+     "word": "juice",
+     "zh": "果汁",
+     "img": "juice"
+    },
+    {
+     "letter": "K",
+     "word": "kite",
+     "zh": "风筝",
+     "img": "kite"
+    },
+    {
+     "letter": "L",
+     "word": "lion",
+     "zh": "狮子",
+     "img": "lion"
+    }
+   ]
+  },
+  {
+   "title": "字母 M–R",
+   "kind": "letters",
+   "items": [
+    {
+     "letter": "M",
+     "word": "monkey",
+     "zh": "猴子",
+     "img": "monkey"
+    },
+    {
+     "letter": "N",
+     "word": "nose",
+     "zh": "鼻子",
+     "img": "nose"
+    },
+    {
+     "letter": "O",
+     "word": "orange",
+     "zh": "橙子",
+     "img": "orange"
+    },
+    {
+     "letter": "P",
+     "word": "pig",
+     "zh": "猪",
+     "img": "pig"
+    },
+    {
+     "letter": "Q",
+     "word": "queen",
+     "zh": "女王",
+     "img": "queen"
+    },
+    {
+     "letter": "R",
+     "word": "rabbit",
+     "zh": "兔子",
+     "img": "rabbit"
+    }
+   ]
+  },
+  {
+   "title": "字母 S–Z",
+   "kind": "letters",
+   "items": [
+    {
+     "letter": "S",
+     "word": "socks",
+     "zh": "袜子",
+     "img": "socks"
+    },
+    {
+     "letter": "T",
+     "word": "tiger",
+     "zh": "老虎",
+     "img": "tiger"
+    },
+    {
+     "letter": "U",
+     "word": "umbrella",
+     "zh": "雨伞",
+     "img": "umbrella"
+    },
+    {
+     "letter": "V",
+     "word": "violin",
+     "zh": "小提琴",
+     "img": "violin"
+    },
+    {
+     "letter": "W",
+     "word": "whale",
+     "zh": "鲸鱼",
+     "img": "whale"
+    },
+    {
+     "letter": "X",
+     "word": "fox",
+     "zh": "狐狸",
+     "img": "fox"
+    },
+    {
+     "letter": "Y",
+     "word": "yo-yo",
+     "zh": "溜溜球",
+     "img": "yo_yo"
+    },
+    {
+     "letter": "Z",
+     "word": "zebra",
+     "zh": "斑马",
+     "img": "zebra"
+    }
+   ]
+  },
+  {
+   "title": "这是什么",
+   "kind": "sentences",
+   "items": [
+    {
+     "en": "This is a cat.",
+     "zh": "这是一只猫。",
+     "img": "cat"
+    },
+    {
+     "en": "This is a dog.",
+     "zh": "这是一只狗。",
+     "img": "dog"
+    },
+    {
+     "en": "This is a duck.",
+     "zh": "这是一只鸭子。",
+     "img": "duck"
+    },
+    {
+     "en": "This is a book.",
+     "zh": "这是一本书。",
+     "img": "book"
+    },
+    {
+     "en": "This is a cup.",
+     "zh": "这是一个杯子。",
+     "img": "cup"
+    }
+   ]
+  },
+  {
+   "title": "什么颜色",
+   "kind": "sentences",
+   "items": [
+    {
+     "en": "It is red.",
+     "zh": "它是红色的。",
+     "img": "red"
+    },
+    {
+     "en": "It is yellow.",
+     "zh": "它是黄色的。",
+     "img": "yellow"
+    },
+    {
+     "en": "It is blue.",
+     "zh": "它是蓝色的。",
+     "img": "blue"
+    },
+    {
+     "en": "It is green.",
+     "zh": "它是绿色的。",
+     "img": "green"
+    },
+    {
+     "en": "It is pink.",
+     "zh": "它是粉色的。",
+     "img": "pink"
+    }
+   ]
+  },
+  {
+   "title": "我会做",
+   "kind": "sentences",
+   "items": [
+    {
+     "en": "I can run.",
+     "zh": "我会跑。",
+     "img": "run"
+    },
+    {
+     "en": "I can jump.",
+     "zh": "我会跳。",
+     "img": "jump"
+    },
+    {
+     "en": "I can swim.",
+     "zh": "我会游泳。",
+     "img": "swim"
+    },
+    {
+     "en": "I can sing.",
+     "zh": "我会唱歌。",
+     "img": "sing"
+    },
+    {
+     "en": "I can draw.",
+     "zh": "我会画画。",
+     "img": "draw"
+    }
+   ]
+  },
+  {
+   "title": "我喜欢",
+   "kind": "sentences",
+   "items": [
+    {
+     "en": "I like milk.",
+     "zh": "我喜欢牛奶。",
+     "img": "milk"
+    },
+    {
+     "en": "I like cake.",
+     "zh": "我喜欢蛋糕。",
+     "img": "cake"
+    },
+    {
+     "en": "I like bread.",
+     "zh": "我喜欢面包。",
+     "img": "bread"
+    },
+    {
+     "en": "I like noodles.",
+     "zh": "我喜欢面条。",
+     "img": "noodles"
+    },
+    {
+     "en": "I like ice cream.",
+     "zh": "我喜欢冰淇淋。",
+     "img": "ice_cream"
+    }
+   ]
+  },
+  {
+   "title": "天气怎么样",
+   "kind": "sentences",
+   "items": [
+    {
+     "en": "It is sunny.",
+     "zh": "今天是晴天。",
+     "img": "sunny"
+    },
+    {
+     "en": "It is rainy.",
+     "zh": "今天下雨。",
+     "img": "yu_rain"
+    },
+    {
+     "en": "It is snowy.",
+     "zh": "今天下雪。",
+     "img": "snow"
+    },
+    {
+     "en": "It is windy.",
+     "zh": "今天刮风。",
+     "img": "wind"
+    },
+    {
+     "en": "It is cloudy.",
+     "zh": "今天多云。",
+     "img": "cloudy"
+    }
+   ]
+  },
+  {
+   "title": "我的心情",
+   "kind": "sentences",
+   "items": [
+    {
+     "en": "I am happy.",
+     "zh": "我很开心。",
+     "img": "happy"
+    },
+    {
+     "en": "I am sad.",
+     "zh": "我很难过。",
+     "img": "sad"
+    },
+    {
+     "en": "I am angry.",
+     "zh": "我很生气。",
+     "img": "angry"
+    },
+    {
+     "en": "I am scared.",
+     "zh": "我很害怕。",
+     "img": "scared"
+    },
+    {
+     "en": "I am tired.",
+     "zh": "我很累。",
+     "img": "tired"
+    }
+   ]
+  },
+  {
+   "title": "我的家人",
+   "kind": "sentences",
+   "items": [
+    {
+     "en": "This is my dad.",
+     "zh": "这是我的爸爸。",
+     "img": "dad"
+    },
+    {
+     "en": "This is my mom.",
+     "zh": "这是我的妈妈。",
+     "img": "mom"
+    },
+    {
+     "en": "This is my brother.",
+     "zh": "这是我的哥哥。",
+     "img": "brother"
+    },
+    {
+     "en": "This is my sister.",
+     "zh": "这是我的姐姐。",
+     "img": "sister"
+    },
+    {
+     "en": "This is my baby.",
+     "zh": "这是我家的小宝宝。",
+     "img": "baby"
+    }
+   ]
+  },
+  {
+   "title": "摸一摸",
+   "kind": "sentences",
+   "items": [
+    {
+     "en": "Touch your head.",
+     "zh": "摸摸你的头。",
+     "img": "head"
+    },
+    {
+     "en": "Touch your nose.",
+     "zh": "摸摸你的鼻子。",
+     "img": "nose"
+    },
+    {
+     "en": "Touch your ear.",
+     "zh": "摸摸你的耳朵。",
+     "img": "er"
+    },
+    {
+     "en": "Touch your eye.",
+     "zh": "摸摸你的眼睛。",
+     "img": "eye"
+    },
+    {
+     "en": "Touch your hand.",
+     "zh": "摸摸你的手。",
+     "img": "shou"
+    }
+   ]
+  }
+ ]
+}

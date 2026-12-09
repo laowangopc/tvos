@@ -73,6 +73,8 @@ class QuizStatus(b: Bundle) {
     val todayWrong = b.getInt("today_wrong")
     val interval = b.getInt("interval", 30)
     val grade = b.getInt("grade", 3)
+    /** 每日一练累计答对多少题（老版本的答题应用没有这一项，算 0） */
+    val totalCorrect = b.getInt("total_correct", 0)
 }
 
 class AppEntry(

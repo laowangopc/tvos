@@ -37,7 +37,8 @@ class Learning {
             val words = Courses.WORD_FILES.map { "$it.json" }.filter { it in files }.map { Courses.parseWords(read(ctx, it)) }
             val pinyin = if ("pinyin.json" in files) Courses.parsePinyin(read(ctx, "pinyin.json")) else emptyList()
             val poems = if ("poems.json" in files) Courses.parsePoems(read(ctx, "poems.json")) else emptyList()
-            return Content(hanzi, words, pinyin, poems)
+            val englishPlus = if ("english2.json" in files) Courses.parseEnglishPlus(read(ctx, "english2.json")) else emptyList()
+            return Content(hanzi, words, pinyin, poems, englishPlus)
         }
 
         fun courses(ctx: Context): List<Course> = cached ?: Courses.all(content(ctx)).also { cached = it }
