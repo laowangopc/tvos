@@ -12,6 +12,8 @@ import java.security.MessageDigest
 object Voice {
     private lateinit var app: Context
     private var player: MediaPlayer? = null
+    /** 音量 0～1（睡前模式越讲越小声） */
+    @Volatile var volume = 1f
 
     fun init(ctx: Context) { app = ctx.applicationContext }
 
@@ -64,6 +66,7 @@ object Voice {
                     if (player === it) { player = null; next() }
                 }
                 prepare()
+                setVolume(volume, volume)
                 start()
             }
         } catch (_: Exception) {

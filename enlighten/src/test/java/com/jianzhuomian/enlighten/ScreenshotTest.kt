@@ -187,6 +187,21 @@ class ScreenshotTest {
         snap(home, "20-new-badge")
     }
 
+    /** 睡前故事：故事屋、题目页、故事页、睡前模式的晚安页、乐园首页的入口 */
+    @Test fun bedtimeStories() {
+        Pro.override = false
+        val app = RuntimeEnvironment.getApplication()
+        Stories.markHeard(app, "moon")
+        snap(Robolectric.buildActivity(StoryListActivity::class.java).setup().get(), "21-story-list")
+        val ids = Stories.all(app).take(3).map { it.id }
+        val a = Robolectric.buildActivity(StoryActivity::class.java, StoryActivity.intent(app, ids, bedtime = true)).setup().get()
+        a.jumpTo(0, -1); Thread.sleep(600); snap(a, "21-story-title")
+        a.jumpTo(0, 2); Thread.sleep(600); snap(a, "21-story-page")
+        a.jumpTo(1, 4); Thread.sleep(600); snap(a, "21-story-page-dim")
+        a.showGoodnight(); Thread.sleep(300); snap(a, "21-story-goodnight")
+        snap(Robolectric.buildActivity(HomeActivity::class.java).setup().get(), "21-home-entry")
+    }
+
     @Test fun worldMap() {
         Pro.override = false
         snap(Robolectric.buildActivity(HomeActivity::class.java).setup().get(), "14-world-map")

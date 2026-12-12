@@ -51,13 +51,23 @@ def generate(prompt: str, size: str = "1024x1024") -> bytes:
     return base64.b64decode(d["data"][0]["b64_json"])
 
 
-def shrink(png: bytes, wide: bool = False) -> bytes:
+# 睡前故事：全屏横图，画风柔和温暖；夜里的场景用安静的深蓝紫色调
+STORY_STYLE = ("Children's bedtime picture-book illustration for a TV story app, wide landscape composition, "
+               "soft painterly watercolor look, gentle rounded shapes, warm cozy lighting, calm and soothing, "
+               "main character clearly visible in the middle, the bottom quarter of the picture kept simple and calm for subtitles, "
+               "no text, no letters, no numbers, no watermark.")
+
+
+def shrink(png: bytes, wide: bool = False, story: bool = False) -> bytes:
     from PIL import Image
     im = Image.open(io.BytesIO(png)).convert("RGB")
-    # 场景图保留 1536x1024 原尺寸（电视全屏背景）；物体图缩到 512
-    im = im if wide else im.resize((SIZE, SIZE), Image.LANCZOS)
+    # 场景图保留 1536x1024 原尺寸（电视全屏背景）；故事页缩到 1280 宽（一个故事 7 张，要下载）；物体图缩到 512
+    if story:
+        im = im.resize((1280, 853), Image.LANCZOS)
+    elif not wide:
+        im = im.resize((SIZE, SIZE), Image.LANCZOS)
     out = io.BytesIO()
-    im.save(out, "WEBP", quality=86, method=6)  # WebP：比 PNG 小近 10 倍，安卓 5 起都支持
+    im.save(out, "WEBP", quality=80 if story else 86, method=6)  # WebP：比 PNG 小近 10 倍，安卓 5 起都支持
     return out.getvalue()
 
 
@@ -69,11 +79,12 @@ def make(item: dict) -> str:
     dest = LIBRARY / f"{item['name']}.webp"
     for _ in range(3):
         try:
-            wide = item.get("style") == "scene"
+            story = item.get("style") == "story"
+            wide = item.get("style") == "scene" or story
             # 方形场景（古诗插图）：像场景图一样画满画面，但还是 512 的方图
             square_scene = item.get("style") == "square_scene"
-            prompt = f"{item['subject']}. {SCENE_STYLE.replace('wide landscape scene', 'square scene') if square_scene else SCENE_STYLE if wide else STYLE}"
-            dest.write_bytes(shrink(generate(prompt, "1536x1024" if wide else "1024x1024"), wide))
+            prompt = f"{item['subject']}. {STORY_STYLE if story else SCENE_STYLE.replace('wide landscape scene', 'square scene') if square_scene else SCENE_STYLE if wide else STYLE}"
+            dest.write_bytes(shrink(generate(prompt, "1536x1024" if wide else "1024x1024"), wide, story))
             return f"✓ {item['name']}（{item['zh']}）"
         except urllib.error.HTTPError as e:
             msg = e.read().decode(errors="replace")[:300]

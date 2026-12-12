@@ -1,0 +1,344 @@
+{
+ "stories": [
+  {
+   "id": "moon",
+   "title": "小兔豆豆找月亮",
+   "pages": [
+    {
+     "text": "天黑了，小白兔豆豆躺在床上，怎么也睡不着。",
+     "img": "story_moon_1"
+    },
+    {
+     "text": "豆豆趴在窗口往外看：“咦，月亮去哪儿了？”",
+     "img": "story_moon_2"
+    },
+    {
+     "text": "豆豆跑到池塘边，看见水里有一个圆圆的月亮。",
+     "img": "story_moon_3"
+    },
+    {
+     "text": "豆豆伸手去捞，水面一晃，月亮碎成了好多小亮片。",
+     "img": "story_moon_4"
+    },
+    {
+     "text": "猫头鹰爷爷笑着说：“孩子，抬头看看天上吧。”",
+     "img": "story_moon_5"
+    },
+    {
+     "text": "云朵慢慢飘开，又大又亮的月亮正对着豆豆微笑。",
+     "img": "story_moon_6"
+    },
+    {
+     "text": "豆豆回到小床上，月光像被子一样盖着它。晚安，豆豆。",
+     "img": "story_moon_7"
+    }
+   ]
+  },
+  {
+   "id": "lantern",
+   "title": "小熊的星星灯",
+   "pages": [
+    {
+     "text": "小熊团团有一盏星星灯，晚上一打开，屋子里就亮亮的。",
+     "img": "story_lantern_1"
+    },
+    {
+     "text": "这天晚上，团团听见门外有人在哭。",
+     "img": "story_lantern_2"
+    },
+    {
+     "text": "原来是小松鼠迷路了，树林里黑黑的，它好害怕。",
+     "img": "story_lantern_3"
+    },
+    {
+     "text": "团团提着星星灯说：“别怕，我送你回家。”",
+     "img": "story_lantern_4"
+    },
+    {
+     "text": "星星灯照亮了小路，他们走过小桥，走过大树。",
+     "img": "story_lantern_5"
+    },
+    {
+     "text": "松鼠妈妈抱住小松鼠：“谢谢你，团团！”",
+     "img": "story_lantern_6"
+    },
+    {
+     "text": "团团回到家，觉得心里也亮亮的、暖暖的。晚安，团团。",
+     "img": "story_lantern_7"
+    }
+   ]
+  },
+  {
+   "id": "cloud",
+   "title": "想睡觉的小云朵",
+   "pages": [
+    {
+     "text": "天上有一朵小云朵，名字叫棉棉。",
+     "img": "story_cloud_1"
+    },
+    {
+     "text": "白天，棉棉飘来飘去，给小花洒水，给小鸟遮太阳。",
+     "img": "story_cloud_2"
+    },
+    {
+     "text": "太阳公公下山了，棉棉打了个大大的哈欠。",
+     "img": "story_cloud_3"
+    },
+    {
+     "text": "“我该睡在哪里呢？”棉棉问星星。",
+     "img": "story_cloud_4"
+    },
+    {
+     "text": "星星说：“山顶上最安静，你去那里睡吧。”",
+     "img": "story_cloud_5"
+    },
+    {
+     "text": "棉棉轻轻落在山顶，像一床软软的白被子。",
+     "img": "story_cloud_6"
+    },
+    {
+     "text": "山也睡了，棉棉也睡了。晚安，棉棉。",
+     "img": "story_cloud_7"
+    }
+   ]
+  },
+  {
+   "id": "hedgehog",
+   "title": "小刺猬的树叶被子",
+   "pages": [
+    {
+     "text": "秋天到了，小刺猬球球想给自己做一床暖和的被子。",
+     "img": "story_hedgehog_1"
+    },
+    {
+     "text": "球球在树下打了个滚，背上扎满了红红的落叶。",
+     "img": "story_hedgehog_2"
+    },
+    {
+     "text": "它又滚了一圈，背上又扎了几个小苹果。",
+     "img": "story_hedgehog_3"
+    },
+    {
+     "text": "回到家，球球把树叶铺在床上，软软的，香香的。",
+     "img": "story_hedgehog_4"
+    },
+    {
+     "text": "小苹果呢？球球送给了隔壁的老兔奶奶。",
+     "img": "story_hedgehog_5"
+    },
+    {
+     "text": "老兔奶奶给球球织了一顶小小的毛线帽。",
+     "img": "story_hedgehog_6"
+    },
+    {
+     "text": "球球戴着帽子，盖着树叶被子，甜甜地睡着了。",
+     "img": "story_hedgehog_7"
+    }
+   ]
+  },
+  {
+   "id": "hippo",
+   "title": "小河马准备睡觉",
+   "pages": [
+    {
+     "text": "晚上八点了，妈妈说：“胖胖，该准备睡觉啦。”",
+     "img": "story_hippo_1"
+    },
+    {
+     "text": "胖胖先去洗澡，泡泡飞得满屋子都是。",
+     "img": "story_hippo_2"
+    },
+    {
+     "text": "然后刷牙，上面刷一刷，下面刷一刷，牙齿白白的。",
+     "img": "story_hippo_3"
+    },
+    {
+     "text": "胖胖换上蓝色的小睡衣，上面印着小星星。",
+     "img": "story_hippo_4"
+    },
+    {
+     "text": "妈妈给胖胖讲了一个故事，胖胖听得眼睛眯起来了。",
+     "img": "story_hippo_5"
+    },
+    {
+     "text": "“妈妈，明天我还要听。”胖胖小声说。",
+     "img": "story_hippo_6"
+    },
+    {
+     "text": "妈妈亲了亲胖胖的额头：“好的，晚安，宝贝。”",
+     "img": "story_hippo_7"
+    }
+   ]
+  },
+  {
+   "id": "boat",
+   "title": "嘎嘎的小船",
+   "pages": [
+    {
+     "text": "小鸭子嘎嘎有一只小木船。",
+     "img": "story_boat_1"
+    },
+    {
+     "text": "傍晚，嘎嘎划着小船，在湖上慢慢地漂。",
+     "img": "story_boat_2"
+    },
+    {
+     "text": "湖边的萤火虫提着小灯笼，一闪一闪地飞过来。",
+     "img": "story_boat_3"
+    },
+    {
+     "text": "“嘎嘎，我们给你照路！”萤火虫说。",
+     "img": "story_boat_4"
+    },
+    {
+     "text": "小船经过荷叶，青蛙在唱歌：“呱呱，呱呱。”",
+     "img": "story_boat_5"
+    },
+    {
+     "text": "风轻轻地吹，小船轻轻地摇，嘎嘎的眼睛慢慢闭上了。",
+     "img": "story_boat_6"
+    },
+    {
+     "text": "萤火虫把小船送回了家。晚安，嘎嘎。",
+     "img": "story_boat_7"
+    }
+   ]
+  },
+  {
+   "id": "star",
+   "title": "回家的小星星",
+   "pages": [
+    {
+     "text": "夜里，一颗小星星不小心从天上掉了下来。",
+     "img": "story_star_1"
+    },
+    {
+     "text": "它落在朵朵家的花园里，一闪一闪，像在哭。",
+     "img": "story_star_2"
+    },
+    {
+     "text": "朵朵轻轻捧起小星星：“你想回家吗？”",
+     "img": "story_star_3"
+    },
+    {
+     "text": "朵朵把小星星放进了一只大风筝里。",
+     "img": "story_star_4"
+    },
+    {
+     "text": "风来了，风筝飞呀飞，飞得比云还要高。",
+     "img": "story_star_5"
+    },
+    {
+     "text": "小星星回到了天上，冲朵朵眨了眨眼睛。",
+     "img": "story_star_6"
+    },
+    {
+     "text": "从那以后，每天晚上，天上都有一颗星星对朵朵说晚安。",
+     "img": "story_star_7"
+    }
+   ]
+  },
+  {
+   "id": "lullaby",
+   "title": "大象妈妈的摇篮曲",
+   "pages": [
+    {
+     "text": "森林里，大象妈妈和小象长长住在一起。",
+     "img": "story_lullaby_1"
+    },
+    {
+     "text": "天黑了，长长说：“妈妈，我睡不着。”",
+     "img": "story_lullaby_2"
+    },
+    {
+     "text": "妈妈用长长的鼻子，轻轻地拍着长长的背。",
+     "img": "story_lullaby_3"
+    },
+    {
+     "text": "妈妈唱起了歌：“月亮弯弯，星星闪闪……”",
+     "img": "story_lullaby_4"
+    },
+    {
+     "text": "小鸟听见了，在树上安静下来。",
+     "img": "story_lullaby_5"
+    },
+    {
+     "text": "小猴听见了，抱着树枝闭上了眼睛。",
+     "img": "story_lullaby_6"
+    },
+    {
+     "text": "长长也听见了，靠着妈妈，慢慢睡着了。整个森林都睡了。",
+     "img": "story_lullaby_7"
+    }
+   ]
+  },
+  {
+   "id": "snowman",
+   "title": "雪人的红围巾",
+   "pages": [
+    {
+     "text": "下雪了，小男孩乐乐堆了一个雪人。",
+     "img": "story_snowman_1"
+    },
+    {
+     "text": "乐乐把自己的红围巾，给雪人围上了。",
+     "img": "story_snowman_2"
+    },
+    {
+     "text": "夜里好冷，雪人看见一只小鸟在树枝上发抖。",
+     "img": "story_snowman_3"
+    },
+    {
+     "text": "雪人把红围巾借给小鸟，小鸟钻进围巾里暖和了。",
+     "img": "story_snowman_4"
+    },
+    {
+     "text": "第二天早上，乐乐看见围巾在树上，还以为是风吹走的。",
+     "img": "story_snowman_5"
+    },
+    {
+     "text": "小鸟叽叽喳喳地飞到乐乐肩上，好像在说谢谢。",
+     "img": "story_snowman_6"
+    },
+    {
+     "text": "乐乐笑了。今天晚上，雪人、小鸟和乐乐都会做个好梦。",
+     "img": "story_snowman_7"
+    }
+   ]
+  },
+  {
+   "id": "sheep",
+   "title": "数小羊",
+   "pages": [
+    {
+     "text": "小狐狸红红躺在床上，翻来覆去睡不着。",
+     "img": "story_sheep_1"
+    },
+    {
+     "text": "爸爸说：“闭上眼睛，我们一起数小羊吧。”",
+     "img": "story_sheep_2"
+    },
+    {
+     "text": "一只小羊跳过篱笆，两只小羊跳过篱笆。",
+     "img": "story_sheep_3"
+    },
+    {
+     "text": "三只小羊，四只小羊，五只小羊跳过去了。",
+     "img": "story_sheep_4"
+    },
+    {
+     "text": "小羊们跳累了，在草地上躺成一排。",
+     "img": "story_sheep_5"
+    },
+    {
+     "text": "红红也打了个哈欠，尾巴卷成了一个小枕头。",
+     "img": "story_sheep_6"
+    },
+    {
+     "text": "六只小羊，七只……红红已经睡着了。嘘，晚安。",
+     "img": "story_sheep_7"
+    }
+   ]
+  }
+ ]
+}

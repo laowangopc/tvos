@@ -31,6 +31,7 @@ class HomeActivity : TvActivity() {
     private lateinit var scroll: HorizontalScrollView
     private val panels = ArrayList<ImageView>()
     private lateinit var badgeBtn: LinearLayout
+    private lateinit var storyBtn: LinearLayout
     private lateinit var badgeTitle: TextView
     private lateinit var badgeNote: TextView
 
@@ -62,7 +63,20 @@ class HomeActivity : TvActivity() {
         badgeTitle = text("🏅 我的奖章", 22f, K.INK, bold = true)
         badgeNote = text("", 15f, K.SUB)
         badgeBtn.addView(badgeTitle); badgeBtn.addView(badgeNote)
-        root.addView(badgeBtn, FrameLayout.LayoutParams(WRAP, WRAP, android.view.Gravity.END).apply { rightMargin = dp(40); topMargin = dp(28) })
+        // 睡前故事：奖章左边
+        storyBtn = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; gravity = android.view.Gravity.CENTER_HORIZONTAL
+            id = View.generateViewId(); isFocusable = true
+            background = kidCard(22, 0xE6FFFFFF.toInt()); setPadding(dp(22), dp(8), dp(22), dp(8))
+            setOnClickListener { startActivity(Intent(this@HomeActivity, StoryListActivity::class.java)) }
+            setOnFocusChangeListener { v, has -> v.animate().scaleX(if (has) 1.06f else 1f).scaleY(if (has) 1.06f else 1f).setDuration(150).start() }
+            addView(text("🌙 睡前故事", 22f, K.INK, bold = true))
+            addView(text("${Stories.all(this@HomeActivity).size} 个故事", 15f, K.SUB))
+        }
+        val corner = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        corner.addView(storyBtn, lp(WRAP, MATCH).apply { rightMargin = dp(14) })
+        corner.addView(badgeBtn, lp(WRAP, WRAP))
+        root.addView(corner, FrameLayout.LayoutParams(WRAP, WRAP, android.view.Gravity.END).apply { rightMargin = dp(40); topMargin = dp(28) })
         setContentView(root)
         loadPanels()
     }
@@ -153,7 +167,7 @@ class HomeActivity : TvActivity() {
         }
         val focusStop = stops.firstOrNull { it.tag == focusedTag } ?: stops.firstOrNull()
         // 从奖章按钮按下键回到地图
-        focusStop?.let { badgeBtn.nextFocusDownId = it.id; badgeBtn.nextFocusLeftId = it.id }
+        focusStop?.let { badgeBtn.nextFocusDownId = it.id; storyBtn.nextFocusDownId = it.id; storyBtn.nextFocusLeftId = it.id }
         focusStop?.requestFocus()
     }
 }
