@@ -1,14 +1,30 @@
 name: Build APKs
 
+# 省 Actions 额度：
+# - 只在开 PR、往 PR 推新提交时检查（合并到 main 后不再重跑：PR 里跑过了，发版时还会再跑一遍）
+# - 同一个 PR 连续推几次，只跑最新的一次
+# - 只改文档不跑
+# - PR 只跑检查和测试；要 U 盘安装包时，手动运行这个工作流并勾选「打包」（发版时也会自动打包）
 on:
-  push:
-    branches: [main]
   pull_request:
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
   workflow_dispatch:
+    inputs:
+      package:
+        description: "打 U 盘安装包（要多花几分钟）"
+        type: boolean
+        default: true
+
+concurrency:
+  group: build-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
@@ -44,8 +60,10 @@ jobs:
           # 启蒙乐园：打包进应用的素材要和课程一致
           python3 tools/build_content.py --check
 
+      # 下面是打包：只在手动运行并勾选「打包」时做
       # 正式签名只存在于 Secrets 里；没配置时用公开的开发签名，产物名会标明"dev-signed"
       - name: Prepare release signing
+        if: github.event_name == 'workflow_dispatch' && inputs.package
         env:
           KEYSTORE_B64: ${{ secrets.TVOS_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.TVOS_KEYSTORE_PASSWORD }}
@@ -61,6 +79,7 @@ jobs:
           fi
 
       - name: Build release APKs
+        if: github.event_name == 'workflow_dispatch' && inputs.package
         run: ./gradlew assembleRelease
 
       - name: Remove signing key
@@ -69,9 +88,11 @@ jobs:
 
       # 产物就是 U 盘安装包：下载解压后只有一个「简桌面」文件夹，整个拷到 U 盘根目录即可
       - name: Make USB package
+        if: github.event_name == 'workflow_dispatch' && inputs.package
         run: python3 tools/make_usb.py
 
       - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch' && inputs.package
         with:
           name: ${{ env.APK_NAME }}
           path: dist/usb/
