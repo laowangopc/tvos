@@ -203,7 +203,7 @@ object Progress {
 }
 
 /** 钟表：只画整点（时针指向几，分针指 12） */
-class ClockView(ctx: Context, var hour: Int) : View(ctx) {
+class ClockView(ctx: Context, var hour: Int, var minute: Int = 0) : View(ctx) {
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
 
     override fun onDraw(c: Canvas) {
@@ -226,9 +226,59 @@ class ClockView(ctx: Context, var hour: Int) : View(ctx) {
             p.color = color; p.strokeWidth = w; p.strokeCap = Paint.Cap.ROUND; p.style = Paint.Style.STROKE
             c.drawLine(cx, cy, cx + (len * cos(a)).toFloat(), cy + (len * sin(a)).toFloat(), p)
         }
-        hand(0.0, r * 0.68f, r * 0.06f, K.SUB)               // 分针指 12
-        hand((hour % 12) * 30.0, r * 0.45f, r * 0.1f, K.INK)  // 时针
+        hand(minute * 6.0, r * 0.68f, r * 0.06f, K.SUB)                       // 分针
+        hand((hour % 12) * 30.0 + minute * 0.5, r * 0.45f, r * 0.1f, K.INK)   // 时针（半点时走到两个数中间）
         p.style = Paint.Style.FILL; p.color = K.FOCUS
         c.drawCircle(cx, cy, r * 0.07f, p)
     }
+}
+
+/**
+ * 人民币：按「角」算（1 元 = 10 角）。1 角、5 角、1 元画成硬币，5 元、10 元、20 元画成纸币，上面写面值。
+ * 只画示意图（颜色接近真钱），不画真钱的图案。
+ */
+class MoneyView(ctx: Context, var items: List<Int>) : View(ctx) {
+    private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+
+    companion object {
+        fun name(jiao: Int) = if (jiao >= 10) "${jiao / 10} 元" else "$jiao 角"
+        private fun coin(jiao: Int) = jiao <= 10
+        private fun color(jiao: Int) = when (jiao) {
+            1 -> 0xFFC9CED6.toInt(); 5 -> 0xFFE9B949.toInt(); 10 -> 0xFFB8C0CC.toInt()
+            50 -> 0xFFA77BC9.toInt(); 100 -> 0xFF5A8FD6.toInt(); else -> 0xFFC98B5A.toInt()
+        }
+    }
+
+    override fun onDraw(c: Canvas) {
+        if (items.isEmpty()) return
+        val gap = width * 0.03f
+        // 纸币宽、硬币窄：按宽度分配
+        val units = items.sumOf { if (coin(it)) 1.0 else 1.8 }.toFloat()
+        val unit = minOf((width - gap * (items.size + 1)) / units, height * 0.95f)
+        val total = units * unit + gap * (items.size - 1)
+        var x = (width - total) / 2
+        val cy = height / 2f
+        p.textAlign = Paint.Align.CENTER; p.typeface = Typeface.DEFAULT_BOLD
+        for (j in items) {
+            if (coin(j)) {
+                val r = unit * (if (j == 10) 0.48f else 0.4f)
+                val cx = x + unit / 2
+                p.style = Paint.Style.FILL; p.color = color(j); c.drawCircle(cx, cy, r, p)
+                p.style = Paint.Style.STROKE; p.strokeWidth = r * 0.08f; p.color = 0x55000000; c.drawCircle(cx, cy, r * 0.86f, p)
+                p.style = Paint.Style.FILL; p.color = K.INK; p.textSize = r * 0.62f
+                c.drawText(name(j).replace(" ", ""), cx, cy - (p.descent() + p.ascent()) / 2, p)
+                x += unit + gap
+            } else {
+                val w = unit * 1.8f; val h = unit * 0.9f
+                val rect = RectF(x, cy - h / 2, x + w, cy + h / 2)
+                p.style = Paint.Style.FILL; p.color = color(j); c.drawRoundRect(rect, h * 0.08f, h * 0.08f, p)
+                p.style = Paint.Style.STROKE; p.strokeWidth = h * 0.04f; p.color = 0x66FFFFFF
+                c.drawRoundRect(RectF(rect.left + h * 0.08f, rect.top + h * 0.08f, rect.right - h * 0.08f, rect.bottom - h * 0.08f), h * 0.05f, h * 0.05f, p)
+                p.style = Paint.Style.FILL; p.color = Color.WHITE; p.textSize = h * 0.42f
+                c.drawText(name(j).replace(" ", ""), rect.centerX(), cy - (p.descent() + p.ascent()) / 2, p)
+                x += w + gap
+            }
+        }
+    }
+
 }
