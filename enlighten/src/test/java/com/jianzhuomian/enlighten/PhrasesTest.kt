@@ -39,7 +39,9 @@ class PhrasesTest {
         // 地图（乐园大地图、各门课的图标、复习宝箱）打包在应用里；各门课的闯关背景跟着课程下载。
         // 还没生成出来的图先不列（界面上用渐变底色代替）
         fun art(name: String) = File("../art/library/$name.webp").exists()
-        val mapArt = (HomeActivity.PANELS + courses.map { "icon_${it.id}" } + "review_chest").filter(::art)
+        // 故事封面小图也打包（故事屋一打开就有封面）
+        val stories0 = Stories.parse(File("src/main/assets/course/stories.json").readText())
+        val mapArt = (HomeActivity.PANELS + courses.map { "icon_${it.id}" } + "review_chest" + Stories.thumbs(stories0)).filter(::art)
         packs.put("common", org.json.JSONArray(Phrases.common().map { Voice.file(it) } + mapArt.map { "img/$it.webp" }))
         val cs = org.json.JSONObject()
         for (c in courses) cs.put(c.id, org.json.JSONArray(
