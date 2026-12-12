@@ -20,6 +20,9 @@ import com.jianzhuomian.core.*
  * 前 [Stories.FREE] 个故事免费，其余是会员故事。
  */
 class StoryListActivity : TvActivity() {
+    companion object { const val EXTRA_SHELF = "shelf" }
+    private val shelf get() = Shelf.valueOf(intent.getStringExtra(EXTRA_SHELF) ?: Shelf.STORIES.name)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         render()
@@ -31,8 +34,8 @@ class StoryListActivity : TvActivity() {
     }
 
     private fun render() {
-        val stories = Stories.all(this)
-        val heard = Stories.heard(this)
+        val stories = Stories.all(this, shelf)
+        val heard = Stories.heard(this, shelf)
         val pro = Pro.on(this)
         // 选中的卡片会放大一点：不裁掉超出的部分，否则放大后的边框被挡住
         val root = FrameLayout(this).apply { setBackgroundColor(StoryActivity.NIGHT); clipChildren = false }
@@ -41,14 +44,14 @@ class StoryListActivity : TvActivity() {
         }
         val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         val title = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        title.addView(text("🌙 睡前故事", 38f, 0xFFFFFFFF.toInt(), bold = true))
-        title.addView(text("选一个故事听，或者用睡前模式连着听 ${Stories.BEDTIME_COUNT} 个", 18f, 0xFFB8BEE0.toInt()))
+        title.addView(text("${shelf.icon} ${shelf.title}", 38f, 0xFFFFFFFF.toInt(), bold = true))
+        title.addView(text(shelf.sub, 18f, 0xFFB8BEE0.toInt()))
         top.addView(title, lp(0, WRAP, 1f))
         val bedtime = nightButton("睡前模式 ▶") {
             val list = Stories.bedtimePick(stories, pro, heard)
             startActivity(StoryActivity.intent(this, list.map { it.id }, bedtime = true))
         }
-        top.addView(bedtime, lp(WRAP, WRAP))
+        if (shelf.bedtime) top.addView(bedtime, lp(WRAP, WRAP))
         col.addView(top, lp(MATCH, WRAP))
 
         val cards = ArrayList<View>()
@@ -81,8 +84,9 @@ class StoryListActivity : TvActivity() {
                 })
                 card.setOnFocusChangeListener { v, has -> v.animate().scaleX(if (has) 1.07f else 1f).scaleY(if (has) 1.07f else 1f).setDuration(150).start() }
                 card.setOnClickListener {
-                    if (locked) Pro.ask(this, "全部睡前故事", "前 ${Stories.FREE} 个故事免费。开通后可以听全部 ${stories.size} 个故事，睡前模式也会在所有故事里挑。")
-                    else startActivity(StoryActivity.intent(this, listOf(s.id), bedtime = false))
+                    if (locked) Pro.ask(this, "全部${shelf.title}", "前 ${Stories.FREE} 个免费。开通后可以听全部 ${stories.size} 个" +
+                        if (shelf.bedtime) "故事，睡前模式也会在所有故事里挑。" else "。")
+                    else startActivity(StoryActivity.intent(this, listOf(s.id), bedtime = false, shelf = shelf))
                 }
                 cards += card
                 // 一行 5 张：(156 + 12) × 5 = 840dp，电视最窄 960dp 减去两边 48dp 也放得下
@@ -112,13 +116,15 @@ class StoryActivity : TvActivity() {
     companion object {
         const val EXTRA_IDS = "ids"
         const val EXTRA_BEDTIME = "bedtime"
+        const val EXTRA_SHELF = "shelf"
         const val NIGHT = 0xFF171A33.toInt()
         /** 一页讲完，停一下再翻页 */
         private const val PAGE_GAP_MS = 1500L
         private const val TITLE_MS = 3500L
 
-        fun intent(ctx: android.content.Context, ids: List<String>, bedtime: Boolean) =
+        fun intent(ctx: android.content.Context, ids: List<String>, bedtime: Boolean, shelf: Shelf = Shelf.STORIES) =
             Intent(ctx, StoryActivity::class.java).putExtra(EXTRA_IDS, ids.toTypedArray()).putExtra(EXTRA_BEDTIME, bedtime)
+                .putExtra(EXTRA_SHELF, shelf.name)
 
         fun nightCard(ctx: android.content.Context) = android.graphics.drawable.StateListDrawable().apply {
             addState(intArrayOf(android.R.attr.state_focused), GradientDrawable().apply {
@@ -135,6 +141,9 @@ class StoryActivity : TvActivity() {
     /** -1 是题目页 */
     private var page = -1
     private var paused = false
+    private var shelf = Shelf.STORIES
+    /** 正在答最后的小题：方向键、OK 交给选项按钮 */
+    private var inQuiz = false
 
     private lateinit var image: ImageView
     private lateinit var caption: TextView
@@ -146,7 +155,8 @@ class StoryActivity : TvActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val ids = intent.getStringArrayExtra(EXTRA_IDS)?.toList().orEmpty()
-        val all = Stories.all(this).associateBy { it.id }
+        shelf = Shelf.valueOf(intent.getStringExtra(EXTRA_SHELF) ?: Shelf.STORIES.name)
+        val all = Stories.all(this, shelf).associateBy { it.id }
         stories = ids.mapNotNull { all[it] }
         bedtime = intent.getBooleanExtra(EXTRA_BEDTIME, false)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -187,10 +197,10 @@ class StoryActivity : TvActivity() {
 
     /** 第一次听要下载插图和录音 */
     private fun prepare() {
-        if (ContentStore.ready(this, Stories.PACK)) { startStory(0); return }
+        if (ContentStore.ready(this, shelf.pack)) { startStory(0); return }
         showCenter("正在准备故事…", "第一次听需要下载，以后就不用了")
         Learning.io.execute {
-            ContentStore.ensure(this, Stories.PACK) { done, total ->
+            ContentStore.ensure(this, shelf.pack) { done, total ->
                 runOnUiThread { if (!isFinishing && total > 0) ((center.getChildAt(0) as? LinearLayout)?.getChildAt(1) as? TextView)?.text = "已下载 ${done * 100 / total}%" }
             }
             // 下载失败也能讲：没有的图用底色，没有的录音用电视朗读
@@ -231,8 +241,8 @@ class StoryActivity : TvActivity() {
         page = -1
         val s = story
         loadImage(s.cover)
-        header.text = if (bedtime) "睡前模式 · 第 ${i + 1} / ${stories.size} 个故事" else "睡前故事"
-        showCenter(s.title, if (bedtime) "睡前模式" else "睡前故事")
+        header.text = if (bedtime) "睡前模式 · 第 ${i + 1} / ${stories.size} 个故事" else shelf.title
+        showCenter(s.title, if (bedtime) "睡前模式" else shelf.title)
         applyBedtime()
         speak(Stories.intro(s), TITLE_MS) { showPage(0) }
     }
@@ -274,11 +284,53 @@ class StoryActivity : TvActivity() {
     }
 
     private fun storyDone() {
-        Stories.markHeard(this, story.id)
+        val q = story.quiz
+        if (q != null && !inQuiz) { showQuiz(q); return }
+        inQuiz = false
+        Stories.markHeard(this, story.id, shelf)
         if (storyIdx + 1 < stories.size) { startStory(storyIdx + 1); return }
         if (bedtime) { goodnight(); return }
-        showCenter("讲完啦", "按 OK 再听一遍，返回键回故事屋")
-        Voice.say(Stories.END)
+        page = story.pages.size - 1
+        showCenter("讲完啦", "按 OK 再听一遍，返回键回${shelf.title}")
+        Voice.say(if (shelf.bedtime) Stories.END else Stories.WHY_END)
+    }
+
+    /** 十万个为什么：讲完考一道小题。焦点移到选项上就读出来（不认字也能答） */
+    private fun showQuiz(q: Stories.Quiz) {
+        handler.removeCallbacksAndMessages(null)
+        inQuiz = true
+        caption.text = ""
+        center.removeAllViews()
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
+            background = round(0xCC141833.toInt(), 28); setPadding(dp(40), dp(24), dp(40), dp(24))
+        }
+        panel.addView(text("想一想", 20f, 0xFFFFD66B.toInt(), bold = true))
+        panel.addView(text(q.q, 34f, 0xFFFFFFFF.toInt(), bold = true).apply { gravity = Gravity.CENTER; setPadding(0, dp(6), 0, dp(18)) })
+        val opts = (q.w + q.a).shuffled()
+        var first: View? = null
+        for (o in opts) {
+            val b = text(o, 24f, NIGHT, bold = true).apply {
+                gravity = Gravity.CENTER; isFocusable = true
+                background = round(0xFFFFFFFF.toInt(), 22); setPadding(dp(28), dp(12), dp(28), dp(12))
+                setOnFocusChangeListener { v, has ->
+                    v.animate().scaleX(if (has) 1.06f else 1f).scaleY(if (has) 1.06f else 1f).setDuration(140).start()
+                    (v as TextView).setBackgroundColor(0); v.background = round(if (has) 0xFFFFD66B.toInt() else 0xFFFFFFFF.toInt(), 22)
+                    if (has) Voice.say(o)
+                }
+                setOnClickListener {
+                    if (o == q.a) {
+                        Voice.say(Phrases.PRAISE.random()); Motion.pulse(this)
+                        handler.postDelayed({ storyDone() }, 1600)
+                    } else { Motion.shake(this); Voice.say(Phrases.AGAIN) }
+                }
+            }
+            if (first == null) first = b
+            panel.addView(b, lp(dp(420), WRAP).apply { topMargin = dp(10) })
+        }
+        center.addView(panel, lp(WRAP, WRAP))
+        center.visibility = View.VISIBLE
+        handler.postDelayed({ first?.requestFocus(); Voice.say(q.q) }, 300)
     }
 
     /** 睡前模式：越往后越暗、声音越小 */
@@ -305,6 +357,7 @@ class StoryActivity : TvActivity() {
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
         if (page == Int.MAX_VALUE) { finish(); return true } // 晚安画面：按什么键都退出
+        if (inQuiz) return super.onKeyDown(keyCode, event)
         when (keyCode) {
             KeyEvent.KEYCODE_DPAD_RIGHT -> { resume(); Voice.stop(); showPage(page + 1); return true }
             KeyEvent.KEYCODE_DPAD_LEFT -> { resume(); Voice.stop(); showPage(maxOf(0, page - 1)); return true }
@@ -343,4 +396,5 @@ class StoryActivity : TvActivity() {
     /** 仅供截图测试 */
     internal fun jumpTo(story: Int, p: Int) { storyIdx = story; handler.removeCallbacksAndMessages(null); if (p < 0) startStory(story) else showPage(p) }
     internal fun showGoodnight() { handler.removeCallbacksAndMessages(null); goodnight() }
+    internal fun showQuizNow() { story.quiz?.let { showQuiz(it) } }
 }

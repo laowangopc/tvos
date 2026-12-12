@@ -31,7 +31,9 @@ class PhrasesTest {
             }
         }
         File("build").mkdirs()
-        val stories = Stories.parse(File("src/main/assets/course/stories.json").readText())
+        // 两个书架：睡前故事、十万个为什么
+        val shelves = Shelf.values().associateWith { Stories.parse(File("src/main/assets/course/${it.file}").readText(), it) }
+        val stories = shelves.values.flatten()
         File("build/phrases.txt").writeText((Phrases.all(courses) + Stories.phrases(stories)).distinct()
             .joinToString("\n") { Voice.file(it) + "\t" + it } + "\n")
         // 每门课要用的文件（插图 + 录音），给 tools/build_content.py 决定哪些打包、哪些放到服务器上下载
@@ -40,16 +42,15 @@ class PhrasesTest {
         // 还没生成出来的图先不列（界面上用渐变底色代替）
         fun art(name: String) = File("../art/library/$name.webp").exists()
         // 故事封面小图也打包（故事屋一打开就有封面）
-        val stories0 = Stories.parse(File("src/main/assets/course/stories.json").readText())
-        val mapArt = (HomeActivity.PANELS + courses.map { "icon_${it.id}" } + "review_chest" + Stories.thumbs(stories0)).filter(::art)
+        val mapArt = (HomeActivity.PANELS + courses.map { "icon_${it.id}" } + "review_chest" + Stories.thumbs(stories)).filter(::art)
         packs.put("common", org.json.JSONArray(Phrases.common().map { Voice.file(it) } + mapArt.map { "img/$it.webp" }))
         val cs = org.json.JSONObject()
         for (c in courses) cs.put(c.id, org.json.JSONArray(
             (c.images - "review_chest").filter(::art).sorted().map { "img/$it.webp" } +
                 listOf("bg_${c.id}").filter(::art).map { "img/$it.webp" } + c.phrases.map { Voice.file(it) }.distinct()))
         // 睡前故事：插图和录音一个下载包
-        cs.put(Stories.PACK, org.json.JSONArray(Stories.images(stories).filter(::art).map { "img/$it.webp" } +
-            Stories.phrases(stories).map { Voice.file(it) }.distinct()))
+        for ((shelf, list) in shelves) cs.put(shelf.pack, org.json.JSONArray(Stories.images(list).filter(::art).map { "img/$it.webp" } +
+            Stories.phrases(list).map { Voice.file(it) }.distinct()))
         packs.put("courses", cs)
         File("build/packs.json").writeText(packs.toString(1))
     }

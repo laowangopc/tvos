@@ -38,4 +38,24 @@ class StoriesTest {
         assertEquals(Stories.BEDTIME_COUNT, pro.size)
         assertEquals("没听过的两个排在前面", stories.drop(8).map { it.id }.toSet(), pro.take(2).map { it.id }.toSet())
     }
+
+    // ---------------------------------------------------------------- 十万个为什么
+
+    private val whys = Stories.parse(File("src/main/assets/course/whys.json").readText(), Shelf.WHYS)
+
+    @Test fun whysHaveFourPagesAndAQuiz() {
+        assertEquals(12, whys.size)
+        assertEquals(whys.size, whys.map { it.id }.toSet().size)
+        for (w in whys) {
+            assertEquals(w.title, 4, w.pages.size)
+            w.pages.forEachIndexed { i, p -> assertEquals("why_${w.id}_${i + 1}", p.img); assertTrue(p.text, p.text.length in 8..40) }
+            val q = w.quiz!!
+            assertEquals("两个干扰项", 2, q.w.size)
+            assertTrue("答案不在干扰项里", q.a !in q.w)
+            assertEquals("whycover_${w.id}", w.thumb)
+        }
+        val ph = Stories.phrases(whys)
+        whys.forEach { w -> assertTrue(w.quiz!!.q in ph && w.quiz!!.a in ph && w.quiz!!.w.all { it in ph }) }
+        assertTrue(Stories.intro(whys[0]).startsWith("十万个为什么："))
+    }
 }

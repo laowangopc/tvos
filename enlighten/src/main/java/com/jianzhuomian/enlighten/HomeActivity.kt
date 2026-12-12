@@ -56,7 +56,7 @@ class HomeActivity : TvActivity() {
         badgeBtn = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; gravity = android.view.Gravity.CENTER_HORIZONTAL
             id = View.generateViewId(); isFocusable = true
-            background = kidCard(22, 0xE6FFFFFF.toInt()); setPadding(dp(22), dp(8), dp(22), dp(8))
+            background = kidCard(22, 0xE6FFFFFF.toInt()); setPadding(dp(18), dp(8), dp(18), dp(8))
             setOnClickListener { startActivity(Intent(this@HomeActivity, BadgeActivity::class.java)) }
             setOnFocusChangeListener { v, has -> v.animate().scaleX(if (has) 1.06f else 1f).scaleY(if (has) 1.06f else 1f).setDuration(150).start() }
         }
@@ -67,24 +67,34 @@ class HomeActivity : TvActivity() {
         storyBtn = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; gravity = android.view.Gravity.CENTER_HORIZONTAL
             id = View.generateViewId(); isFocusable = true
-            background = kidCard(22, 0xE6FFFFFF.toInt()); setPadding(dp(22), dp(8), dp(22), dp(8))
+            background = kidCard(22, 0xE6FFFFFF.toInt()); setPadding(dp(18), dp(8), dp(18), dp(8))
             setOnClickListener { startActivity(Intent(this@HomeActivity, StoryListActivity::class.java)) }
             setOnFocusChangeListener { v, has -> v.animate().scaleX(if (has) 1.06f else 1f).scaleY(if (has) 1.06f else 1f).setDuration(150).start() }
-            addView(text("🌙 睡前故事", 22f, K.INK, bold = true))
-            addView(text("${Stories.all(this@HomeActivity).size} 个故事", 15f, K.SUB))
+            addView(text("🌙 睡前故事", 20f, K.INK, bold = true))
+            addView(text("${Stories.all(this@HomeActivity).size} 个故事", 14f, K.SUB))
+        }
+        // 十万个为什么：和睡前故事同一个播放器
+        val whyBtn = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; gravity = android.view.Gravity.CENTER_HORIZONTAL; isFocusable = true
+            background = kidCard(22, 0xE6FFFFFF.toInt()); setPadding(dp(18), dp(8), dp(18), dp(8))
+            setOnClickListener { startActivity(Intent(this@HomeActivity, StoryListActivity::class.java).putExtra(StoryListActivity.EXTRA_SHELF, Shelf.WHYS.name)) }
+            setOnFocusChangeListener { v, has -> v.animate().scaleX(if (has) 1.06f else 1f).scaleY(if (has) 1.06f else 1f).setDuration(150).start() }
+            addView(text("❓ 为什么", 20f, K.INK, bold = true))
+            addView(text("${Stories.all(this@HomeActivity, Shelf.WHYS).size} 个问题", 14f, K.SUB))
         }
         // 思维小游戏
         val gameBtn = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; gravity = android.view.Gravity.CENTER_HORIZONTAL; isFocusable = true
-            background = kidCard(22, 0xE6FFFFFF.toInt()); setPadding(dp(22), dp(8), dp(22), dp(8))
+            background = kidCard(22, 0xE6FFFFFF.toInt()); setPadding(dp(18), dp(8), dp(18), dp(8))
             setOnClickListener { startActivity(Intent(this@HomeActivity, GamesActivity::class.java)) }
             setOnFocusChangeListener { v, has -> v.animate().scaleX(if (has) 1.06f else 1f).scaleY(if (has) 1.06f else 1f).setDuration(150).start() }
-            addView(text("🧩 小游戏", 22f, K.INK, bold = true))
-            addView(text("${Games.ALL.size} 个游戏", 15f, K.SUB))
+            addView(text("🧩 小游戏", 20f, K.INK, bold = true))
+            addView(text("${Games.ALL.size} 个游戏", 14f, K.SUB))
         }
         val corner = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        corner.addView(storyBtn, lp(WRAP, MATCH).apply { rightMargin = dp(14) })
-        corner.addView(gameBtn, lp(WRAP, MATCH).apply { rightMargin = dp(14) })
+        corner.addView(storyBtn, lp(WRAP, MATCH).apply { rightMargin = dp(12) })
+        corner.addView(whyBtn, lp(WRAP, MATCH).apply { rightMargin = dp(12) })
+        corner.addView(gameBtn, lp(WRAP, MATCH).apply { rightMargin = dp(12) })
         corner.addView(badgeBtn, lp(WRAP, WRAP))
         root.addView(corner, FrameLayout.LayoutParams(WRAP, WRAP, android.view.Gravity.END).apply { rightMargin = dp(40); topMargin = dp(28) })
         setContentView(root)
