@@ -21,6 +21,8 @@ object Stories {
     class Page(val text: String, val img: String)
     class Story(val id: String, val title: String, val pages: List<Page>) {
         val cover get() = pages.first().img
+        /** 故事屋里的封面小图：打包在应用里，不用等下载（tools/make_story_covers.py 生成） */
+        val thumb get() = "storycover_$id"
     }
 
     fun parse(json: String): List<Story> {
@@ -48,6 +50,7 @@ object Stories {
         listOf(END, GOODNIGHT) + list.flatMap { s -> listOf(intro(s)) + s.pages.map { it.text } }
 
     fun images(list: List<Story>): List<String> = list.flatMap { s -> s.pages.map { it.img } }
+    fun thumbs(list: List<Story>): List<String> = list.map { it.thumb }
 
     fun free(index: Int) = index < FREE
 

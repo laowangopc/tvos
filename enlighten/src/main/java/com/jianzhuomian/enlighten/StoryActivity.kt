@@ -34,8 +34,11 @@ class StoryListActivity : TvActivity() {
         val stories = Stories.all(this)
         val heard = Stories.heard(this)
         val pro = Pro.on(this)
-        val root = FrameLayout(this).apply { setBackgroundColor(StoryActivity.NIGHT) }
-        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(48), dp(28), dp(48), dp(20)) }
+        // 选中的卡片会放大一点：不裁掉超出的部分，否则放大后的边框被挡住
+        val root = FrameLayout(this).apply { setBackgroundColor(StoryActivity.NIGHT); clipChildren = false }
+        val col = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; setPadding(dp(48), dp(28), dp(48), dp(20)); clipChildren = false; clipToPadding = false
+        }
         val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         val title = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         title.addView(text("🌙 睡前故事", 38f, 0xFFFFFFFF.toInt(), bold = true))
@@ -67,12 +70,13 @@ class StoryListActivity : TvActivity() {
                     if (locked) alpha = 0.55f
                 }
                 Learning.io.execute {
-                    val bmp = MapKit.loadWide(this, s.cover, dp(220))
+                    // 封面小图打包在应用里；万一没有，再用第 1 页的大图（下载过才有）
+                    val bmp = MapKit.loadWide(this, s.thumb, dp(220)) ?: MapKit.loadWide(this, s.cover, dp(220))
                     runOnUiThread { if (!isFinishing && bmp != null) cover.setImageBitmap(bmp) }
                 }
-                card.addView(cover, lp(dp(156), dp(104)))
+                card.addView(cover, lp(dp(144), dp(96)))
                 val mark = when { locked -> "🔒 "; s.id in heard -> "✓ "; else -> "" }
-                card.addView(text(mark + s.title, 16f, 0xFFFFFFFF.toInt(), bold = true).apply {
+                card.addView(text(mark + s.title, 14f, 0xFFFFFFFF.toInt(), bold = true).apply {
                     maxLines = 1; gravity = Gravity.CENTER; setPadding(0, dp(6), 0, 0)
                 })
                 card.setOnFocusChangeListener { v, has -> v.animate().scaleX(if (has) 1.07f else 1f).scaleY(if (has) 1.07f else 1f).setDuration(150).start() }
@@ -81,7 +85,8 @@ class StoryListActivity : TvActivity() {
                     else startActivity(StoryActivity.intent(this, listOf(s.id), bedtime = false))
                 }
                 cards += card
-                r.addView(card, lp(dp(168), WRAP).apply { setMargins(dp(6), dp(8), dp(6), dp(8)) })
+                // 一行 5 张：(156 + 12) × 5 = 840dp，电视最窄 960dp 减去两边 48dp 也放得下
+                r.addView(card, lp(dp(156), WRAP).apply { setMargins(dp(6), dp(8), dp(6), dp(8)) })
             }
             col.addView(r, lp(MATCH, WRAP).apply { topMargin = dp(if (rowIdx == 0) 16 else 4) })
         }
