@@ -73,8 +73,18 @@ class HomeActivity : TvActivity() {
             addView(text("🌙 睡前故事", 22f, K.INK, bold = true))
             addView(text("${Stories.all(this@HomeActivity).size} 个故事", 15f, K.SUB))
         }
+        // 思维小游戏
+        val gameBtn = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; gravity = android.view.Gravity.CENTER_HORIZONTAL; isFocusable = true
+            background = kidCard(22, 0xE6FFFFFF.toInt()); setPadding(dp(22), dp(8), dp(22), dp(8))
+            setOnClickListener { startActivity(Intent(this@HomeActivity, GamesActivity::class.java)) }
+            setOnFocusChangeListener { v, has -> v.animate().scaleX(if (has) 1.06f else 1f).scaleY(if (has) 1.06f else 1f).setDuration(150).start() }
+            addView(text("🧩 小游戏", 22f, K.INK, bold = true))
+            addView(text("${Games.ALL.size} 个游戏", 15f, K.SUB))
+        }
         val corner = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         corner.addView(storyBtn, lp(WRAP, MATCH).apply { rightMargin = dp(14) })
+        corner.addView(gameBtn, lp(WRAP, MATCH).apply { rightMargin = dp(14) })
         corner.addView(badgeBtn, lp(WRAP, WRAP))
         root.addView(corner, FrameLayout.LayoutParams(WRAP, WRAP, android.view.Gravity.END).apply { rightMargin = dp(40); topMargin = dp(28) })
         setContentView(root)
