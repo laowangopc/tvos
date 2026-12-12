@@ -25,6 +25,7 @@ class App : Application() {
                 putInt("interval", Prefs.intervalMin)
                 putInt("grade", Prefs.grade)
                 putInt("total_correct", Prefs.totalCorrect) // 启蒙乐园的「答题」奖章用
+                putBoolean("bedtime", Bedtime.current() == Bedtime.State.SLEEP && !Family.isParentMode())
             }
         }
         // 桌面的设置向导用它来设置年级、间隔等（只有同签名的应用能调用）
