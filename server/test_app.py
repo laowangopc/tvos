@@ -183,6 +183,57 @@ class FlowTest(ServerCase):
         self.assertFalse(st["online"])
         self.assertLessEqual(st["status"]["free_left"], 300)  # 按上报以来的时间折算
 
+    def test_family_messages(self):
+        self.c.tv("sync")
+        _, token = self.bind()
+        msg = lambda body: self.c.req("POST", f"/api/p/{token}/msg", body)
+        jpeg = b"\xff\xd8\xff\xe0" + b"x" * 100
+        self.assertEqual(400, msg({"text": "   "})[0])
+        self.assertEqual(400, msg({"photo": base64.b64encode(b"GIF89a....").decode()})[0])
+        self.assertEqual(400, msg({"photo": "not base64!"})[0])
+        self.assertEqual(413, msg({"photo": base64.b64encode(b"\xff\xd8\xff" + b"x" * app.MSG_PHOTO).decode()})[0])
+        s, p, _ = msg({"from": "妈妈", "text": "宝贝，晚饭在锅里，记得吃哦" + "！" * 300})
+        self.assertEqual(200, s)
+        s, p2, _ = msg({"from": "爸爸", "photo": base64.b64encode(jpeg).decode()})
+        self.assertEqual(200, s)
+        # 电视同步时收到，取照片，看过之后不再下发
+        got = self.c.tv("sync")[1]["messages"]
+        self.assertEqual([p["id"], p2["id"]], [m["id"] for m in got])
+        self.assertEqual("妈妈", got[0]["from"])
+        self.assertEqual(app.MSG_TEXT, len(got[0]["text"]))
+        self.assertEqual([False, True], [m["photo"] for m in got])
+        s, body, h = self.c.tv("msg_photo", id=p2["id"])
+        self.assertEqual((200, jpeg, "image/jpeg"), (s, body, h["Content-Type"]))
+        self.assertEqual(404, self.c.tv("msg_photo", id=p["id"])[0])
+        other = {"device": "ZZZZZZZZZZ", "secret": hashlib.sha256(b"tv-2").hexdigest()}
+        self.c.req("POST", "/api/tv/sync", other)
+        self.assertEqual(404, self.c.req("POST", "/api/tv/msg_photo", {**other, "id": p2["id"]})[0])  # 别的电视取不到
+        self.assertEqual("pending", self.c.req("GET", f"/api/p/{token}/status")[1]["messages"][0]["state"])
+        self.c.tv("sync", msg_seen=[p["id"], p2["id"]])
+        self.assertEqual([], self.c.tv("sync")[1]["messages"])
+        self.assertEqual(["seen", "seen"], [m["state"] for m in self.c.req("GET", f"/api/p/{token}/status")[1]["messages"]])
+
+    def test_message_limits(self):
+        self.c.tv("sync")
+        _, token = self.bind()
+        codes = [self.c.req("POST", f"/api/p/{token}/msg", {"text": "hi"})[0] for _ in range(app.MSG_PER_DAY + 1)]
+        self.assertEqual(429, codes[-1])
+        self.assertEqual(5, len(self.c.tv("sync")[1]["messages"]))  # 一次最多下发 5 条
+        self.srv.service.s.q("UPDATE messages SET created = created - ?", app.MSG_TTL + 10)
+        self.assertEqual([], self.c.tv("sync")[1]["messages"])  # 电视太久没开：旧留言不再弹出
+        self.assertEqual("expired", self.c.req("GET", f"/api/p/{token}/status")[1]["messages"][0]["state"])
+
+    def test_bedtime_commands(self):
+        self.c.tv("sync", status={"bedtime_on": True, "bedtime_sleep": 21 * 60, "bedtime_wake": 7 * 60, "bedtime_now": False})
+        _, token = self.bind()
+        st = self.c.req("GET", f"/api/p/{token}/status")[1]["status"]
+        self.assertEqual((True, 1260, 420), (st["bedtime_on"], st["bedtime_sleep"], st["bedtime_wake"]))
+        for body in ({"type": "set_bedtime", "minutes": -1}, {"type": "set_bedtime", "minutes": 1290},
+                     {"type": "set_wake", "minutes": 400}, {"type": "bedtime_free", "minutes": 30}):
+            self.assertEqual(200, self.c.req("POST", f"/api/p/{token}/cmd", body)[0], body)
+        for body in ({"type": "set_bedtime", "minutes": 1440}, {"type": "bedtime_free", "minutes": 0}):
+            self.assertEqual(400, self.c.req("POST", f"/api/p/{token}/cmd", body)[0], body)
+
     def test_expired_pair_code(self):
         self.c.tv("sync")
         s, p, _ = self.c.tv("pair")

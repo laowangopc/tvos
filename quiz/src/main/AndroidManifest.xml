@@ -60,6 +60,13 @@
             android:taskAffinity="com.jianzhuomian.quiz.lock" />
 
         <!-- 动一动：和答题一样用独立任务栈，做完回到孩子原来在看的应用 -->
+        <!-- 家人留言：新留言到了从后台弹出 -->
+        <activity
+            android:name=".MessageActivity"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|uiMode"
+            android:excludeFromRecents="true"
+            android:exported="false" />
+
         <activity
             android:name=".MoveActivity"
             android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|uiMode"

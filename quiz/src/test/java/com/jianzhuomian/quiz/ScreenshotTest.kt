@@ -47,6 +47,38 @@ class ScreenshotTest {
         FileOutputStream(File(dir, "$name.png")).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
+    /** 家人留言：只有文字 / 照片加文字；首页出现「留言」按钮 */
+    @Test
+    fun messages() {
+        val app = RuntimeEnvironment.getApplication()
+        Messages.resetForTest(app)
+        // 画一张「照片」当作手机拍的
+        val bmp = Bitmap.createBitmap(1200, 900, Bitmap.Config.ARGB_8888)
+        Canvas(bmp).apply {
+            drawColor(0xFF8EC5FC.toInt())
+            val p = android.graphics.Paint().apply { color = 0xFFFFD36E.toInt(); isAntiAlias = true }
+            drawCircle(900f, 250f, 140f, p)
+            p.color = 0xFF5DAA68.toInt(); drawRect(0f, 620f, 1200f, 900f, p)
+        }
+        val jpeg = java.io.ByteArrayOutputStream().also { bmp.compress(Bitmap.CompressFormat.JPEG, 85, it) }.toByteArray()
+        val now = System.currentTimeMillis() / 1000
+        Messages.receive(org.json.JSONArray()
+            .put(org.json.JSONObject().put("id", 1).put("from", "妈妈").put("text", "宝贝，妈妈今天加班，晚饭在锅里，热一下再吃。早点睡，爱你！").put("at", now - 600))
+            .put(org.json.JSONObject().put("id", 2).put("from", "爸爸").put("text", "看，今天爸爸出差路过的大草原！").put("photo", true).put("at", now - 60))) { jpeg }
+        val a = Robolectric.buildActivity(MessageActivity::class.java, MessageActivity.intent(app)).setup().get()
+        snap(a, "12-message-text")
+        a.findViewById<View>(android.R.id.content).let { root ->
+            fun find(v: View): android.widget.TextView? = when {
+                v is android.widget.TextView && v.text == "下一条" -> v
+                v is android.view.ViewGroup -> (0 until v.childCount).firstNotNullOfOrNull { find(v.getChildAt(it)) }
+                else -> null
+            }
+            find(root)!!.performClick()
+        }
+        snap(a, "12-message-photo")
+        snap(Robolectric.buildActivity(HubActivity::class.java).setup().get(), "12-hub-with-messages")
+    }
+
     /** 作息提醒：睡前提醒、到点锁屏 */
     @Test
     fun bedtime() {

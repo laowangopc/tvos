@@ -90,7 +90,10 @@ object RemoteSync {
         Prefs.init(ctx)
         val sp = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val pendingAcks = sp.getString("acks", "")!!.split(",").mapNotNull { it.toLongOrNull() }
+        Messages.init(ctx)
+        val seenAcks = Messages.pendingAcks()
         val body = Remote.identity(ctx).put("status", status(ctx)).put("acks", JSONArray(pendingAcks))
+            .put("msg_seen", JSONArray(seenAcks))
         Family.get(License.KEY_TOKEN)?.takeIf { it.isNotBlank() }?.let { body.put("license", it) }
         val report = reportToSend(ctx, sp)
         report?.let { body.put("report", it.first) }
@@ -101,6 +104,13 @@ object RemoteSync {
         ed.apply()
         // 刚付款或续费：服务器把新证书顺路带回来（会员页没开着也能生效）
         json.optString("license").takeIf { it.isNotEmpty() }?.let { License.accept(ctx, it) }
+        // 家人留言：孩子看过的已告诉服务器；新留言（照片先下载好）弹出来
+        Messages.acked(seenAcks)
+        val msgs = json.optJSONArray("messages")
+        if (msgs != null && msgs.length() > 0 &&
+            Messages.receive(msgs) { id -> Remote.fetch("/api/tv/msg_photo", Remote.identity(ctx).put("id", id), 600 * 1024) }) {
+            main.post { if (!MessageActivity.visible) runCatching { ctx.startActivity(MessageActivity.intent(ctx)) } }
+        }
         // 上面带去的确认已送达，可以清掉了
         val applied = sp.getString("applied", "")!!.split(",").mapNotNull { it.toLongOrNull() }.toMutableList()
         val newAcks = ArrayList<Long>()

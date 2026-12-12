@@ -42,6 +42,12 @@ PAIR_TTL = 600           # 绑定二维码 10 分钟有效
 CMD_TTL = 1800           # 指令 30 分钟内没送达就作废（电视一直关着，开机后不应该突然加时）
 MAX_BODY = 16 * 1024
 MAX_PARENTS = 8
+MSG_KEEP = 30 * 86400    # 家人留言保留 30 天
+MSG_TTL = 7 * 86400      # 7 天内电视没开机，留言就不再弹出
+MSG_PER_DAY = 30         # 每台电视每天最多收 30 条留言
+MSG_TEXT = 200           # 留言最多 200 字
+MSG_PHOTO = 400 * 1024   # 照片最大 400KB（手机上先压缩成 JPEG）
+MSG_BODY = 600 * 1024    # 带照片的留言请求最大 600KB
 
 ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 DEVICE_RE = re.compile(r"^[A-HJ-NP-Z2-9]{10}$")
@@ -60,6 +66,10 @@ COMMANDS = {
     "set_grade": (0, 12),
     "set_interval": (5, 120),
     "set_count": (1, 10),
+    # 作息提醒：一天里的第几分钟（睡觉时间 -1 表示关闭）；今晚晚点睡多少分钟
+    "set_bedtime": (-1, 24 * 60 - 1),
+    "set_wake": (0, 24 * 60 - 1),
+    "bedtime_free": (1, 180),
 }
 REMOTE_FEATURE = "remote"
 REPORT_FEATURE = "report"
@@ -186,6 +196,16 @@ CREATE TABLE IF NOT EXISTS reports (
   data TEXT NOT NULL,
   updated INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS messages (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  device TEXT NOT NULL,
+  sender TEXT NOT NULL DEFAULT '',
+  text TEXT NOT NULL DEFAULT '',
+  photo BLOB,
+  created INTEGER NOT NULL,
+  seen INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS messages_device ON messages(device, seen);
 CREATE TABLE IF NOT EXISTS licenses (
   device TEXT PRIMARY KEY,
   token TEXT NOT NULL,
@@ -223,6 +243,8 @@ class Store:
         self.q("DELETE FROM commands WHERE created < ?", t - 7 * 86400)
         # 半年没联网的电视：学习报告不再保留
         self.q("DELETE FROM reports WHERE updated < ?", t - 180 * 86400)
+        # 家人留言（含照片）只留 30 天
+        self.q("DELETE FROM messages WHERE created < ?", t - MSG_KEEP)
 
 
 # ---------------------------------------------------------------- 业务
@@ -238,11 +260,13 @@ def clean_status(s) -> dict:
     if not isinstance(s, dict):
         return {}
     out = {}
-    for k in ("enabled", "locked", "paused", "parent_mode", "guard_on", "home_default", "overlay_on"):
+    for k in ("enabled", "locked", "paused", "parent_mode", "guard_on", "home_default", "overlay_on",
+              "bedtime_on", "bedtime_now"):
         if isinstance(s.get(k), bool):
             out[k] = s[k]
     for k, lo, hi in (("free_left", -1, 7 * 86400), ("pause_left", 0, 7 * 86400), ("need", 0, 50), ("grade", 0, 12),
-                      ("interval", 0, 1440), ("today_correct", 0, 100000), ("today_wrong", 0, 100000)):
+                      ("interval", 0, 1440), ("today_correct", 0, 100000), ("today_wrong", 0, 100000),
+                      ("bedtime_sleep", 0, 1439), ("bedtime_wake", 0, 1439)):
         v = s.get(k)
         if isinstance(v, int) and not isinstance(v, bool):
             out[k] = max(lo, min(hi, v))
@@ -328,6 +352,9 @@ class Service:
         acks = [int(a) for a in body.get("acks", []) if isinstance(a, int) and not isinstance(a, bool)][:100]
         for a in acks:
             self.s.q("UPDATE commands SET acked=? WHERE id=? AND device=? AND acked=0", t, a, code)
+        seen = [int(a) for a in body.get("msg_seen", []) if isinstance(a, int) and not isinstance(a, bool)][:100]
+        for a in seen:
+            self.s.q("UPDATE messages SET seen=? WHERE id=? AND device=? AND seen=0", t, a, code)
         lic = body.get("license")
         self._note_license(dev, lic)
         self.s.q("UPDATE devices SET last_seen=?, status=? WHERE code=?",
@@ -339,14 +366,29 @@ class Service:
         cmds = self.s.q("SELECT id, type, minutes FROM commands WHERE device=? AND acked=0 AND created>=? ORDER BY id",
                         code, t - CMD_TTL)
         parents = self.s.one("SELECT COUNT(*) n FROM parents WHERE device=?", code)["n"]
+        msgs = self.s.q("SELECT id, sender, text, photo IS NOT NULL has_photo, created FROM messages "
+                        "WHERE device=? AND seen=0 AND created>=? ORDER BY id LIMIT 5", code, t - MSG_TTL)
         out = {
             "poll": POLL_SEC,
             "parents": parents,
             "commands": [{"id": c["id"], "type": c["type"], "minutes": c["minutes"]} for c in cmds],
+            "messages": [{"id": m["id"], "from": m["sender"], "text": m["text"], "photo": bool(m["has_photo"]),
+                          "at": m["created"]} for m in msgs],
         }
         if mine and mine["token"] != lic:
             out["license"] = mine["token"]  # 服务器上有更新的证书（刚付款/续费）：顺路带给电视
         return out
+
+    def tv_msg_photo(self, body: dict) -> bytes:
+        """电视取留言里的照片（只能取发给自己的）"""
+        dev = self._device(body)
+        mid = body.get("id")
+        if not isinstance(mid, int) or isinstance(mid, bool):
+            raise ApiError(400, "bad_id", "留言编号不对")
+        row = self.s.one("SELECT photo FROM messages WHERE id=? AND device=?", mid, dev["code"])
+        if row is None or row["photo"] is None:
+            raise ApiError(404, "no_photo", "照片不存在")
+        return bytes(row["photo"])
 
     def _note_license(self, dev, lic):
         """电视带来的证书验证通过，就记下它的权益和到期时间（只会往后延，不会被旧证书覆盖）"""
@@ -592,6 +634,7 @@ class Service:
             "member": member,
             "member_required": self.lic.enforced,
             "member_exp": exp,
+            "messages": self._messages(p["device"], t),
             "commands": [{
                 "id": c["id"], "type": c["type"], "minutes": c["minutes"], "ago": t - c["created"],
                 "state": "done" if c["acked"] else ("expired" if t - c["created"] > CMD_TTL else "pending"),
@@ -622,6 +665,40 @@ class Service:
                                     (p["device"], typ, minutes, t))
             cid = cur.lastrowid
         return {"id": cid}
+
+    def parent_msg(self, token: str, body: dict) -> dict:
+        """家人留言：文字和照片发到电视上。不需要会员"""
+        p = self._parent(token)
+        text = _text(body.get("text"), MSG_TEXT)
+        sender = _text(body.get("from"), 8)
+        photo = None
+        if body.get("photo"):
+            try:
+                photo = base64.b64decode(str(body["photo"]), validate=True)
+            except ValueError:
+                raise ApiError(400, "bad_photo", "照片格式不对")
+            if len(photo) > MSG_PHOTO:
+                raise ApiError(413, "photo_too_large", "照片太大了")
+            if not photo.startswith(b"\xff\xd8\xff"):
+                raise ApiError(400, "bad_photo", "照片格式不对（只支持 JPEG）")
+        if not text and photo is None:
+            raise ApiError(400, "empty", "写点什么再发吧")
+        t = now()
+        n = self.s.one("SELECT COUNT(*) n FROM messages WHERE device=? AND created>=?", p["device"], t - 86400)["n"]
+        if n >= MSG_PER_DAY:
+            raise ApiError(429, "too_many", "今天发的留言太多了，明天再发吧")
+        with self.s.lock:
+            cur = self.s.db.execute("INSERT INTO messages(device, sender, text, photo, created) VALUES(?,?,?,?,?)",
+                                    (p["device"], sender, text, photo, t))
+            mid = cur.lastrowid
+        return {"id": mid}
+
+    def _messages(self, device: str, t: int) -> list:
+        rows = self.s.q("SELECT id, sender, text, photo IS NOT NULL has_photo, created, seen FROM messages "
+                        "WHERE device=? ORDER BY id DESC LIMIT 10", device)
+        return [{"id": m["id"], "from": m["sender"], "text": m["text"], "photo": bool(m["has_photo"]),
+                 "ago": t - m["created"],
+                 "state": "seen" if m["seen"] else ("expired" if t - m["created"] > MSG_TTL else "pending")} for m in rows]
 
     def parent_leave(self, token: str) -> dict:
         p = self._parent(token)
@@ -840,9 +917,9 @@ def make_handler(svc: Service):
         def _json(self, status: int, obj: dict):
             self._send(status, json.dumps(obj, ensure_ascii=False).encode(), "application/json; charset=utf-8")
 
-        def _body(self) -> dict:
+        def _body(self, limit: int = MAX_BODY) -> dict:
             n = int(self.headers.get("Content-Length") or 0)
-            if n > MAX_BODY:
+            if n > limit:
                 raise ApiError(413, "too_large", "请求太大")
             try:
                 v = json.loads(self.rfile.read(n) or b"{}")
@@ -876,6 +953,8 @@ def make_handler(svc: Service):
                     return self._send(200, parent_html, "text/html; charset=utf-8",
                                       {"Content-Security-Policy": "default-src 'self'; style-src 'self' 'unsafe-inline'; "
                                                                   "script-src 'self' 'unsafe-inline'; img-src 'self' data:"})
+                if method == "POST" and path == "/api/tv/msg_photo":
+                    return self._send(200, svc.tv_msg_photo(self._body()), "image/jpeg")
                 if len(parts) >= 3 and parts[:2] == ["api", "tv"] and method == "POST":
                     fn = {"sync": svc.tv_sync, "pair": svc.tv_pair, "pair_status": svc.tv_pair_status,
                           "unbind_all": svc.tv_unbind_all, "plans": svc.tv_plans, "order": svc.tv_order,
@@ -914,6 +993,8 @@ def make_handler(svc: Service):
                         return self._json(200, svc.parent_status(token))
                     if method == "POST" and action == "cmd" and len(parts) == 4:
                         return self._json(200, svc.parent_cmd(token, self._body()))
+                    if method == "POST" and action == "msg" and len(parts) == 4:
+                        return self._json(200, svc.parent_msg(token, self._body(MSG_BODY)))
                     if method == "POST" and action == "leave" and len(parts) == 4:
                         return self._json(200, svc.parent_leave(token))
                 raise ApiError(404, "not_found", "没有这个地址")

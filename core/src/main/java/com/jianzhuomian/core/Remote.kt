@@ -68,6 +68,39 @@ object Remote {
         }
     }
 
+    /** 取二进制内容（比如家人留言里的照片）。失败或超过 max 字节时返回 null */
+    fun fetch(path: String, body: JSONObject, max: Int = 1024 * 1024): ByteArray? {
+        if (!enabled) return null
+        val b = base ?: return null
+        return try {
+            val c = Net.open(URL(b.trimEnd('/') + path))
+            try {
+                c.requestMethod = "POST"
+                c.connectTimeout = 8000
+                c.readTimeout = 15000
+                c.doOutput = true
+                c.setRequestProperty("Content-Type", "application/json")
+                c.outputStream.use { it.write(body.toString().toByteArray()) }
+                if (c.responseCode != 200) return null
+                c.inputStream.use { s ->
+                    val out = java.io.ByteArrayOutputStream()
+                    val buf = ByteArray(16 * 1024)
+                    while (true) {
+                        val n = s.read(buf)
+                        if (n < 0) break
+                        out.write(buf, 0, n)
+                        if (out.size() > max) return null
+                    }
+                    out.toByteArray()
+                }
+            } finally {
+                c.disconnect()
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     /** 申请一个绑定二维码（10 分钟有效，只能扫一次） */
     fun pair(ctx: Context): Result = post("/api/tv/pair", identity(ctx))
 
