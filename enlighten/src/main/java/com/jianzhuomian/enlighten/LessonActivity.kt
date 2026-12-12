@@ -192,8 +192,12 @@ class LessonActivity : TvActivity() {
         if (h.caption.isNotEmpty()) right.addView(text(h.caption, 26f, K.SUB).apply { setPadding(0, dp(2), 0, 0) })
         val btns = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         btns.addView(pill("听一听") { Voice.sayAll(h.speak) })
+        // 识字课：可以看笔顺、跟着写
+        if (courseId.startsWith(Courses.HANZI) && h.big.length == 1 && Strokes.has(this, h.big)) {
+            btns.addView(pill("写一写") { startActivity(StrokeActivity.intent(this, h.big)) }, lp(WRAP, WRAP).apply { leftMargin = dp(16) })
+        }
         val nextBtn = pill("下一个 ▶") { next() }.apply { tag = "next" }
-        btns.addView(nextBtn, lp(WRAP, WRAP).apply { leftMargin = dp(20) })
+        btns.addView(nextBtn, lp(WRAP, WRAP).apply { leftMargin = dp(16) })
         right.addView(btns, lp(WRAP, WRAP).apply { topMargin = dp(20) })
         row.addView(right, lp(0, WRAP, 1f))
         stage.addView(row, FrameLayout.LayoutParams(MATCH, MATCH))
