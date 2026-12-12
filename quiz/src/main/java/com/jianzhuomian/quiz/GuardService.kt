@@ -90,6 +90,7 @@ class GuardService : Service() {
         RemoteSync.maybeSync(this) // 手机远程管理：屏幕亮着时才同步，关机后家长手机上显示"电视已关闭"
         val t = SystemClock.elapsedRealtime()
         Move.seen(t)
+        if (maybeBedtime(t)) return
         if (!Prefs.shouldLock()) { maybeMove(t); return }
         if (QuizActivity.visible || SettingsActivity.visible || Prefs.learning()) return
         val now = SystemClock.elapsedRealtime()
@@ -103,6 +104,27 @@ class GuardService : Service() {
         } catch (e: Exception) {
             Log.w(TAG, "弹出答题失败（可能缺少悬浮窗权限）", e)
         }
+    }
+
+    /** 作息提醒：睡前 10 分钟提醒一次；到了睡觉时间锁住（家长模式下不管）。弹了就返回 true（这次不再弹别的） */
+    private fun maybeBedtime(now: Long): Boolean {
+        if (com.jianzhuomian.core.Family.isParentMode()) return false
+        val s = Bedtime.current()
+        if (s == Bedtime.State.AWAKE) return false
+        if (BedtimeActivity.visible) return true
+        if (s == Bedtime.State.WARN) {
+            val key = Bedtime.warnKey()
+            if (Prefs.bedtimeWarned == key) return false
+            Prefs.bedtimeWarned = key
+        }
+        if (now - lastLaunch < RELAUNCH_GAP_MS) return true
+        lastLaunch = now
+        try {
+            startActivity(BedtimeActivity.intent(this, warn = s == Bedtime.State.WARN))
+        } catch (e: Exception) {
+            Log.w(TAG, "弹出作息提醒失败（可能缺少悬浮窗权限）", e)
+        }
+        return true
     }
 
     /** 连续看电视够久了：弹出「动一动」（答题优先，正在上课、家长模式时不弹） */

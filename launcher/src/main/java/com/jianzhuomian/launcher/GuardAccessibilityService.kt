@@ -193,11 +193,11 @@ class GuardAccessibilityService : AccessibilityService() {
         val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
         if (!pm.isInteractive) return
         val s = Peers.quizStatus() ?: return // 没装答题应用
-        if (!s.locked) return
+        if (!s.locked && !s.bedtime) return
         val now = SystemClock.elapsedRealtime()
         if (now - lastQuiz < QUIZ_GAP_MS) return
         lastQuiz = now
-        main.post { Peers.openQuiz(this) }
+        main.post { if (s.bedtime) Peers.openBedtime(this) else Peers.openQuiz(this) }
     }
 
     /** 前台这个包是不是"别的桌面"（原厂桌面/其他 launcher） */

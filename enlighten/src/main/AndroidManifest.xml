@@ -31,10 +31,12 @@
             </intent-filter>
         </activity>
 
+        <!-- 作息锁屏上「听个睡前故事再睡」直接打开睡前模式（同签名才能打开） -->
         <activity
             android:name=".StoryListActivity"
             android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|uiMode"
-            android:exported="false" />
+            android:exported="true"
+            android:permission="com.jianzhuomian.permission.FAMILY" />
         <activity
             android:name=".StoryActivity"
             android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|uiMode"

@@ -37,6 +37,12 @@ object Peers {
 
     fun openEnlighten(ctx: Context) = start(ctx, ENLIGHTEN, "$ENLIGHTEN.HomeActivity")
 
+    /** 作息提醒的锁屏（每日一练里） */
+    fun openBedtime(ctx: Context) = start(ctx, QUIZ, "$QUIZ.BedtimeActivity")
+
+    /** 启蒙乐园直接开始睡前模式（作息锁屏上「听个睡前故事再睡」） */
+    fun openBedtimeStories(ctx: Context) = start(ctx, ENLIGHTEN, "$ENLIGHTEN.StoryListActivity") { putExtra("auto_bedtime", true) }
+
     /** 启蒙乐园正在上课：这段时间答题守护不弹题（每 30 秒续一次，停下 90 秒后失效） */
     fun learning(): Boolean = Family.call(QUIZ, "learning") != null
 
@@ -75,6 +81,8 @@ class QuizStatus(b: Bundle) {
     val grade = b.getInt("grade", 3)
     /** 每日一练累计答对多少题（老版本的答题应用没有这一项，算 0） */
     val totalCorrect = b.getInt("total_correct", 0)
+    /** 到了睡觉时间（作息提醒），要锁住电视 */
+    val bedtime = b.getBoolean("bedtime", false)
 }
 
 class AppEntry(
