@@ -80,7 +80,8 @@ object Rewards {
     fun stats(ctx: Context, quizCorrect: Int): Stats {
         val p = ctx.getSharedPreferences("progress", Context.MODE_PRIVATE).all
         val stars = p.values.sumOf { (it as? Int) ?: 0 }
-        val done = p.filterValues { ((it as? Int) ?: 0) > 0 }.keys
+        // 小游戏的星星算进总星数，但不算「学完几课」
+        val done = p.filterValues { ((it as? Int) ?: 0) > 0 }.keys.filterNot { it.startsWith("game-") }.toSet()
         val courses = Learning.courses(ctx).count { c -> c.lessons.isNotEmpty() && c.lessons.all { it.id in done } }
         return Stats(stars, done.size, courses, streak(sp(ctx).getStringSet("days", emptySet()) ?: emptySet()), quizCorrect)
     }

@@ -103,7 +103,7 @@ object Phrases {
     }
 
     /** 每门课都会说的话：打包在应用里 */
-    fun common(): List<String> = PRAISE + AGAIN + (1..3).map { done(it) } + Rewards.phrases()
+    fun common(): List<String> = PRAISE + AGAIN + (1..3).map { done(it) } + Rewards.phrases() + Games.phrases()
 }
 
 /**

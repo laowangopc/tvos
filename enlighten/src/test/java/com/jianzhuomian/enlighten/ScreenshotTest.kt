@@ -202,6 +202,18 @@ class ScreenshotTest {
         snap(Robolectric.buildActivity(HomeActivity::class.java).setup().get(), "21-home-entry")
     }
 
+    /** 思维小游戏：列表、五个游戏、过关 */
+    @Test fun mindGames() {
+        Pro.override = true
+        val app = RuntimeEnvironment.getApplication()
+        Progress.save(app, Games.progressId("memory", 0), 3)
+        snap(Robolectric.buildActivity(GamesActivity::class.java).setup().resume().get(), "22-games")
+        for ((g, lv) in listOf("memory" to 1, "odd" to 0, "maze" to 1, "puzzle" to 1, "diff" to 1)) {
+            val a = Robolectric.buildActivity(GameActivity::class.java, GameActivity.intent(app, g, lv)).setup().get()
+            snap(a, "22-game-$g")
+        }
+    }
+
     @Test fun worldMap() {
         Pro.override = false
         snap(Robolectric.buildActivity(HomeActivity::class.java).setup().get(), "14-world-map")
