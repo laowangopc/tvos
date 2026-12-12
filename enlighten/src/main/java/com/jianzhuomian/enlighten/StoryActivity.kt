@@ -282,6 +282,7 @@ class StoryActivity : TvActivity() {
 
     private fun storyDone() {
         Stories.markHeard(this, story.id)
+        Diary.record(this, Diary.STORY, story.title)
         if (storyIdx + 1 < stories.size) { startStory(storyIdx + 1); return }
         if (bedtime) { goodnight(); return }
         showCenter("讲完啦", "按 OK 再听一遍，返回键回故事屋")

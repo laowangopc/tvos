@@ -304,8 +304,27 @@ def clean_report(r) -> dict | None:
         mistakes.append({"s": _text(m.get("s"), 10), "g": _int(m.get("g"), 0, 12), "q": _text(m.get("q"), 300),
                          "a": _text(m.get("a"), 120), "p": _text(m.get("p"), 120), "e": _text(m.get("e"), 300),
                          "t": _int(m.get("t"), 1, 999), "at": _int(m.get("at"), 0, 2**31)})
-    return {"days": days, "mistakes": mistakes, "mistake_total": _int(r.get("mistake_total"), 0, 10000),
-            "mastered": _int(r.get("mastered"), 0, 1000000), "grade": _int(r.get("grade"), 0, 12)}
+    out = {"days": days, "mistakes": mistakes, "mistake_total": _int(r.get("mistake_total"), 0, 10000),
+           "mastered": _int(r.get("mastered"), 0, 1000000), "grade": _int(r.get("grade"), 0, 12)}
+    kid = clean_kid(r.get("kid"))
+    if kid is not None:
+        out["kid"] = kid
+    return out
+
+
+def clean_kid(k) -> dict | None:
+    """启蒙乐园的学习日记：最近 14 天每天学了几课(l)、玩了几次游戏(g)、听了几个故事(s)，最近学的 10 样东西"""
+    if not isinstance(k, dict):
+        return None
+    days = []
+    for d in (k.get("days") or [])[:14] if isinstance(k.get("days"), list) else []:
+        if isinstance(d, dict) and DATE_RE.match(str(d.get("d", ""))):
+            days.append({"d": d["d"], **{x: _int(d.get(x), 0, 1000) for x in ("l", "g", "s")}})
+    recent = []
+    for x in (k.get("recent") or [])[:10] if isinstance(k.get("recent"), list) else []:
+        if isinstance(x, dict) and x.get("k") in ("l", "g", "s") and _text(x.get("t"), 30) and DATE_RE.match(str(x.get("d", ""))):
+            recent.append({"k": x["k"], "t": _text(x["t"], 30), "d": x["d"]})
+    return {"days": days, "recent": recent, **{x: _int(k.get(x), 0, 1000000) for x in ("stars", "lessons", "streak", "badges")}}
 
 
 class Service:

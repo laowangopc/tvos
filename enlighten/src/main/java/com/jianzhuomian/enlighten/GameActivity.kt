@@ -129,6 +129,7 @@ class GameActivity : TvActivity() {
     private fun win(stars: Int) {
         maze = null
         Progress.save(this, Games.progressId(game.id, level), stars)
+        Diary.record(this, Diary.GAME, "${game.name} 第 ${level + 1} 关")
         handler.postDelayed({ showWin(stars) }, 700)
     }
 

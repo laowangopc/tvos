@@ -130,7 +130,8 @@ object Study {
     // ---------------------------------------------------------------- 给家长看的报告
 
     /** 最近 14 天每天各科对错 + 错题本（最新的 30 道）+ 累计掌握的错题数 */
-    fun report(now: Long = System.currentTimeMillis()): JSONObject {
+    /** kid：启蒙乐园的学习日记（见 Peers.kidReport），放进报告里一起给家长看 */
+    fun report(now: Long = System.currentTimeMillis(), kid: String? = null): JSONObject {
         val d = days()
         val daysOut = JSONArray()
         val c = Calendar.getInstance().apply { timeInMillis = now }
@@ -149,10 +150,12 @@ object Study {
         return JSONObject().put("days", daysOut).put("mistakes", ms)
             .put("mistake_total", mistakes().size).put("mastered", sp.getInt("mastered", 0))
             .put("grade", Prefs.grade)
+            .apply { kid?.let { runCatching { JSONObject(it) }.getOrNull() }?.let { put("kid", it) } }
     }
 
     /** 报告有没有变（没变就不重复上传） */
-    fun reportStamp(): String = (sp.getString("days", "") + "|" + sp.getString("mistakes", "") + "|" + Prefs.grade).hashCode().toString()
+    fun reportStamp(kid: String? = null): String =
+        (sp.getString("days", "") + "|" + sp.getString("mistakes", "") + "|" + Prefs.grade + "|" + kid.orEmpty()).hashCode().toString()
 
     fun clear() = sp.edit().clear().apply()
 }

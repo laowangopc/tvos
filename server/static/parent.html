@@ -146,6 +146,16 @@
   .msgs .t { white-space: pre-line; word-break: break-word; }
   .msgs .m { display: flex; justify-content: space-between; color: var(--dim); font-size: 12px; margin-top: 2px; }
   .msgs .seen { color: var(--ok); }
+  /* 每周学习报告 */
+  .week { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .week .kpi { padding: 10px 8px; text-align: center; }
+  .week .kpi strong { font-size: 22px; display: block; }
+  .week .kpi em { font-style: normal; font-size: 11px; color: var(--dim); display: block; min-height: 16px; }
+  .week .kpi em.up { color: var(--ok); }
+  .wk-line { font-size: 14px; margin-top: 12px; }
+  .wk-recent { list-style: none; margin: 12px 0 0; padding: 0; }
+  .wk-recent li { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
+  .wk-recent li span:last-child { color: var(--dim); font-size: 12px; flex: none; }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -209,7 +219,19 @@
 
   <!-- 学习：报告和错题本 -->
   <div class="tab" data-tab="study" hidden>
-    <div class="section">最近 7 天</div>
+    <div class="section" id="weekTitle" hidden>这一周</div>
+    <section class="card" id="weekCard" hidden>
+      <div class="week">
+        <div class="kpi"><small>学习天数</small><strong id="wDays">0</strong><em id="wDaysD"></em></div>
+        <div class="kpi"><small>答题</small><strong id="wQuiz">0</strong><em id="wQuizD"></em></div>
+        <div class="kpi"><small>学了几课</small><strong id="wLessons">0</strong><em id="wLessonsD"></em></div>
+        <div class="kpi"><small>游戏·故事</small><strong id="wPlay">0</strong><em id="wPlayD"></em></div>
+      </div>
+      <div class="wk-line" id="wLine"></div>
+      <ul class="wk-recent" id="wRecent"></ul>
+    </section>
+
+    <div class="section">最近 7 天答题</div>
     <section class="card" id="reportCard">
       <div class="lock" id="reportLock" hidden>
         <b>开通家长会员，查看学习报告和错题本</b>
@@ -414,9 +436,60 @@
     let c = 0, x = 0;
     const since = dayKey(new Date(Date.now() - 6 * 86400000));
     for (const day of data.days || []) if (day.d >= since) for (const v of Object.values(day.s)) { c += v[0]; x += v[1]; }
-    head.textContent = c + x ? `最近 7 天答了 ${c + x} 题，正确率 ${Math.round((c / (c + x)) * 100)}%` : "最近 7 天还没有答题";
+    let l = 0;
+    for (const day of (data.kid && data.kid.days) || []) if (day.d >= since) l += day.l;
+    head.textContent = (c + x ? `最近 7 天答了 ${c + x} 题，正确率 ${Math.round((c / (c + x)) * 100)}%` : "最近 7 天还没有答题")
+      + (l ? `，学了 ${l} 课` : "");
     const n = data.mistake_total || (data.mistakes || []).length;
     sub.textContent = n ? `错题本里有 ${n} 道题，点开查看` : "各科正确率、错题，点开查看";
+  }
+
+  // 每周学习报告：这 7 天和前 7 天比，答题 + 启蒙乐园（学了几课、玩了几次游戏、听了几个故事）
+  function renderWeek(data) {
+    const kid = data.kid;
+    const days = (from, to) => { const a = []; for (let i = from; i <= to; i++) a.push(dayKey(new Date(Date.now() - i * 86400000))); return a; };
+    const quizBy = Object.fromEntries((data.days || []).map((x) => [x.d, Object.values(x.s).reduce((n, v) => n + v[0] + v[1], 0)]));
+    const kidBy = Object.fromEntries(((kid && kid.days) || []).map((x) => [x.d, x]));
+    const sum = (keys) => {
+      const o = { days: 0, quiz: 0, l: 0, g: 0, s: 0 };
+      for (const k of keys) {
+        const q = quizBy[k] || 0, d = kidBy[k] || { l: 0, g: 0, s: 0 };
+        o.quiz += q; o.l += d.l; o.g += d.g; o.s += d.s;
+        if (q + d.l + d.g + d.s > 0) o.days++;
+      }
+      return o;
+    };
+    const w = sum(days(0, 6)), p = sum(days(7, 13));
+    const any = w.days + p.days > 0 || (kid && (kid.recent || []).length);
+    $("weekTitle").hidden = $("weekCard").hidden = !any;
+    if (!any) return;
+    const delta = (id, a, b) => {
+      const e = $(id);
+      e.className = a > b ? "up" : "";
+      e.textContent = p.days === 0 ? "" : a > b ? `比上周 +${a - b}` : a < b ? `比上周 −${b - a}` : "和上周一样";
+    };
+    $("wDays").textContent = `${w.days}/7`; delta("wDaysD", w.days, p.days);
+    $("wQuiz").textContent = w.quiz; delta("wQuizD", w.quiz, p.quiz);
+    $("wLessons").textContent = w.l; delta("wLessonsD", w.l, p.l);
+    $("wPlay").textContent = w.g + w.s; delta("wPlayD", w.g + w.s, p.g + p.s);
+    const bits = [];
+    if (kid) {
+      if (kid.streak > 1) bits.push(`已经连续学习 ${kid.streak} 天`);
+      bits.push(`一共得了 ${kid.stars} 颗星` + (kid.badges ? `、${kid.badges} 枚奖章` : ""));
+    }
+    const praise = w.days >= 5 ? "这周很用功，记得夸夸孩子！" : w.days >= 3 ? "保持得不错。" : w.days > 0 ? "这周学得少了一点，可以陪孩子一起学一课。" : "这周还没有学习记录。";
+    $("wLine").textContent = (bits.length ? bits.join("，") + "。" : "") + praise;
+    const ul = $("wRecent");
+    ul.textContent = "";
+    const icon = { l: "📘", g: "🧩", s: "📖" };
+    const today = dayKey(new Date()), yest = dayKey(new Date(Date.now() - 86400000));
+    for (const x of ((kid && kid.recent) || []).slice(0, 6)) {
+      const li = document.createElement("li");
+      li.innerHTML = "<span></span><span></span>";
+      li.firstChild.textContent = `${icon[x.k] || ""} ${x.t}`;
+      li.lastChild.textContent = x.d === today ? "今天" : x.d === yest ? "昨天" : x.d.slice(5).replace("-", "/");
+      ul.appendChild(li);
+    }
   }
 
   function renderReport(r) {
@@ -424,8 +497,9 @@
     $("reportLock").hidden = !r.locked;
     $("report").hidden = r.locked;
     $("mistakeTitle").hidden = $("mistakeCard").hidden = r.locked;
-    if (r.locked) return;
+    if (r.locked) { $("weekTitle").hidden = $("weekCard").hidden = true; return; }
     const data = r.data || { days: [], mistakes: [] };
+    renderWeek(data);
     const byDay = Object.fromEntries((data.days || []).map((x) => [x.d, x.s]));
     // 最近 7 天（按手机的日期）
     const week = [];
