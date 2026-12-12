@@ -31,7 +31,9 @@ class PhrasesTest {
             }
         }
         File("build").mkdirs()
-        File("build/phrases.txt").writeText(Phrases.all(courses).joinToString("\n") { Voice.file(it) + "\t" + it } + "\n")
+        val stories = Stories.parse(File("src/main/assets/course/stories.json").readText())
+        File("build/phrases.txt").writeText((Phrases.all(courses) + Stories.phrases(stories)).distinct()
+            .joinToString("\n") { Voice.file(it) + "\t" + it } + "\n")
         // 每门课要用的文件（插图 + 录音），给 tools/build_content.py 决定哪些打包、哪些放到服务器上下载
         val packs = org.json.JSONObject()
         // 地图（乐园大地图、各门课的图标、复习宝箱）打包在应用里；各门课的闯关背景跟着课程下载。
@@ -43,6 +45,9 @@ class PhrasesTest {
         for (c in courses) cs.put(c.id, org.json.JSONArray(
             (c.images - "review_chest").filter(::art).sorted().map { "img/$it.webp" } +
                 listOf("bg_${c.id}").filter(::art).map { "img/$it.webp" } + c.phrases.map { Voice.file(it) }.distinct()))
+        // 睡前故事：插图和录音一个下载包
+        cs.put(Stories.PACK, org.json.JSONArray(Stories.images(stories).filter(::art).map { "img/$it.webp" } +
+            Stories.phrases(stories).map { Voice.file(it) }.distinct()))
         packs.put("courses", cs)
         File("build/packs.json").writeText(packs.toString(1))
     }
