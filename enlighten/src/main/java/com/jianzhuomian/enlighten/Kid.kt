@@ -68,6 +68,11 @@ object Pics {
         }
     }
 
+    /** 应用里自带的内容插图（识字第 1 级的图，不联网也有）：小游戏用 */
+    fun bundledContent(ctx: Context): List<String> = ctx.assets.list("img").orEmpty()
+        .filter { it.endsWith(".webp") && !Regex("^(map_|icon_|bg_|storycover_|review_chest)").containsMatchIn(it) }
+        .map { it.removeSuffix(".webp") }
+
     fun has(ctx: Context, img: String) = try {
         ctx.assets.open("img/$img.webp").close(); true
     } catch (_: Exception) {

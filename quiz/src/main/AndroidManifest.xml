@@ -49,6 +49,16 @@
             android:permission="com.jianzhuomian.permission.FAMILY"
             android:taskAffinity="com.jianzhuomian.quiz.lock" />
 
+        <!-- 作息提醒的锁屏：桌面的无障碍守护也会叫它（同签名才能打开） -->
+        <activity
+            android:name=".BedtimeActivity"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|uiMode"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:permission="com.jianzhuomian.permission.FAMILY"
+            android:taskAffinity="com.jianzhuomian.quiz.lock" />
+
         <!-- 动一动：和答题一样用独立任务栈，做完回到孩子原来在看的应用 -->
         <activity
             android:name=".MoveActivity"

@@ -63,6 +63,10 @@ object RemoteSync {
             .put("today_correct", Prefs.todayCorrect)
             .put("today_wrong", Prefs.todayWrong)
             .put("grade", Prefs.grade)
+            .put("bedtime_on", Prefs.bedtimeOn)
+            .put("bedtime_sleep", Prefs.bedtimeSleep)
+            .put("bedtime_wake", Prefs.bedtimeWake)
+            .put("bedtime_now", Bedtime.current(now) == Bedtime.State.SLEEP)
     }
 
     private const val REPORT_EVERY_MS = 30 * 60_000L
@@ -157,6 +161,21 @@ object RemoteSync {
                 Prefs.questionsPerUnlock = minutes
             }
             "lock_now" -> Prefs.lockNow()
+            // 作息提醒：minutes 是一天里的第几分钟；睡觉时间传 -1 表示关闭
+            "set_bedtime" -> {
+                if (minutes == -1) { Prefs.bedtimeOn = false; return true }
+                if (minutes !in 0 until 24 * 60) return false
+                Prefs.bedtimeSleep = minutes; Prefs.bedtimeOn = true
+            }
+            "set_wake" -> {
+                if (minutes !in 0 until 24 * 60) return false
+                Prefs.bedtimeWake = minutes
+            }
+            // 家长在手机上「今晚晚点睡」：临时解锁多少分钟
+            "bedtime_free" -> {
+                if (minutes !in 1..180) return false
+                Prefs.bedtimeFreeUntil = now + minutes * 60_000L
+            }
             else -> return false
         }
         return true

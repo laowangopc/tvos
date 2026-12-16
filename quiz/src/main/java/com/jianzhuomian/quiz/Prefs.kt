@@ -34,6 +34,26 @@ object Prefs {
         get() = sp.getInt("move_every", 30)
         set(v) = sp.edit().putInt("move_every", v).apply()
 
+    // ---- 作息提醒（Bedtime）
+    var bedtimeOn: Boolean
+        get() = sp.getBoolean("bedtime_on", false)
+        set(v) = sp.edit().putBoolean("bedtime_on", v).apply()
+    /** 睡觉时间、起床时间（一天里的第几分钟） */
+    var bedtimeSleep: Int
+        get() = sp.getInt("bedtime_sleep", 21 * 60)
+        set(v) = sp.edit().putInt("bedtime_sleep", v).apply()
+    var bedtimeWake: Int
+        get() = sp.getInt("bedtime_wake", 7 * 60)
+        set(v) = sp.edit().putInt("bedtime_wake", v).apply()
+    /** 家长临时解锁、听睡前故事：到这个时间之前不锁 */
+    var bedtimeFreeUntil: Long
+        get() = sp.getLong("bedtime_free_until", 0L)
+        set(v) = sp.edit().putLong("bedtime_free_until", v).apply()
+    /** 今天提醒过了（Bedtime.warnKey） */
+    var bedtimeWarned: String
+        get() = sp.getString("bedtime_warned", "")!!
+        set(v) = sp.edit().putString("bedtime_warned", v).apply()
+
     /** 每轮需要答对几道题 */
     var questionsPerUnlock: Int
         get() = sp.getInt("count", 3)
