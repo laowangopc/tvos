@@ -116,7 +116,7 @@ class FlowTest(ServerCase):
         self.assertNotIn("locked", st)
         self.assertNotIn("today_wrong", st)
         self.assertNotIn("evil", st)
-        self.assertEqual(7 * 86400, st["free_left"])
+        self.assertGreaterEqual(st["free_left"], 7 * 86400 - 5)  # 状态页会扣掉上报以来过去的几秒
         self.assertEqual(2, st["need"])
 
     def test_bad_commands(self):
