@@ -345,7 +345,12 @@ class LessonActivity : TvActivity() {
             setImageBitmap(Pics.get(this@LessonActivity, p.img, p.word, dp(172)))
             background = kidCard(28); setPadding(dp(10), dp(10), dp(10), dp(10))
         } to lp(dp(192), dp(192))
-        is Prompt.BigChar -> text(p.c, bigSize(p.c, 120f, 620f), K.INK, bold = true).oneLine().apply {
+        // 应用题这样的长句子：分两行写、字大一点
+        is Prompt.BigChar -> if (p.c.length > 14) text(p.c, 32f, K.INK, bold = true).apply {
+            gravity = Gravity.CENTER; maxLines = 2; setLineSpacing(0f, 1.2f)
+            background = kidCard(24); setPadding(dp(28), dp(14), dp(28), dp(14))
+        } to lp(dp(720), WRAP)
+        else text(p.c, bigSize(p.c, 120f, 620f), K.INK, bold = true).oneLine().apply {
             includeFontPadding = false; gravity = Gravity.CENTER
         } to lp(WRAP, WRAP)
         is Prompt.Count -> ShapesView(this, p.shape, p.color, p.n).apply { background = kidCard(28) } to lp(dp(600), dp(168))
@@ -368,7 +373,8 @@ class LessonActivity : TvActivity() {
             for (o in p.items) addView(ShapesView(context, o.shape, o.color, 1), lp(dp(92), dp(92)))
             addView(text("？", 64f, K.FOCUS, bold = true).apply { gravity = Gravity.CENTER }, lp(dp(92), dp(92)))
         } to lp(WRAP, WRAP)
-        is Prompt.Clock -> ClockView(this, p.hour) to lp(dp(180), dp(180))
+        is Prompt.Clock -> ClockView(this, p.hour, p.minute) to lp(dp(180), dp(180))
+        is Prompt.Money -> MoneyView(this, p.items).apply { background = kidCard(28) } to lp(dp(620), dp(170))
         Prompt.None -> null
     }
 
@@ -381,6 +387,7 @@ class LessonActivity : TvActivity() {
             setPadding(dp(16), dp(16), dp(16), dp(16))
         }
         is Opt.Shapes -> ShapesView(this, o.shape, o.color, o.count).apply { setPadding(dp(12), dp(12), dp(12), dp(12)) }
+        is Opt.Money -> MoneyView(this, listOf(o.jiao)).apply { setPadding(dp(12), dp(12), dp(12), dp(12)) }
     }.apply {
         isFocusable = true
         background = kidCard(32)

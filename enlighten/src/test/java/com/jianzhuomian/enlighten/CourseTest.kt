@@ -35,7 +35,7 @@ class CourseTest {
                     is Prompt.Count -> assertEquals(p.n, (s.options[s.answer] as Opt.Num).n)
                     is Prompt.Sum -> assertEquals(p.a + p.b, (s.options[s.answer] as Opt.Num).n)
                     is Prompt.Minus -> assertEquals(p.a - p.b, (s.options[s.answer] as Opt.Num).n)
-                    is Prompt.Clock -> assertEquals("${p.hour} 点", (s.options[s.answer] as Opt.Text).t)
+                    is Prompt.Clock -> assertEquals("${p.hour} 点" + if (p.minute == 30) "半" else "", (s.options[s.answer] as Opt.Text).t)
                     is Prompt.Pattern -> {
                         // 规律：第 6 个和周期前面的一样
                         val seq = p.items
@@ -85,7 +85,7 @@ class CourseTest {
     }
 
     @Test fun allCoursesPresent() {
-        assertEquals(listOf("hanzi", "hanzi2", "hanzi3", "hanzi4", "pinyin", "math", "poems", "english", "english2") + Courses.WORD_FILES.drop(1), courses.map { it.id })
+        assertEquals(listOf("hanzi", "hanzi2", "hanzi3", "hanzi4", "pinyin", "math", "math2", "poems", "english", "english2") + Courses.WORD_FILES.drop(1), courses.map { it.id })
         // 每级识字是 5 的倍数（每课 5 个字），字不重复，各级之间也不重复
         for (c in content.hanzi) { assertEquals(0, c.size % 5); assertEquals(c.size, c.map { it.c }.toSet().size) }
         val all = content.hanzi.flatten().map { it.c }
@@ -241,6 +241,41 @@ class CourseTest {
                 }
                 else -> {}
             }
+        }
+    }
+
+    // ---------------------------------------------------------------- 数学进阶
+
+    @Test fun math2AnswersAreRight() {
+        val r = Random(7)
+        repeat(300) {
+            for (carry in listOf(true, false)) {
+                val s = Courses.add20(r, carry)
+                val (a, b) = Regex("(\\d+) ＋ (\\d+)").find((s.prompt as Prompt.BigChar).c)!!.destructured
+                assertEquals(a.toInt() + b.toInt(), (s.options[s.answer] as Opt.Num).n)
+                assertEquals("进位：$a + $b", carry, a.toInt() % 10 + b.toInt() % 10 >= 10)
+                assertTrue(a.toInt() + b.toInt() in 11..20)
+            }
+            val m = Courses.minus20(r)
+            val (a, b) = Regex("(\\d+) － (\\d+)").find((m.prompt as Prompt.BigChar).c)!!.destructured
+            assertEquals(a.toInt() - b.toInt(), (m.options[m.answer] as Opt.Num).n)
+            val c = Courses.compareSign(r)
+            val (x, y) = Regex("(\\d+)\\s+○\\s+(\\d+)").find((c.prompt as Prompt.BigChar).c)!!.destructured
+            val want = when { x.toInt() > y.toInt() -> "＞"; x.toInt() < y.toInt() -> "＜"; else -> "＝" }
+            assertEquals(want, (c.options[c.answer] as Opt.Text).t)
+            val money = Courses.money(r, total = true)
+            val sum = (money.prompt as Prompt.Money).items.sum() / 10
+            assertEquals("$sum 元", (money.options[money.answer] as Opt.Text).t)
+            assertTrue(sum <= 20)
+            val clk = Courses.clockHalf(r)
+            val p = clk.prompt as Prompt.Clock
+            assertEquals(if (p.minute == 30) "${p.hour} 点半" else "${p.hour} 点", (clk.options[clk.answer] as Opt.Text).t)
+            assertEquals(clk.options.size, clk.options.map { (it as Opt.Text).t }.toSet().size)
+        }
+        Courses.WORD_PROBLEMS.forEach { w ->
+            val n = Regex("\\d+").findAll(w.q).map { it.value.toInt() }.toList()
+            assertEquals(w.q, 2, n.size)
+            assertTrue(w.q, w.a == n[0] + n[1] || w.a == n[0] - n[1])
         }
     }
 }

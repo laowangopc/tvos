@@ -202,6 +202,16 @@ class ScreenshotTest {
         snap(Robolectric.buildActivity(HomeActivity::class.java).setup().get(), "21-home-entry")
     }
 
+    /** 数学进阶：进位加法、比大小、认识钱、数钱、半点、应用题 */
+    @Test fun math2() {
+        Pro.override = true
+        val app = RuntimeEnvironment.getApplication()
+        val lessons = Learning.courses(app).first { it.id == Courses.MATH2 }.lessons
+        for ((n, name) in listOf(3 to "add", 5 to "compare", 6 to "money", 7 to "count-money", 8 to "half", 9 to "word")) {
+            snap(lesson(Courses.MATH2, lessons.indexOfFirst { it.id == "math2-$n" }), "23-math2-$name")
+        }
+    }
+
     /** 思维小游戏：列表、五个游戏、过关 */
     @Test fun mindGames() {
         Pro.override = true
