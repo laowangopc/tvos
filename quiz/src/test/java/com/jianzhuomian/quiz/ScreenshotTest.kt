@@ -47,6 +47,17 @@ class ScreenshotTest {
         FileOutputStream(File(dir, "$name.png")).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
+    /** 作息提醒：睡前提醒、到点锁屏 */
+    @Test
+    fun bedtime() {
+        Prefs.bedtimeOn = true; Prefs.bedtimeSleep = 21 * 60; Prefs.bedtimeWake = 7 * 60
+        snap(Robolectric.buildActivity(BedtimeActivity::class.java, BedtimeActivity.intent(RuntimeEnvironment.getApplication(), warn = true)).setup().get(), "11-bedtime-warn")
+        // 锁屏：把睡觉时间设成「现在」，否则一打开发现不在睡觉时间就自己关了
+        val now = Bedtime.nowMinutes()
+        Prefs.bedtimeSleep = (now + 24 * 60 - 60) % (24 * 60); Prefs.bedtimeWake = (now + 60) % (24 * 60); Prefs.bedtimeFreeUntil = 0
+        snap(Robolectric.buildActivity(BedtimeActivity::class.java, BedtimeActivity.intent(RuntimeEnvironment.getApplication(), warn = false)).setup().get(), "11-bedtime-lock")
+    }
+
     /** 动一动：开场、做动作、做完 */
     @Test
     fun move() {

@@ -20,14 +20,21 @@ import com.jianzhuomian.core.*
  * 前 [Stories.FREE] 个故事免费，其余是会员故事。
  */
 class StoryListActivity : TvActivity() {
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // 作息锁屏上选了「听个睡前故事再睡」：直接开始睡前模式
+        if (intent.getBooleanExtra("auto_bedtime", false)) {
+            val list = Stories.bedtimePick(Stories.all(this), Pro.on(this), Stories.heard(this))
+            startActivity(StoryActivity.intent(this, list.map { it.id }, bedtime = true))
+            finish(); return
+        }
         render()
     }
 
     override fun onResume() {
         super.onResume()
-        render()
+        if (!isFinishing) render()
     }
 
     private fun render() {

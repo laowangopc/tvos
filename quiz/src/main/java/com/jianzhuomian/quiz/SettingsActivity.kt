@@ -115,6 +115,16 @@ class SettingsActivity : TvActivity() {
             }
         }
 
+        header("作息提醒")
+        toggle("bedtime", "到点提醒睡觉", { Prefs.bedtimeOn },
+            sub = "睡前 ${Bedtime.WARN_MIN} 分钟提醒一次，到了睡觉时间锁住电视，直到起床时间。只在孩子模式下生效，家长输入密码可以临时解锁") {
+            Prefs.bedtimeOn = it; render("bedtime")
+        }
+        if (Prefs.bedtimeOn) {
+            choice("bed_sleep", "睡觉时间", Bedtime.SLEEP_CHOICES, { Bedtime.hm(it) }, { Prefs.bedtimeSleep }) { Prefs.bedtimeSleep = it }
+            choice("bed_wake", "起床时间", Bedtime.WAKE_CHOICES, { Bedtime.hm(it) }, { Prefs.bedtimeWake }) { Prefs.bedtimeWake = it }
+        }
+
         header("动一动")
         choice("move", "看电视时起来活动", Move.CHOICES, { if (it == 0) "关闭" else "每 $it 分钟" }, { Prefs.moveEvery },
             sub = "连续看一段时间后，猫头鹰带着做 1 分钟伸展、看远处，保护眼睛。只在孩子模式下生效") { Prefs.moveEvery = it }

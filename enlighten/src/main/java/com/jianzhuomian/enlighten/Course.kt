@@ -25,6 +25,8 @@ sealed class Opt {
     data class Num(val n: Int) : Opt()
     /** count 个同样的形状（比多少时是一组） */
     data class Shapes(val shape: Shape, val color: Int, val count: Int = 1) : Opt()
+    /** 一张钱（按角算） */
+    data class Money(val jiao: Int) : Opt()
 
     /** 选项的读法（焦点移到这个选项上时读出来） */
     val spoken: String get() = when (this) {
@@ -33,6 +35,7 @@ sealed class Opt {
         is Pic -> word
         is Num -> n.toString()
         is Shapes -> if (count == 1) shape.label else "$count 个"
+        is Money -> MoneyView.name(jiao)
     }
 }
 
@@ -49,8 +52,10 @@ sealed class Prompt {
     data class Minus(val a: Int, val b: Int, val shape: Shape, val color: Int) : Prompt()
     /** 找规律：一排形状，最后一个是问号 */
     data class Pattern(val items: List<Opt.Shapes>) : Prompt()
-    /** 认钟表：整点 */
-    data class Clock(val hour: Int) : Prompt()
+    /** 认钟表：整点、半点 */
+    data class Clock(val hour: Int, val minute: Int = 0) : Prompt()
+    /** 几张钱（按角算） */
+    data class Money(val items: List<Int>) : Prompt()
     object None : Prompt()
 }
 
@@ -103,7 +108,7 @@ object Phrases {
     }
 
     /** 每门课都会说的话：打包在应用里 */
-    fun common(): List<String> = PRAISE + AGAIN + (1..3).map { done(it) } + Rewards.phrases() + Strokes.phrases()
+    fun common(): List<String> = PRAISE + AGAIN + (1..3).map { done(it) } + Rewards.phrases() + Strokes.phrases() + Games.phrases()
 }
 
 /**
@@ -221,7 +226,7 @@ object Courses {
     fun all(c: Content): List<Course> =
         c.hanzi.mapIndexed { i, list -> hanzi(list, i + 1, c.hanzi.take(i).flatten()) } +
             listOfNotNull(if (c.pinyin.isEmpty()) null else pinyin(c.pinyin, c.hanzi.firstOrNull().orEmpty())) +
-            math() +
+            math() + math2() +
             listOfNotNull(if (c.poems.isEmpty()) null else poems(c.poems)) +
             c.words.flatMapIndexed { i, w ->
                 // 英语进阶排在英语启蒙后面
@@ -775,5 +780,148 @@ object Courses {
         } else {
             Step.Choice(Prompt.Picture(x.img, x.zh), WHICH_SENTENCE, group.map { Opt.Text(it.en) }, group.indexOf(x), readOnFocus = true)
         }
+    }
+
+    // ---------------------------------------------------------------- 数学进阶：20 以内、比大小、人民币、半点、应用题
+
+    const val MATH2 = "math2"
+    const val COMPARE_SIGN = "比一比，中间该填哪个符号？"
+    const val HOW_MUCH = "数一数，一共是多少钱？"
+    const val YUAN_IS = "1 元等于几角？"
+    fun findMoney(jiao: Int) = "找一找，哪个是${MoneyView.name(jiao).replace(" ", "")}？"
+    fun findNum(n: Int) = "找一找，哪个是 $n？"
+    fun addAsk(a: Int, b: Int) = "$a 加 $b 等于几？"
+    fun minusAsk(a: Int, b: Int) = "$a 减 $b 等于几？"
+    fun halfHour(h: Int) = "$h 点半"
+    fun clockLabel(h: Int, half: Boolean) = if (half) halfHour(h) else "$h 点"
+
+    /** 应用题（一步加减，答案都在 20 以内） */
+    class WordProblem(val q: String, val a: Int)
+    val WORD_PROBLEMS = listOf(
+        WordProblem("树上有 5 只小鸟，又飞来 3 只，现在有几只？", 8),
+        WordProblem("盘子里有 9 个苹果，吃掉了 4 个，还剩几个？", 5),
+        WordProblem("小明有 6 支铅笔，妈妈又给了他 7 支，一共有几支？", 13),
+        WordProblem("池塘里有 12 只鸭子，游走了 5 只，还剩几只？", 7),
+        WordProblem("左边有 8 个气球，右边有 8 个气球，一共有几个？", 16),
+        WordProblem("书架上有 15 本书，借走了 6 本，还剩几本？", 9),
+        WordProblem("小兔采了 9 个蘑菇，又采了 4 个，一共采了几个？", 13),
+        WordProblem("车上有 11 个人，下去了 3 个，车上还有几个人？", 8),
+        WordProblem("花园里有 7 朵红花和 6 朵黄花，一共有几朵花？", 13),
+        WordProblem("妈妈买了 10 个鸡蛋，用掉了 4 个，还剩几个？", 6),
+        WordProblem("小猫钓了 5 条鱼，小狗钓了 9 条鱼，它们一共钓了几条？", 14),
+        WordProblem("教室里有 18 把椅子，搬走了 9 把，还剩几把？", 9),
+        WordProblem("哥哥有 12 颗糖，分给弟弟 5 颗，哥哥还有几颗？", 7),
+        WordProblem("一排种了 8 棵树，又种了 8 棵，一共种了几棵？", 16),
+        WordProblem("小红跳绳跳了 9 下，又跳了 9 下，一共跳了几下？", 18),
+        WordProblem("瓶子里有 14 颗星星，拿出了 7 颗，还剩几颗？", 7),
+    )
+
+    private val MATH2_LESSONS = listOf(
+        MathLesson("认数字", "11 到 20") { findNum20(it) },
+        MathLesson("加一加", "不进位") { add20(it, carry = false) },
+        MathLesson("加一加", "进位加法") { add20(it, carry = true) },
+        MathLesson("减一减", "20 以内") { minus20(it) },
+        MathLesson("比大小", "＞ ＜ ＝") { compareSign(it) },
+        MathLesson("认识钱", "元和角") { money(it, total = false) },
+        MathLesson("数钱", "一共多少钱") { money(it, total = true) },
+        MathLesson("认钟表", "整点和半点") { clockHalf(it) },
+        MathLesson("应用题", "想一想，算一算") { wordProblem(it) },
+    )
+
+    fun math2(): Course {
+        val plain = MATH2_LESSONS.mapIndexed { i, m -> Lesson("$MATH2-${i + 1}", m.title, m.sub) { r -> List(8) { m.gen(r) } } }
+        val lessons = withReviews(MATH2, plain) { k, group ->
+            val gens = group.map { MATH2_LESSONS[it].gen }
+            Lesson("$MATH2-r$k", "闯关复习 $k", group.joinToString("、") { MATH2_LESSONS[it].title }, cover = "review_chest", review = true) { r ->
+                List(REVIEW_QUESTIONS) { gens[it % gens.size](r) }.shuffled(r)
+            }
+        }
+        return Course(MATH2, "数学进阶", "20 以内加减、认识钱、半点、应用题", COLORS[2], lessons, math2Phrases(), setOf("review_chest"))
+    }
+
+    private fun math2Phrases(): Set<String> {
+        val out = LinkedHashSet<String>()
+        for (n in 11..20) { out += findNum(n); out += n.toString() }
+        for (a in 1..19) for (b in 1..(20 - a)) if (a + b > 10) out += addAsk(a, b)
+        for (a in 11..20) for (b in 1..a) if (a - b >= 0) out += minusAsk(a, b)
+        out += COMPARE_SIGN; out += HOW_MUCH; out += YUAN_IS; out += WHAT_TIME
+        for (j in MONEY) { out += findMoney(j); out += MoneyView.name(j) }
+        for (y in 1..20) out += "$y 元"
+        for (j in listOf(5, 10, 100)) out += "$j 角"
+        for (h in 1..12) { out += halfHour(h); out += "$h 点" }
+        WORD_PROBLEMS.forEach { out += it.q }
+        return out
+    }
+
+    /** 1 角、5 角、1 元、5 元、10 元、20 元（按角算） */
+    val MONEY = listOf(1, 5, 10, 50, 100, 200)
+
+    fun findNum20(r: Random): Step.Choice {
+        val n = r.nextInt(11, 21)
+        val (opts, ans) = numbers(n, 11..20, r, 4, max = 20)
+        return Step.Choice(Prompt.Listen, findNum(n), opts, ans)
+    }
+
+    /** carry：个位相加满十（8 + 5）；不进位（12 + 5） */
+    fun add20(r: Random, carry: Boolean): Step.Choice {
+        var a: Int; var b: Int
+        while (true) {
+            a = r.nextInt(1, 20); b = r.nextInt(1, 20)
+            if (a + b > 20 || a + b <= 10) continue
+            val c = a % 10 + b % 10 >= 10
+            if (c == carry) break
+        }
+        val (opts, ans) = numbers(a + b, 11..20, r, 4, max = 20)
+        return Step.Choice(Prompt.BigChar("$a ＋ $b ＝ ？"), addAsk(a, b), opts, ans, readOnFocus = true)
+    }
+
+    fun minus20(r: Random): Step.Choice {
+        val a = r.nextInt(11, 21); val b = r.nextInt(1, a)
+        val (opts, ans) = numbers(a - b, 1..20, r, 4, max = 20)
+        return Step.Choice(Prompt.BigChar("$a － $b ＝ ？"), minusAsk(a, b), opts, ans, readOnFocus = true)
+    }
+
+    fun compareSign(r: Random): Step.Choice {
+        val a = r.nextInt(1, 21)
+        val b = if (r.nextInt(5) == 0) a else r.nextInt(1, 21)
+        val sign = when { a > b -> "＞"; a < b -> "＜"; else -> "＝" }
+        val opts = listOf("＞", "＜", "＝")
+        return Step.Choice(Prompt.BigChar("$a  ○  $b"), COMPARE_SIGN, opts.map { Opt.Text(it) }, opts.indexOf(sign))
+    }
+
+    /** total = false：听名字找钱；true：几张钱一共多少元 */
+    fun money(r: Random, total: Boolean): Step.Choice {
+        if (!total) {
+            if (r.nextInt(6) == 0) {
+                val opts = listOf("10 角", "5 角", "100 角").shuffled(r)
+                return Step.Choice(Prompt.None, YUAN_IS, opts.map { Opt.Text(it) }, opts.indexOf("10 角"), readOnFocus = true)
+            }
+            val group = MONEY.shuffled(r).take(4)
+            val j = group[r.nextInt(group.size)]
+            return Step.Choice(Prompt.None, findMoney(j), group.map { Opt.Money(it) }, group.indexOf(j))
+        }
+        // 只用元：1 元、5 元、10 元，一共不超过 20 元
+        var items: List<Int>
+        do {
+            items = List(r.nextInt(2, 5)) { listOf(10, 10, 50, 100).random(r) }
+        } while (items.sum() > 200)
+        val yuan = items.sum() / 10
+        val nums = ((maxOf(1, yuan - 4)..minOf(20, yuan + 4)).filter { it != yuan }.shuffled(r).take(3) + yuan).shuffled(r)
+        return Step.Choice(Prompt.Money(items.sortedDescending()), HOW_MUCH, nums.map { Opt.Text("$it 元") }, nums.indexOf(yuan), readOnFocus = true)
+    }
+
+    fun clockHalf(r: Random): Step.Choice {
+        val h = r.nextInt(1, 13)
+        val half = r.nextBoolean()
+        // 干扰项：同一个钟点的另一种（3 点 / 3 点半）和相邻的钟点
+        val near = if (h == 12) 1 else h + 1
+        val opts = listOf(clockLabel(h, half), clockLabel(h, !half), clockLabel(near, half)).distinct().shuffled(r)
+        return Step.Choice(Prompt.Clock(h, if (half) 30 else 0), WHAT_TIME, opts.map { Opt.Text(it) }, opts.indexOf(clockLabel(h, half)), readOnFocus = true)
+    }
+
+    fun wordProblem(r: Random): Step.Choice {
+        val w = WORD_PROBLEMS.random(r)
+        val (opts, ans) = numbers(w.a, 1..20, r, 4, max = 20)
+        return Step.Choice(Prompt.BigChar(w.q), w.q, opts, ans, readOnFocus = true)
     }
 }

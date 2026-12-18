@@ -212,6 +212,28 @@ class ScreenshotTest {
         snap(lesson(Courses.HANZI, 0), "24-learn-write-button")
     }
 
+    /** 数学进阶：进位加法、比大小、认识钱、数钱、半点、应用题 */
+    @Test fun math2() {
+        Pro.override = true
+        val app = RuntimeEnvironment.getApplication()
+        val lessons = Learning.courses(app).first { it.id == Courses.MATH2 }.lessons
+        for ((n, name) in listOf(3 to "add", 5 to "compare", 6 to "money", 7 to "count-money", 8 to "half", 9 to "word")) {
+            snap(lesson(Courses.MATH2, lessons.indexOfFirst { it.id == "math2-$n" }), "23-math2-$name")
+        }
+    }
+
+    /** 思维小游戏：列表、五个游戏、过关 */
+    @Test fun mindGames() {
+        Pro.override = true
+        val app = RuntimeEnvironment.getApplication()
+        Progress.save(app, Games.progressId("memory", 0), 3)
+        snap(Robolectric.buildActivity(GamesActivity::class.java).setup().resume().get(), "22-games")
+        for ((g, lv) in listOf("memory" to 1, "odd" to 0, "maze" to 1, "puzzle" to 1, "diff" to 1)) {
+            val a = Robolectric.buildActivity(GameActivity::class.java, GameActivity.intent(app, g, lv)).setup().get()
+            snap(a, "22-game-$g")
+        }
+    }
+
     @Test fun worldMap() {
         Pro.override = false
         snap(Robolectric.buildActivity(HomeActivity::class.java).setup().get(), "14-world-map")
