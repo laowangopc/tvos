@@ -70,6 +70,18 @@ object RemoteSync {
     }
 
     private const val REPORT_EVERY_MS = 30 * 60_000L
+    private const val KID_EVERY_MS = 5 * 60_000L
+    @Volatile private var kidAt = 0L
+    @Volatile private var kidJson: String? = null
+
+    /** 启蒙乐园学了什么：问它要学习日记（没装就没有）。跨应用调用，最多 5 分钟问一次 */
+    private fun kidReport(ctx: Context): String? {
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (kidAt != 0L && now - kidAt < KID_EVERY_MS) return kidJson
+        kidAt = now
+        kidJson = if (Peers.installed(ctx, Peers.ENLIGHTEN)) runCatching { Peers.kidReport() }.getOrNull() else null
+        return kidJson
+    }
 
     /**
      * 学习报告：只在开通了会员、并且绑定了家长手机时上传；内容没变就不重复传（最多半小时补传一次）。
@@ -79,10 +91,11 @@ object RemoteSync {
         if (sp.getInt("parents", 0) <= 0 || !License.has(ctx, Study.FEATURE)) return null
         if (!com.jianzhuomian.core.Legal.accepted(com.jianzhuomian.core.Legal.REPORT_VERSION)) return null // 家长还没同意新版隐私政策
         Study.init(ctx)
-        val stamp = Study.reportStamp()
+        val kid = kidReport(ctx)
+        val stamp = Study.reportStamp(kid)
         val fresh = System.currentTimeMillis() - sp.getLong("report_at", 0) < REPORT_EVERY_MS
         if (stamp == sp.getString("report_stamp", null) && fresh) return null
-        return Study.report() to stamp
+        return Study.report(kid = kid) to stamp
     }
 
     /** 同步一次（阻塞）。返回下次同步的间隔秒数 */

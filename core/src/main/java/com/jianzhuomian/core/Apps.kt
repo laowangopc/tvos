@@ -33,6 +33,9 @@ object Peers {
     /** 修改答题设置（年级 grade、间隔 interval、题数 need、开关 enabled） */
     fun quizConfig(cfg: Bundle): Boolean = Family.call(QUIZ, "quiz_config", cfg) != null
 
+    /** 启蒙乐园的学习日记（JSON），给家长的每周报告用；没装启蒙乐园时返回 null。会冷启动它，请在后台线程调用 */
+    fun kidReport(): String? = Family.call(ENLIGHTEN, "kid_report")?.getString("json")
+
     fun openQuiz(ctx: Context) = start(ctx, QUIZ, "$QUIZ.QuizActivity")
 
     fun openEnlighten(ctx: Context) = start(ctx, ENLIGHTEN, "$ENLIGHTEN.HomeActivity")

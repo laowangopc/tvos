@@ -151,6 +151,19 @@ class FlowTest(ServerCase):
         types = [c["type"] for c in self.c.tv("sync")[1]["commands"]]
         self.assertEqual(["set_grade", "set_interval", "set_count"], types)
 
+    def test_kid_report(self):
+        kid = {"days": [{"d": "2026-12-10", "l": 3, "g": 2, "s": 1, "evil": 1}, {"d": "x", "l": 1}],
+               "recent": [{"k": "l", "t": "拼音 · 第 1 课", "d": "2026-12-10"}, {"k": "rm", "t": "x", "d": "2026-12-10"},
+                          {"k": "s", "t": "长" * 99, "d": "2026-12-10"}],
+               "stars": 42, "lessons": 10, "streak": 3, "badges": "many"}
+        self.c.tv("sync", report={"days": [], "mistakes": [], "kid": kid})
+        _, token = self.bind()
+        k = self.c.req("GET", f"/api/p/{token}/status")[1]["report"]["data"]["kid"]
+        self.assertEqual([{"d": "2026-12-10", "l": 3, "g": 2, "s": 1}], k["days"])
+        self.assertEqual(["l", "s"], [x["k"] for x in k["recent"]])
+        self.assertEqual(30, len(k["recent"][1]["t"]))
+        self.assertEqual((42, 10, 3, 0), (k["stars"], k["lessons"], k["streak"], k["badges"]))
+
     def test_rate_limit(self):
         self.c.tv("sync")
         _, token = self.bind()

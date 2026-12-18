@@ -440,6 +440,7 @@ class LessonActivity : TvActivity() {
         renderDots()
         val stars = Progress.starsFor(mistakes, lesson.review)
         Progress.save(this, lesson.id, stars)
+        Diary.record(this, Diary.LESSON, title.text.toString())
         listenBtn.visibility = View.GONE
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER }
         col.addView(text("★".repeat(stars) + "☆".repeat(3 - stars), 96f, K.STAR))
