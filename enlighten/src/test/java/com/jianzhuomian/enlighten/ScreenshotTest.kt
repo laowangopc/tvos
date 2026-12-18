@@ -202,6 +202,16 @@ class ScreenshotTest {
         snap(Robolectric.buildActivity(HomeActivity::class.java).setup().get(), "21-home-entry")
     }
 
+    /** 汉字笔顺：写到一半、跟着写、写好了 */
+    @Test fun strokes() {
+        val app = RuntimeEnvironment.getApplication()
+        val a = Robolectric.buildActivity(StrokeActivity::class.java, StrokeActivity.intent(app, "画")).setup().get() as StrokeActivity
+        a.stepTo(3, following = false); snap(a, "24-stroke-half")
+        a.stepTo(4, following = true); snap(a, "24-stroke-follow")
+        a.stepTo(8, following = false); snap(a, "24-stroke-done")
+        snap(lesson(Courses.HANZI, 0), "24-learn-write-button")
+    }
+
     /** 数学进阶：进位加法、比大小、认识钱、数钱、半点、应用题 */
     @Test fun math2() {
         Pro.override = true
