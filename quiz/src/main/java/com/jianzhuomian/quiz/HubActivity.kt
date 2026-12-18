@@ -14,6 +14,7 @@ class HubActivity : TvActivity() {
     private lateinit var status: TextView
     private lateinit var stats: TextView
     private lateinit var reviewBtn: TextView
+    private lateinit var msgBtn: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -44,6 +45,10 @@ class HubActivity : TvActivity() {
             startActivity(Intent(this, SettingsActivity::class.java))
         }.apply { setPadding(dp(44), dp(16), dp(44), dp(16)) }, lp(WRAP, WRAP))
         col.addView(row, lp(WRAP, WRAP))
+        // 家人留言：有留言时才显示，在按钮下面单独一行
+        msgBtn = tvButton("💌 家人留言", 20f) { startActivity(MessageActivity.intent(this, all = true)) }
+            .apply { setPadding(dp(32), dp(10), dp(32), dp(10)) }
+        col.addView(msgBtn, lp(WRAP, WRAP).apply { topMargin = dp(24) })
         // 左边是猫头鹰，轻轻上下浮动
         val owl = android.widget.ImageView(this).apply {
             setImageResource(R.drawable.quiz_owl)
@@ -75,6 +80,8 @@ class HubActivity : TvActivity() {
         stats.text = "${gradeName(Prefs.grade)} · 今天答对 ${Prefs.todayCorrect} 题，答错 ${Prefs.todayWrong} 题"
         val n = Study.mistakes().size
         reviewBtn.text = if (n > 0) "错题本 · $n" else "错题本"
+        Messages.init(this)
+        msgBtn.visibility = if (Messages.all().isEmpty()) android.view.View.GONE else android.view.View.VISIBLE
         if (Prefs.shouldLock()) startActivity(Intent(this, QuizActivity::class.java))
     }
 

@@ -132,6 +132,20 @@
   .row-link .chev { color: var(--dim); font-size: 24px; line-height: 1; }
   .note { margin: 0 0 6px; color: var(--dim); font-size: 14px; }
   button.danger { color: var(--bad); }
+  /* 家人留言 */
+  .who { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .who button { min-height: 36px; padding: 6px 14px; border-radius: 18px; font-weight: 500; background: var(--bg); color: var(--text); }
+  .who button.on { background: var(--accent); color: #fff; }
+  textarea { font: inherit; width: 100%; min-height: 96px; resize: vertical; padding: 10px 12px; border-radius: 12px;
+             border: 1px solid var(--line); background: var(--bg); color: var(--text); }
+  .count { text-align: right; font-size: 12px; color: var(--dim); margin-top: 4px; }
+  .pick { display: flex; gap: 10px; align-items: center; margin-top: 10px; }
+  .pick img { width: 72px; height: 72px; object-fit: cover; border-radius: 10px; }
+  .pick .x { min-height: 36px; padding: 6px 12px; }
+  .msgs li { display: block; }
+  .msgs .t { white-space: pre-line; word-break: break-word; }
+  .msgs .m { display: flex; justify-content: space-between; color: var(--dim); font-size: 12px; margin-top: 2px; }
+  .msgs .seen { color: var(--ok); }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -225,6 +239,28 @@
     </section>
   </div>
 
+  <!-- 留言：给孩子写几句话、发张照片，电视上会弹出来并读给孩子听 -->
+  <div class="tab" data-tab="msg" hidden>
+    <div class="section">给孩子留言</div>
+    <section class="card">
+      <div class="who" id="who"></div>
+      <textarea id="msgText" maxlength="200" placeholder="想对孩子说的话，电视上会弹出来，还会读给孩子听"></textarea>
+      <div class="count"><span id="msgCount">0</span>/200</div>
+      <div class="pick">
+        <button class="plain" id="photoBtn">添加照片</button>
+        <img id="photoPreview" alt="" hidden>
+        <button class="plain x" id="photoClear" hidden>去掉</button>
+        <input type="file" id="photoInput" accept="image/*" hidden>
+      </div>
+      <button class="primary more" id="msgSend">发送到电视</button>
+    </section>
+    <div class="section">最近的留言</div>
+    <section class="card">
+      <ul class="list msgs" id="msgList"></ul>
+      <div class="empty" id="msgEmpty">还没有留言。孩子看过之后，这里会显示「孩子看过了」。</div>
+    </section>
+  </div>
+
   <!-- 设置：不常改的东西 -->
   <div class="tab" data-tab="settings" hidden>
     <div class="section">答题设置</div>
@@ -233,6 +269,15 @@
       <div class="set"><span>孩子的年级</span><select id="setGrade" data-cmd="set_grade"></select></div>
       <div class="set"><span>看多久答一次题</span><select id="setInterval" data-cmd="set_interval"></select></div>
       <div class="set"><span>每次答对几题</span><select id="setCount" data-cmd="set_count"></select></div>
+    </section>
+
+    <div class="section">作息提醒</div>
+    <section class="card">
+      <div class="locked-note" id="bedNote" hidden>修改作息需要开通家长会员。</div>
+      <div class="set"><span>睡觉时间</span><select id="setBedtime" data-cmd="set_bedtime"></select></div>
+      <div class="set"><span>起床时间</span><select id="setWake" data-cmd="set_wake"></select></div>
+      <p class="note" style="margin-top:8px">睡前 10 分钟电视会提醒，到点后锁住电视，可以听个睡前故事再睡。</p>
+      <button class="plain more" data-cmd="bedtime_free" data-min="30">今晚晚睡 30 分钟</button>
     </section>
 
     <div class="section">家人</div>
@@ -246,6 +291,7 @@
 <nav class="tabbar" id="tabbar" hidden>
   <a href="#home" data-tab="home"><svg viewBox="0 0 24 24"><path d="M4 11.5 12 5l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/></svg>遥控</a>
   <a href="#study" data-tab="study"><svg viewBox="0 0 24 24"><path d="M5 20V10m7 10V4m7 16v-7"/></svg>学习</a>
+  <a href="#msg" data-tab="msg"><svg viewBox="0 0 24 24"><path d="M4 6h16v11H9l-5 4z"/></svg>留言</a>
   <a href="#settings" data-tab="settings"><svg viewBox="0 0 24 24"><path d="M4 7h10m4 0h2M4 17h4m4 0h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>设置</a>
 </nav>
 
@@ -259,8 +305,11 @@
   const api = (p) => `/api/p/${encodeURIComponent(token)}/${p}`;
   const GRADES = ["学龄前", "一年级", "二年级", "三年级", "四年级", "五年级", "六年级", "初一", "初二", "初三", "高一", "高二", "高三"];
   const NAMES = { add_time: "加时", pause: "暂停答题", pause_today: "今天不用答题", lock_now: "现在答题", resume: "恢复答题",
-                  set_grade: "年级改为", set_interval: "答题间隔改为", set_count: "每次答对题数改为" };
-  const setLabel = (t, v) => t === "set_grade" ? GRADES[v] : t === "set_interval" ? `${v} 分钟` : `${v} 题`;
+                  set_grade: "年级改为", set_interval: "答题间隔改为", set_count: "每次答对题数改为",
+                  set_bedtime: "睡觉时间改为", set_wake: "起床时间改为", bedtime_free: "今晚晚睡" };
+  const hm = (m) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`;
+  const setLabel = (t, v) => t === "set_grade" ? GRADES[v] : t === "set_interval" ? `${v} 分钟`
+    : t === "set_bedtime" ? (v < 0 ? "关闭" : hm(v)) : t === "set_wake" ? hm(v) : `${v} 题`;
   let showAllMistakes = false, editing = false;
   let last = null, toastTimer = 0, busy = false;
 
@@ -295,6 +344,8 @@
       title = "电视已关闭";
       sub = d.last_seen_ago == null ? "电视还没有连上，请确认电视已开机联网" : `最后在线：${ago(d.last_seen_ago)}`;
       tone = "off";
+    } else if (s.bedtime_now) {
+      title = "睡觉时间"; sub = s.bedtime_wake != null ? `电视已锁，${hm(s.bedtime_wake)} 起床后恢复` : "电视已锁"; tone = "";
     } else if (s.parent_mode) {
       title = "家长模式中"; sub = "现在不会弹题"; tone = "";
     } else if (s.enabled === false) {
@@ -335,7 +386,7 @@
     ul.textContent = "";
     for (const c of (d.commands || []).slice(0, 3)) {
       const li = document.createElement("li");
-      const name = NAMES[c.type] + (c.type === "add_time" || c.type === "pause" ? ` ${mins(c.minutes * 60)}`
+      const name = c.type === "set_bedtime" && c.minutes < 0 ? "关闭作息提醒" : NAMES[c.type] + (c.type === "add_time" || c.type === "pause" || c.type === "bedtime_free" ? ` ${mins(c.minutes * 60)}`
         : c.type.startsWith("set_") ? ` ${setLabel(c.type, c.minutes)}` : "");
       const state = { done: "已送达", pending: d.online ? "电视接收中…" : "等电视开机", expired: "已过期" }[c.state];
       li.innerHTML = `<span></span><span class="s ${c.state}"></span>`;
@@ -347,7 +398,8 @@
 
     renderReport(d.report || { locked: true });
     renderSettings(s, d.member);
-    $("setNote").hidden = d.member;
+    $("setNote").hidden = $("bedNote").hidden = d.member;
+    renderMessages(d.messages || [], d.online);
   }
 
   function dayKey(t) {
@@ -451,7 +503,11 @@
     fill($("setGrade"), GRADES.map((_, i) => i), (v) => GRADES[v]);
     fill($("setInterval"), [15, 20, 30, 45, 60, 90, 120], (v) => `${v} 分钟`);
     fill($("setCount"), [1, 2, 3, 4, 5, 6, 8, 10], (v) => `${v} 题`);
-    const vals = { setGrade: s.grade, setInterval: s.interval, setCount: s.need };
+    const times = (from, to) => { const a = []; for (let m = from; m <= to; m += 30) a.push(m % 1440); return a; };
+    fill($("setBedtime"), [-1, ...times(19 * 60, 23 * 60)], (v) => setLabel("set_bedtime", v));
+    fill($("setWake"), times(5 * 60 + 30, 9 * 60), (v) => hm(v));
+    const vals = { setGrade: s.grade, setInterval: s.interval, setCount: s.need,
+                   setBedtime: s.bedtime_on == null ? null : s.bedtime_on ? s.bedtime_sleep : -1, setWake: s.bedtime_wake };
     for (const [id, v] of Object.entries(vals)) {
       const sel = $(id);
       sel.disabled = !member || busy;
@@ -460,6 +516,113 @@
       sel.value = String(v);
     }
   }
+
+  // ---- 家人留言
+  const WHO = ["妈妈", "爸爸", "爷爷", "奶奶", "外公", "外婆"];
+  let who = localStorage.getItem("msgFrom") || "妈妈", photo = null, sending = false;
+  function renderWho() {
+    const box = $("who");
+    box.textContent = "";
+    for (const w of WHO) {
+      const b = document.createElement("button");
+      b.textContent = w;
+      b.className = w === who ? "on" : "";
+      b.addEventListener("click", () => { who = w; localStorage.setItem("msgFrom", w); renderWho(); });
+      box.appendChild(b);
+    }
+  }
+  renderWho();
+
+  function renderMessages(list, online) {
+    const ul = $("msgList");
+    ul.textContent = "";
+    for (const m of list) {
+      const li = document.createElement("li");
+      li.innerHTML = `<div class="t"></div><div class="m"><span></span><span></span></div>`;
+      li.querySelector(".t").textContent = (m.photo ? "📷 " : "") + (m.text || "（照片）");
+      li.querySelector(".m span").textContent = `${m.from || "家人"} · ${ago(m.ago)}`;
+      const st = li.querySelector(".m span:last-child");
+      st.textContent = { seen: "孩子看过了", pending: online ? "电视上已弹出，等孩子看" : "等电视开机", expired: "电视一直没开" }[m.state];
+      st.className = m.state === "seen" ? "seen" : "";
+      ul.appendChild(li);
+    }
+    $("msgEmpty").hidden = list.length > 0;
+  }
+
+  // 照片在手机上先缩小、压成 JPEG（最长边 1280，不超过约 350KB），省流量，电视也显示得快
+  function shrink(file) {
+    return new Promise((resolve, reject) => {
+      const fr = new FileReader();
+      fr.onerror = reject;
+      fr.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error("decode"));
+        img.onload = () => {
+          let max = 1280, q = 0.82, out;
+          for (let i = 0; i < 6; i++) {
+            const k = Math.min(1, max / Math.max(img.width, img.height));
+            const c = document.createElement("canvas");
+            c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+            const g = c.getContext("2d");
+            g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
+            g.drawImage(img, 0, 0, c.width, c.height);
+            out = c.toDataURL("image/jpeg", q);
+            if (out.length * 0.75 < 350 * 1024) break;
+            max = Math.round(max * 0.8); q = Math.max(0.6, q - 0.06);
+          }
+          resolve(out);
+        };
+        img.src = fr.result;
+      };
+      fr.readAsDataURL(file);
+    });
+  }
+
+  function updateSend() {
+    $("msgCount").textContent = $("msgText").value.length;
+    $("msgSend").disabled = sending || (!$("msgText").value.trim() && !photo);
+  }
+  $("msgText").addEventListener("input", updateSend);
+  $("photoBtn").addEventListener("click", () => $("photoInput").click());
+  $("photoInput").addEventListener("change", async () => {
+    const f = $("photoInput").files[0];
+    $("photoInput").value = "";
+    if (!f) return;
+    try {
+      photo = await shrink(f);
+      $("photoPreview").src = photo;
+      $("photoPreview").hidden = $("photoClear").hidden = false;
+      $("photoBtn").textContent = "换一张";
+    } catch (e) { toast("这张照片打不开，换一张试试"); }
+    updateSend();
+  });
+  $("photoClear").addEventListener("click", () => {
+    photo = null;
+    $("photoPreview").hidden = $("photoClear").hidden = true;
+    $("photoBtn").textContent = "添加照片";
+    updateSend();
+  });
+  $("msgSend").addEventListener("click", async () => {
+    if (sending) return;
+    sending = true; updateSend();
+    try {
+      const body = { from: who, text: $("msgText").value.trim() };
+      if (photo) body.photo = photo.split(",")[1];
+      const r = await fetch(api("msg"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const d = await r.json();
+      if (!r.ok) toast(d.message || "发送失败");
+      else {
+        toast(last && last.online ? "已发送，电视上马上会弹出来" : "已发送，电视开机后会弹出来");
+        $("msgText").value = "";
+        $("photoClear").click();
+      }
+    } catch (e) {
+      toast("网络不好，请稍后再试");
+    }
+    sending = false; updateSend();
+    refresh();
+  });
+  updateSend();
 
   function fail(msg) {
     $("app").hidden = true;
@@ -515,7 +678,7 @@
 
   // 分页：用网址里的 #study / #settings 记住当前页，刷新、返回键都正常
   function showTab() {
-    const t = ["home", "study", "settings"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "home";
+    const t = ["home", "study", "msg", "settings"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "home";
     document.querySelectorAll(".tab").forEach((el) => (el.hidden = el.dataset.tab !== t));
     document.querySelectorAll(".tabbar a").forEach((a) => a.classList.toggle("on", a.dataset.tab === t));
     window.scrollTo(0, 0);
